@@ -244,7 +244,8 @@
     background: var(--ui-btn-bg);
     box-shadow: var(--ui-btn-shadow);
     color: var(--fontColor);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     letter-spacing: 0.5px;
     line-height: 20px;
@@ -259,7 +260,7 @@
     box-shadow: var(--ui-btn-shadow-hover);
   }
 
-  /* 按压瞬时缩放，与参考站 active:scale-95 一致 */
+  /* 按压瞬时缩放反馈 */
   .gallery-tab:active {
     border-style: dashed;
     border-color: var(--ui-btn-border-hover);
@@ -274,7 +275,8 @@
   }
 
   .gallery-tab .tab-count {
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     opacity: 0.65;
   }
 
@@ -339,9 +341,9 @@
 
   .gallery-title {
     color: #ffffff;
-    font-size: 14px;
+    font-size: var(--text-sm);
     font-weight: 600;
-    line-height: 1.5;
+    line-height: var(--leading-sm);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -350,7 +352,8 @@
   .gallery-time {
     margin-top: 2px;
     color: rgba(255, 255, 255, 0.78);
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
   }
 
   .gallery-zoom {
@@ -365,7 +368,8 @@
     border-radius: 50%;
     background: rgba(0, 0, 0, 0.35);
     color: #ffffff;
-    font-size: 16px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     opacity: 0;
     transition: opacity 0.3s ease;
     pointer-events: none;
@@ -384,7 +388,8 @@
     background: var(--ui-card-bg);
     box-shadow: var(--ui-card-shadow);
     text-align: center;
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     color: var(--greyFontColor);
   }
 
@@ -395,7 +400,8 @@
 
   .gallery-state .state-tip {
     margin: 8px 0 0;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--greyFontColor);
   }
 

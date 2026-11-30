@@ -6,15 +6,53 @@
     <link rel="icon" href="<%= BASE_URL %>favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="<%= BASE_URL %>favicon-32x32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="<%= BASE_URL %>apple-touch-icon.png">
-    <!-- 全站正文字体：LXGW WenKai Screen 自托管（97 个 unicode-range 子集，按需下载，整包 4.87MB）。
-         每个 @font-face 都是 font-display: swap，字体未就绪时先用回退栈渲染，避免白屏与布局卡顿；
-         回退栈定义见 src/assets/css/index.css 的 --font-sans。
-         这里用 media=print + onload 异步加载样式表，避免字体 CSS 与首屏 JS/CSS 抢占关键路径 -->
-    <link rel="stylesheet" href="<%= BASE_URL %>fonts/lxgw-wenkai-screen/lxgw-wenkai-screen.css"
-          media="print" onload="this.media='all'">
+    <!-- 全站正文字体：LXGW WenKai Screen 自托管（CSS 声明 97 个 unicode-range 子集，整包 4.87MB）。
+         浏览器只会按页面实际用到的字符下载对应子集（首屏实测 15-17 个），不会全量拉取；
+         但字体子集仍会和首屏图片、接口抢带宽，所以改为首屏内容绘制（FCP）之后再插入样式表，
+         字体请求不参与首屏并发；字体到达前由 --font-sans 的通用族兜底，最终仍落到本字体。
+         font-display: swap 见字体 CSS，避免等待字体时白屏。 -->
     <noscript>
       <link rel="stylesheet" href="<%= BASE_URL %>fonts/lxgw-wenkai-screen/lxgw-wenkai-screen.css">
     </noscript>
+    <script>
+      (function () {
+        var fontCss = '<%= BASE_URL %>fonts/lxgw-wenkai-screen/lxgw-wenkai-screen.css';
+        var started = false;
+        function loadFontCss() {
+          if (started) {
+            return;
+          }
+          started = true;
+          var link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = fontCss;
+          document.head.appendChild(link);
+        }
+        if (window.PerformanceObserver) {
+          try {
+            var observer = new PerformanceObserver(function (list, obs) {
+              var entries = list.getEntries();
+              for (var i = 0; i < entries.length; i++) {
+                if (entries[i].name === 'first-contentful-paint') {
+                  obs.disconnect();
+                  loadFontCss();
+                  return;
+                }
+              }
+            });
+            observer.observe({type: 'paint', buffered: true});
+          } catch (e) {
+            window.addEventListener('load', loadFontCss);
+          }
+        } else {
+          window.addEventListener('load', loadFontCss);
+        }
+        // 兜底：后台标签页等没有 paint 回调时，load 之后也要把字体接上
+        window.addEventListener('load', function () {
+          setTimeout(loadFontCss, 0);
+        });
+      })();
+    </script>
     <!-- 动画样式只服务于 WOW 入场动画，同样异步加载，不阻塞首屏 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"
           media="print" onload="this.media='all'">
@@ -35,15 +73,8 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://jsnws.com/">
 
-    <!-- 旧项目依赖的全局脚本，迁移阶段保持同一套运行时依赖。
-         全部加 defer：不阻塞 HTML 解析与首屏渲染，按原顺序在 DOMContentLoaded 前执行 -->
-    <script defer src="https://cdn.bootcdn.net/ajax/libs/jquery/1.12.4/jquery.min.js"></script>
-    <script defer src="https://cdn.bootcss.com/animejs/2.2.0/anime.min.js"></script>
-    <script defer src="https://cdn.bootcdn.net/ajax/libs/highlight.js/11.2.0/highlight.min.js"></script>
-    <script defer src="https://cdn.bootcdn.net/ajax/libs/wow/1.1.2/wow.min.js"></script>
-    <script defer src="https://cdn.bootcdn.net/ajax/libs/highlightjs-line-numbers.js/2.8.0/highlightjs-line-numbers.min.js"></script>
-    <script defer src="https://cdn.bootcdn.net/ajax/libs/clipboard.js/2.0.8/clipboard.js"></script>
-    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qiniu-js/3.4.0/qiniu.min.js"></script>
+    <!-- 旧项目依赖的全局脚本已全部改为本地资源：jQuery 通过 npm 打包进 vendors，
+         WOW 未在项目里初始化，随外链一起移除；highlight.js / clipboard.js 仅文章页按需注入 -->
     <style>
       body {
         margin: 0;
@@ -55,8 +86,41 @@
       (function () {
         try {
           var stored = localStorage.getItem('theme');
-          var hour = new Date().getHours();
-          var dark = stored ? stored === 'dark' : (hour >= 22 || hour < 7);
+          var dark;
+          if (stored) {
+            dark = stored === 'dark';
+          } else {
+            // 与 src/utils/theme.js 一致：按北京天文日出/日落判断
+            var now = new Date();
+            var bj = new Date(now.getTime() + 8 * 3600000);
+            var y = bj.getUTCFullYear(), m = bj.getUTCMonth(), d = bj.getUTCDate();
+            var day = Date.UTC(y, m, d);
+            var rad = Math.PI / 180, lat = 39.9042, lng = 116.4074;
+            var n = Math.floor((day - Date.UTC(y, 0, 0)) / 86400000);
+            var lngHour = lng / 15;
+            var ev = function (sunrise) {
+              var t = n + ((sunrise ? 6 : 18) - lngHour) / 24;
+              var M = 0.9856 * t - 3.289;
+              var L = M + 1.916 * Math.sin(M * rad) + 0.02 * Math.sin(2 * M * rad) + 282.634;
+              L = (L + 360) % 360;
+              var RA = Math.atan(0.91764 * Math.tan(L * rad)) / rad;
+              RA = (RA + 360) % 360;
+              RA += Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90;
+              RA /= 15;
+              var sinDec = 0.39782 * Math.sin(L * rad);
+              var cosDec = Math.cos(Math.asin(sinDec));
+              var cosH = (Math.cos(90.833 * rad) - sinDec * Math.sin(lat * rad)) / (cosDec * Math.cos(lat * rad));
+              if (cosH > 1 || cosH < -1) return null;
+              var H = (sunrise ? 360 - Math.acos(cosH) / rad : Math.acos(cosH) / rad) / 15;
+              var ut = (H + RA - 0.06571 * t - 6.622 - lngHour) % 24;
+              if (ut < 0) ut += 24;
+              return day + Math.round(ut * 60) * 60000;
+            };
+            var rise = ev(true), set = ev(false);
+            dark = rise == null || set == null
+              ? (bj.getUTCHours() >= 18 || bj.getUTCHours() < 6)
+              : (now.getTime() < rise || now.getTime() >= set);
+          }
           if (dark) {
             document.documentElement.classList.add('dark');
           }

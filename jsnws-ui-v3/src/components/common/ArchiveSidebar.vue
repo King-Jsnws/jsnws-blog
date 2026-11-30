@@ -1,5 +1,5 @@
 <template>
-  <!-- 归档页右栏：按参考站归档页右栏实际模块复刻（问候 / 站点统计 / 站点信息 / 日历+贡献图+最近更新 / 时间进度） -->
+  <!-- 归档页右栏：问候 / 站点统计 / 站点信息 / 日历与贡献图 / 时间进度 -->
   <div class="archive-side">
     <div class="side-group">
       <!-- 问候卡 -->
@@ -30,8 +30,10 @@
             </svg>
           </div>
         </div>
-        <!-- 参考站同款：320×180 真实图片按 cover 铺满 278×144 区域，叠加顶部白色渐变 -->
-        <div class="greeting-image" aria-hidden="true"></div>
+        <!-- 问候卡底图：每次进入页面从后台随机背景配置里取一张，cover 铺满 278×144 -->
+        <div class="greeting-image"
+             :style="greetingBg ? { backgroundImage: 'url(' + greetingBg + ')' } : null"
+             aria-hidden="true"></div>
       </section>
 
       <!-- 站点统计 -->
@@ -65,7 +67,7 @@
             </div>
           </div>
 
-          <!-- 展开内容在按钮上方，与参考站 DOM 顺序一致 -->
+          <!-- 构建信息展开区：按钮位于展开内容下方 -->
           <div class="info-detail" :class="{ 'is-open': buildOpen }">
             <div class="info-detail-inner">
               <div class="build-grid">
@@ -94,7 +96,7 @@
     </div>
 
     <div class="side-group">
-      <!-- 日历 + 贡献图 + 最近更新（参考站同一张卡片内） -->
+      <!-- 日历 + 贡献图 + 最近更新：同在一张卡片内 -->
       <section v-if="!hideCalendar" class="side-card side-widget calendar-widget">
         <div class="calendar-head">
           <button type="button" class="calendar-nav" aria-label="上一月" @click="changeMonth(-1)">
@@ -164,7 +166,7 @@
             </div>
           </div>
 
-          <!-- 距离下一站：与参考站同结构、同口径（含当天「今天是 XX 快乐~」状态） -->
+          <!-- 距离下一站：倒计时，当天显示「今天是 XX 快乐~」 -->
           <div v-if="nextFestival"
                class="milestone"
                :class="{ 'milestone--today': nextFestival.days === 0 }"
@@ -187,6 +189,8 @@
   /* global __BUILD_TIME__ */
   import { getNextFestival } from '../../utils/festival';
   import { fetchAllArticles } from '../../utils/article';
+  import { sharedGet } from '../../utils/sharedGet';
+  import { afterFirstPaint } from '../../utils/afterPaint';
 
   const WEEK_EN = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 
@@ -233,7 +237,9 @@
         weekNames: ['日', '一', '二', '三', '四', '五', '六'],
         calendarYear: new Date().getFullYear(),
         calendarMonth: new Date().getMonth() + 1,
-        buildOpen: false
+        buildOpen: false,
+        changelogVersion: '',
+        greetingBg: ''
       };
     },
     computed: {
@@ -341,12 +347,17 @@
       infoRows() {
         return [
           { label: '构建平台', value: 'Vue 3 + Spring Boot', icon: ICONS.platform },
-          { label: '博客版本', value: 'jsnws-ui V3', icon: ICONS.version },
+          { label: '博客版本', value: this.blogVersionLabel, icon: ICONS.version },
           { label: '文章许可', value: 'CC BY-NC-SA 4.0', icon: ICONS.license }
         ];
       },
+      // 博客版本：取更新日志最新一条（接口按日期倒序），取不到时保留静态兜底值
+      blogVersionLabel() {
+        const version = String(this.changelogVersion || '').trim();
+        return version ? 'jsnws-ui ' + version : 'jsnws-ui V3';
+      },
       buildRows() {
-        // 字段槽位与参考站一致（域名 + 4 个版本项 + 构建时间 + 系统信息），值换成本站真实技术栈
+        // 构建信息字段：域名 + 4 个版本项 + 构建时间 + 系统信息
         return [
           { label: '站点域名', value: this.$constant.host, icon: ICONS.language, wide: true, small: true },
           { label: 'jsnws-ui', value: 'V3', icon: ICONS.version },
@@ -429,7 +440,7 @@
         const daysInYear = ((year % 4 === 0 && year % 100 !== 0) || year % 400 === 0) ? 366 : 365;
         const dayOfYear = Math.floor((new Date(year, month, day) - new Date(year, 0, 1)) / 86400000) + 1;
         const daysInMonth = new Date(year, month + 1, 0).getDate();
-        // 参考站按周一为一周开始：周日取 7，进度 100%，还剩 0 天
+        // 周一为一周开始：周日取 7，保证当天进度 100%、剩余 0 天
         const dayOfWeek = today.getDay() || 7;
         return [
           {
@@ -451,26 +462,62 @@
       }
     },
     created() {
+      // 每次进入页面随机一张后台配置的背景图（randomCover → backgroundImage → 本地兜底）
+      this.pickGreetingBg();
       this.clockTimer = setInterval(() => {
         this.now = new Date();
       }, 30000);
       this.scheduleMidnightUpdate();
-      if (!this.articles.length) {
-        fetchAllArticles(this.$http, this.$constant)
-          .then((articles) => {
-            this.localArticles = articles;
-          })
-          .catch(() => {
-            this.localArticles = [];
-          });
-      }
+      // 版本号与全量文章都在首屏以下：首帧后再请求，不占用首屏并发
+      afterFirstPaint(() => {
+        this.loadChangelogVersion();
+        if (!this.articles.length) {
+          fetchAllArticles(this.$http, this.$constant)
+            .then((articles) => {
+              this.localArticles = articles;
+            })
+            .catch(() => {
+              this.localArticles = [];
+            });
+        }
+      });
     },
     beforeUnmount() {
       clearInterval(this.clockTimer);
       clearTimeout(this.midnightTimer);
     },
     methods: {
-      // 参考站口径：跨过零点后立即重算「距离下一站」
+      // 问候卡背景：直接用后台 webInfo 下发的随机背景配置，不在前端写死资源列表
+      pickGreetingBg() {
+        const info = this.webInfo || {};
+        const covers = Array.isArray(info.randomCover) ? info.randomCover.filter(Boolean) : [];
+        if (covers.length) {
+          this.greetingBg = covers[Math.floor(Math.random() * covers.length)];
+          return;
+        }
+        if (info.backgroundImage) {
+          this.greetingBg = info.backgroundImage === '/images/home-default-bg.jpg'
+            ? '/images/home-default-bg.webp'
+            : info.backgroundImage;
+          return;
+        }
+        this.greetingBg = '/images/greeting/greeting-01-320x180.jpg';
+      },
+      // 版本号跟随更新日志：接口不可用或没有版本字段时展示静态兜底
+      loadChangelogVersion() {
+        sharedGet(this.$http, this.$constant.baseURL + '/webInfo/listChangelog')
+          .then((res) => {
+            const list = Array.isArray(res.data) ? res.data : [];
+            const latest = list.find(item => item && String(item.version || '').trim());
+            if (latest) {
+              this.changelogVersion = String(latest.version).trim();
+            }
+          })
+          .catch(() => {
+            // 忽略错误，保持 blogVersionLabel 的静态兜底
+          });
+      },
+      // 跨过零点后立即重算「距离下一站」
       scheduleMidnightUpdate() {
         const now = new Date();
         const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
@@ -539,9 +586,9 @@
   .widget-title {
     position: relative;
     margin: 16px 16px 8px 32px;
-    font-size: 18px;
+    font-size: var(--text-lg);
     font-weight: 700;
-    line-height: 1.4;
+    line-height: var(--leading-lg);
     color: var(--fontColor);
   }
 
@@ -552,7 +599,7 @@
     left: -16px;
     width: 4px;
     height: 16px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--ui-accent);
   }
 
@@ -606,9 +653,9 @@
   }
 
   .greeting-day {
-    font-size: 13px;
+    font-size: var(--text-sm);
     font-weight: 700;
-    line-height: 1.35;
+    line-height: var(--leading-sm);
     color: var(--greyFont);
     font-variant-numeric: tabular-nums;
   }
@@ -619,11 +666,14 @@
     color: #8b5cf6;
   }
 
-  /* 参考站同款：320×180 图片 cover 铺满 144px 高区域，顶部叠 16% 白色渐变 */
+  /* 问候卡底图：cover 铺满 144px 高区域，顶部叠 16% 白色渐变 */
   .greeting-image {
     position: relative;
     height: 144px;
-    background: url("/images/greeting/greeting-01-320x180.jpg") center / cover no-repeat;
+    background-color: var(--borderColor);
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
   }
 
   .greeting-image::after {
@@ -654,7 +704,8 @@
     align-items: center;
     gap: 10px;
     min-width: 0;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     color: var(--ui-accent);
   }
@@ -674,7 +725,8 @@
     display: flex;
     align-items: baseline;
     flex: none;
-    font-size: 16px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 700;
     color: var(--fontColor);
     font-variant-numeric: tabular-nums;
@@ -682,12 +734,13 @@
 
   .row-unit {
     margin-left: 4px;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 400;
     color: var(--greyFont);
   }
 
-  /* 参考站结构：三行基本信息 + 可折叠的 2 列构建信息网格 + 底部展开按钮 */
+  /* 站点信息：三行基本信息 + 可折叠的 2 列构建信息网格 */
   .info-block {
     display: flex;
     flex-direction: column;
@@ -708,20 +761,22 @@
     gap: 8px;
     min-height: 36px;
     padding: 8px 12px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--fontColor) 5%, var(--cardBg));
   }
 
   .info-row .row-label {
     flex: none;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   .info-value {
     min-width: 0;
     max-width: 55%;
     overflow: hidden;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 700;
     color: var(--fontColor);
     text-align: right;
@@ -757,7 +812,7 @@
     gap: 4px;
     min-width: 0;
     padding: 8px 4px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--fontColor) 5%, var(--cardBg));
     text-align: center;
   }
@@ -772,7 +827,8 @@
   }
 
   .build-label {
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     line-height: 16px;
     color: var(--greyFont);
   }
@@ -780,7 +836,8 @@
   .build-value {
     max-width: 100%;
     overflow: hidden;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 700;
     line-height: 20px;
     color: var(--fontColor);
@@ -789,7 +846,8 @@
   }
 
   .build-value.is-small {
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     line-height: 18px;
   }
 
@@ -803,11 +861,12 @@
     margin-top: 0;
     padding: 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: none;
     color: var(--ui-accent);
     font-family: inherit;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     cursor: pointer;
     transition: background-color 0.15s ease;
   }
@@ -841,7 +900,8 @@
   }
 
   .calendar-title {
-    font-size: 18px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     font-weight: 700;
     color: var(--fontColor);
   }
@@ -854,7 +914,7 @@
     height: 32px;
     padding: 0;
     border: 1px solid var(--cardBorder);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: none;
     color: var(--ui-accent);
     cursor: pointer;
@@ -878,7 +938,8 @@
   }
 
   .calendar-week span {
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 500;
     line-height: 16px;
     color: var(--greyFont);
@@ -891,8 +952,9 @@
     align-items: center;
     justify-content: center;
     aspect-ratio: 1 / 1;
-    border-radius: 4px;
-    font-size: 14px;
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--fontColor);
   }
 
@@ -944,7 +1006,7 @@
 
   .heatmap-cell {
     aspect-ratio: 1 / 1;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--ui-accent) 7%, var(--cardBg));
   }
 
@@ -978,8 +1040,9 @@
     justify-content: space-between;
     gap: 8px;
     padding: 4px 8px;
-    border-radius: 4px;
-    font-size: 14px;
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--fontColor);
     text-decoration: none;
     transition: color 0.15s ease, background-color 0.15s ease;
@@ -999,7 +1062,8 @@
 
   .recent-date {
     flex: none;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--greyFont);
     font-variant-numeric: tabular-nums;
   }
@@ -1046,7 +1110,7 @@
   .progress-track {
     height: 7px;
     margin-top: 4px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--ui-accent) 10%, var(--cardBg));
     overflow: hidden;
   }
@@ -1054,7 +1118,7 @@
   .progress-track i {
     display: block;
     height: 100%;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--ui-accent);
   }
 

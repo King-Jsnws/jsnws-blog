@@ -1,16 +1,10 @@
 /* ==========================================================================
-   文章正文（富文本）排版 —— 1:1 对齐 halo-theme-joe2.0
-   源码依据：
-   - source/css/global.less  `.joe_detail__article`（正文）、`.joe_container`（行内代码/代码块）
-   - source/css/theme.less   配色变量（html 与 [data-mode="dark"]）
-   - source/css/normalize.less 全局重置（标题字重、列表、表格、图片基线等）
-   - source/lib/prism/themes/prism-one-dark.css（代码块配色）
-   作用域同时覆盖：
-   - 前台 `.post-page .post-body .entry-content`
-   - 后台编辑器预览 `.post-edit-page .editor-shell .md-editor-preview`
+   文章正文（富文本）排版
+   作用域：前台 .post-page .post-body .entry-content
+           后台编辑器预览 .post-edit-page .editor-shell .md-editor-preview
    ========================================================================== */
 
-/* ---- 主题变量（theme.less 白天值，原样照搬） ---- */
+/* ---- 主题变量（白天） ---- */
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) {
     --background: #fff;
     --main: #303133;
@@ -35,12 +29,13 @@
 
     position: relative;
     padding: 10px 0;
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     word-break: break-word;
     color: var(--routine);
 }
 
-/* ---- 主题变量（theme.less 黑夜值，原样照搬） ---- */
+/* ---- 主题变量（黑夜） ---- */
 html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) {
     --background: #232323;
     --main: #999;
@@ -88,7 +83,8 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     top: -4px;
     margin-right: 12px;
     content: "¶";
-    font-size: 24px;
+    font-size: var(--text-xl);
+    line-height: var(--leading-xl);
     color: var(--theme);
 }
 
@@ -411,7 +407,8 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     border-collapse: separate;
     border-spacing: 0;
     overflow: hidden;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--routine);
     background: var(--classD);
     border: 1px solid var(--classE);
@@ -456,12 +453,13 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     width: 6px;
 }
 
-/* ---- 行内代码（global.less 209-222，原样照搬） ---- */
+/* ---- 行内代码 ---- */
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) code:not([class]) {
     display: inline-block;
     margin: 2px 5px;
     padding: 0 8px;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--code);
     background: var(--code-background);
     border-radius: var(--radius-inner);
@@ -494,12 +492,12 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     padding-top: 30px;
     overflow: hidden;
     background: #282c34;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     box-shadow: 1px 1px 5px 0 var(--shadow-code, #bdbdbd);
     font: 16px/1.5 "Fira Code", "Fira Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
 }
 
-/* 标题分隔线（global.less .c_hr:after，原样照搬） */
+/* 标题分隔线 */
 .post-body .entry-content .highlight-wrap::after {
     content: "";
     position: absolute;
@@ -531,7 +529,8 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     top: 3px;
     right: 10px;
     z-index: 5;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: bold;
     color: #999;
     cursor: pointer;
@@ -564,7 +563,8 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     height: 30px;
     line-height: 30px;
     font-family: inherit;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: bold;
     text-align: center;
     color: #999;
@@ -725,14 +725,14 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
 }
 
 /* ==========================================================================
-   后台编辑器预览：md-editor-v3 的代码块改为同款 joe2.0 视觉
-   （md-editor 自带 32px 标题栏、10px 彩点、14px 代码；这里对齐 30px/12px/16px）
+   后台编辑器预览：把 md-editor-v3 代码块对齐正文代码块尺寸
+   （自带 32px 标题栏、10px 彩点、14px 代码 → 改为 30px / 12px / 16px）
    ========================================================================== */
 .editor-shell .md-editor-preview .md-editor-code {
     margin: 20px 0;
     overflow: hidden;
     background: #282c34;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     box-shadow: 1px 1px 5px 0 var(--shadow-code, #bdbdbd);
 }
 
@@ -787,7 +787,8 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     z-index: 1;
     height: 30px;
     line-height: 30px;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: bold;
     text-align: center;
     color: #999;
@@ -805,7 +806,8 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
 .editor-shell .md-editor-preview .md-editor-code .md-editor-code-head .md-editor-copy-button {
     position: relative;
     z-index: 2;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: bold;
     color: #999;
     cursor: pointer;
@@ -825,8 +827,8 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
 .editor-shell .md-editor-preview .md-editor-code pre code {
     padding: 12px 12px 14px 18px;
     font-family: "Fira Code", "Fira Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
-    font-size: 16px;
-    line-height: 1.5;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     color: #abb2bf;
     background: #282c34;
     border-radius: 0 0 8px 8px;

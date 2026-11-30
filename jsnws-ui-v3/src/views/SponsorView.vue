@@ -6,14 +6,13 @@
     </div>
 
     <div class="sponsor-container my-animation-slide-bottom">
-      <!-- 左侧栏（与主页一致），与右侧内容同处一行、顶边齐平；日历按参考站放在右栏 -->
+      <!-- 左侧栏：与右侧内容同处一行、顶边齐平；日历在右栏 -->
       <div class="sponsor-aside">
         <MyAside hide-calendar @selectSort="selectSort" @selectArticle="selectArticle"></MyAside>
       </div>
 
       <!-- 右侧内容：标题与正文同在一列，标题顶边自然与左侧卡片齐平 -->
       <div class="sponsor-main">
-        <!-- 标题 -->
         <div class="sponsor-header">
           <div class="sponsor-title-row">
             <div class="sponsor-title-icon">
@@ -99,7 +98,7 @@
       </div>
     </div>
 
-      <!-- 右栏：与归档页同一套，日历卡按参考站放这里 -->
+      <!-- 右栏：与归档页同一套，含日历卡 -->
       <aside class="sponsor-side">
         <ArchiveSidebar></ArchiveSidebar>
       </aside>
@@ -222,9 +221,9 @@
     padding: 14px 18px;
     background: var(--subtleBg);
     border: 1px solid var(--cardBorder);
-    border-radius: 12px;
-    font-size: 14px;
-    line-height: 1.7;
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--fontColor);
   }
 
@@ -236,7 +235,7 @@
   .sponsor-title-icon {
     width: 32px;
     height: 32px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: var(--ui-accent-strong);
     color: #fff;
     display: flex;
@@ -307,13 +306,15 @@
   }
 
   .pay-name {
-    font-size: 20px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     font-weight: 700;
     color: var(--fontColor);
   }
 
   .pay-tip {
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     color: var(--maxGreyFont);
     margin-bottom: 26px;
   }
@@ -339,7 +340,8 @@
     justify-content: center;
     text-align: center;
     border: 1px dashed rgba(128, 128, 128, 0.4);
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--maxGreyFont);
     padding: 0 16px;
   }
@@ -363,7 +365,7 @@
   .sponsor-list-icon {
     width: 34px;
     height: 34px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: var(--ui-accent-strong);
     color: #fff;
     display: flex;
@@ -374,7 +376,8 @@
   }
 
   .sponsor-list-title {
-    font-size: 20px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     font-weight: 700;
     color: var(--fontColor);
   }
@@ -387,7 +390,8 @@
     border-radius: 13px;
     background: var(--subtleBg);
     color: var(--maxGreyFont);
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -406,7 +410,7 @@
     align-items: center;
     background: var(--cardBg);
     border: 1px solid rgba(128, 128, 128, 0.18);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     padding: 11px 18px;
     transition: all 0.3s;
   }
@@ -429,7 +433,8 @@
   }
 
   .sponsor-name {
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 700;
     color: var(--fontColor);
     overflow: hidden;
@@ -454,9 +459,9 @@
     margin-left: 6px;
     border: 1px solid var(--cardBorder);
     border-radius: calc(var(--amount-h) / 2);
-    font-size: 13px;
+    font-size: var(--text-sm);
     font-weight: 700;
-    line-height: 1;
+    line-height: var(--leading-sm);
     color: var(--fontColor);
     /* 数字整体不拆行 */
     white-space: nowrap;
@@ -484,13 +489,15 @@
 
   .sponsor-date {
     margin-top: 2px;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--maxGreyFont);
   }
 
   .sponsor-remark {
     margin-top: 2px;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--greyFont);
     max-width: 220px;
     overflow: hidden;
@@ -501,10 +508,11 @@
   .sponsor-empty {
     padding: 34px 0;
     text-align: center;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--maxGreyFont);
     border: 1px dashed rgba(128, 128, 128, 0.3);
-    border-radius: 12px;
+    border-radius: var(--radius-md);
   }
 
   @media (max-width: 1000px) {

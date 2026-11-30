@@ -125,7 +125,7 @@
   }
 
   .poem-wrap {
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     z-index: 10;
     text-align: center;
     letter-spacing: 4px;
@@ -138,7 +138,7 @@
     padding: 5px 10px;
     color: var(--white);
     font-size: 2em;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
   }
 
   .poem-wrap p {
@@ -150,10 +150,12 @@
   .poem-wrap p.poem {
     margin: 40px auto;
     font-size: 1.5em;
+    font-family: var(--font-display);
   }
 
   .poem-wrap p.info {
     margin: 20px auto 40px;
     font-size: 1.1em;
+    font-family: var(--font-display);
   }
 </style>

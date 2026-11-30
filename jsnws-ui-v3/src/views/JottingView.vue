@@ -72,18 +72,37 @@
                   主理人
                 </span>
               </div>
-              <span class="jotting-time">{{ jotting.createTime }}</span>
             </div>
           </div>
 
           <div class="jotting-content" v-html="jotting.html"></div>
 
           <div class="jotting-foot">
-            <span class="jotting-date">{{ jotting.createTime }}</span>
-            <span class="jotting-delete"
-                  v-if="canDelete(jotting)"
-                  @click="deleteJotting(jotting.id)">删除</span>
+            <span class="jotting-foot-left">
+              <span class="jotting-date">{{ (jotting.createTime || '').split(' ')[0] }}</span>
+              <span class="jotting-reply" @click="toggleComments(jotting)">
+                {{ expandedComments[jotting.id] ? '收起评论' : '展开评论' }}
+              </span>
+            </span>
+            <span class="jotting-foot-right">
+              <button type="button" class="jotting-like"
+                      :class="{ 'is-liked': jotting.liked }"
+                      @click="likeJotting(jotting)">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                  <path fill="currentColor" d="M12 21s-7.5-4.7-9.5-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.5 12c-2 4.3-9.5 9-9.5 9z"/>
+                </svg>
+                <span>{{ jotting.likeCount || 0 }}</span>
+              </button>
+              <span class="jotting-delete"
+                    v-if="canDelete(jotting)"
+                    @click="deleteJotting(jotting.id)">删除</span>
+            </span>
           </div>
+
+          <!-- 评论在卡片内部展开，样式沿用抖音评论条目，不影响留言板/文章评论区 -->
+          <JottingCommentSheet v-if="expandedComments[jotting.id]"
+                               :visible="true"
+                               :jotting-id="jotting.id"></JottingCommentSheet>
         </article>
       </div>
 
@@ -106,12 +125,14 @@
 <script>
   import { EditPen } from '@element-plus/icons-vue'
   import MyFooter from '../components/common/MyFooter.vue'
+  import JottingCommentSheet from '../components/comment/JottingCommentSheet.vue'
 
   export default {
     name: 'JottingView',
     components: {
       EditPen,
-      MyFooter
+      MyFooter,
+      JottingCommentSheet
     },
     data() {
       return {
@@ -119,6 +140,8 @@
         loadingMore: false,
         error: '',
         jottingList: [],
+        // 随笔评论：记录哪些随笔在卡片内展开了评论
+        expandedComments: {},
         // 站长发布：编辑器展开状态、草稿、提交中状态
         composerVisible: false,
         draft: '',
@@ -220,6 +243,26 @@
         html = this.$common.faceReg(html)
         html = this.$common.pictureReg(html)
         return html
+      },
+      // 卡片内展开/收起评论
+      toggleComments(jotting) {
+        this.expandedComments[jotting.id] = !this.expandedComments[jotting.id]
+      },
+      // 随笔点赞/取消：登录后按用户维度记录，重复点击即取消
+      likeJotting(jotting) {
+        if (this.$common.isEmpty(this.$store.state.currentUser)) {
+          this.$message({ message: '请先登录！', type: 'warning' })
+          return
+        }
+        this.$http.post(this.$constant.baseURL + '/weiYan/like', {
+          weiYanId: jotting.id
+        }).then((res) => {
+          const data = res.data || {}
+          jotting.liked = !!data.liked
+          jotting.likeCount = Number(data.likeCount) || 0
+        }).catch((error) => {
+          this.$message({ message: error.message, type: 'error' })
+        })
       },
       nextPage() {
         if (this.loadingMore) {
@@ -331,12 +374,13 @@
     margin: 0 0 8px;
     font-size: 26px;
     letter-spacing: 2px;
-    color: var(--fontColor);
+    color: var(--ui-title-color);
   }
 
   .jotting-head p {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--greyFontColor);
   }
 
@@ -360,10 +404,11 @@
     padding: 6px 12px;
     min-height: 34px;
     border: 1px solid rgba(120, 120, 120, 0.16);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background-color: transparent;
     color: var(--themeBackground);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 20px;
     cursor: pointer;
@@ -430,7 +475,7 @@
   .jotting-composer {
     margin-top: 16px;
     padding: 16px 18px 12px;
-    border-radius: 14px;
+    border-radius: var(--radius-md);
     background: var(--background);
   }
 
@@ -441,12 +486,12 @@
     min-height: 96px;
     padding: 12px 14px;
     border: 1px solid var(--borderColor);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: transparent;
     color: var(--articleFontColor);
     font-family: inherit;
-    font-size: 15px;
-    line-height: 1.8;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     resize: vertical;
     outline: none;
     transition: border-color 0.25s ease;
@@ -468,7 +513,8 @@
   }
 
   .composer-count {
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--greyFontColor);
   }
 
@@ -485,10 +531,11 @@
     padding: 6px 12px;
     min-height: 34px;
     border: 1px solid rgba(120, 120, 120, 0.16);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background-color: transparent;
     color: var(--greyFontColor);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 20px;
     cursor: pointer;
@@ -547,10 +594,11 @@
     padding: 6px 12px;
     min-height: 34px;
     border: 1px solid rgba(120, 120, 120, 0.16);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background-color: transparent;
     color: var(--themeBackground);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 20px;
     cursor: pointer;
@@ -623,7 +671,7 @@
   .jotting-item {
     margin-bottom: 18px;
     padding: 18px 20px 12px;
-    border-radius: 14px;
+    border-radius: var(--radius-md);
     background: var(--background);
   }
 
@@ -652,9 +700,9 @@
 
   /* 主理人用户名流光：与留言区完全一致的扫光节奏与色值 */
   .author-name {
-    font-size: 14px;
+    font-size: var(--text-sm);
     font-weight: 700;
-    line-height: 1.4;
+    line-height: var(--leading-sm);
     word-break: break-all;
     color: transparent;
     -webkit-text-fill-color: transparent;
@@ -689,11 +737,14 @@
     align-items: center;
     gap: 3px;
     padding: 1px 7px;
-    border-radius: 4px;
+    border-radius: var(--radius-pill);
     overflow: hidden;
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 16px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     user-select: none;
   }
 
@@ -769,15 +820,15 @@
   }
 
   .jotting-time {
-    font-size: 12px;
+    font-size: var(--text-xs);
     color: var(--greyFontColor);
-    line-height: 1.4;
+    line-height: var(--leading-xs);
   }
 
   .jotting-content {
     margin: 14px 0 10px;
-    font-size: 15px;
-    line-height: 1.9;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     letter-spacing: 0.5px;
     color: var(--articleFontColor);
     word-break: break-word;
@@ -785,7 +836,7 @@
 
   .jotting-content :deep(.pictureReg) {
     max-width: 100% !important;
-    border-radius: 8px !important;
+    border-radius: var(--radius-sm) !important;
     margin: 6px 0;
   }
 
@@ -795,21 +846,63 @@
     justify-content: space-between;
     padding-top: 10px;
     border-top: 1px dashed var(--borderColor);
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--greyFontColor);
   }
 
+  .jotting-foot-left,
+  .jotting-foot-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* 随笔点赞：与日期/展开评论同一套轻描边，点赞后心形与数字转为红色 */
+  .jotting-like {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    min-height: 34px;
+    border: 1px solid rgba(120, 120, 120, 0.16);
+    border-radius: var(--radius-md);
+    background-color: transparent;
+    color: var(--greyFontColor);
+    font-size: var(--text-sm);
+    line-height: 20px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+  }
+
+  .jotting-like:hover {
+    border-style: dashed;
+    border-color: rgba(120, 120, 120, 0.42);
+  }
+
+  .jotting-like.is-liked {
+    color: #fe2c55;
+    border-color: rgba(254, 44, 85, 0.4);
+  }
+
+  .jotting-like svg {
+    display: block;
+  }
+
   /* 随笔「删除」：补按钮外观（友链那一套描边与几何），文字沿用原来的警示红 */
-  .jotting-delete {
+  .jotting-delete,
+  .jotting-reply {
     display: inline-flex;
     align-items: center;
     padding: 6px 12px;
     min-height: 34px;
     border: 1px solid rgba(120, 120, 120, 0.16);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background-color: transparent;
     color: #f56c6c;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 20px;
     cursor: pointer;
@@ -820,6 +913,16 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.8),
       inset 0 -1px 0 rgba(112, 112, 112, 0.1);
     transition: color 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+  }
+
+  /* 评论入口文字用中性色，与日期保持一致，不抢删除的警示红 */
+  .jotting-reply {
+    color: var(--greyFontColor);
+  }
+
+  .jotting-reply:hover {
+    border-style: dashed;
+    border-color: rgba(120, 120, 120, 0.42);
   }
 
   .jotting-delete:hover {
@@ -844,7 +947,9 @@
     scale: 0.95;
   }
 
-  html.dark .jotting-delete {
+  html.dark .jotting-delete,
+  html.dark .jotting-like,
+  html.dark .jotting-reply {
     border-color: rgba(255, 255, 255, 0.16);
     color: #f56c6c;
     box-shadow:
@@ -852,6 +957,16 @@
       0 1px 2px rgba(0, 0, 0, 0.24),
       inset 0 1px 0 rgba(255, 255, 255, 0.06),
       inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  }
+
+  html.dark .jotting-reply,
+  html.dark .jotting-like {
+    color: var(--greyFontColor);
+  }
+
+  html.dark .jotting-like.is-liked {
+    color: #fe2c55;
+    border-color: rgba(254, 44, 85, 0.45);
   }
 
   html.dark .jotting-delete:hover,
@@ -869,9 +984,10 @@
     max-width: 760px;
     margin: 0 auto;
     padding: 46px 24px;
-    border-radius: 14px;
+    border-radius: var(--radius-md);
     text-align: center;
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     color: var(--greyFontColor);
     background: var(--background);
   }
@@ -883,7 +999,8 @@
 
   .jotting-state .state-tip {
     margin: 8px 0 0;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--greyFontColor);
   }
 
@@ -901,7 +1018,8 @@
     user-select: none;
     cursor: pointer;
     text-align: center;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
   }
 
   .pagination:hover {
@@ -911,7 +1029,8 @@
   }
 
   .pagination-end {
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--greyFont);
     user-select: none;
   }
@@ -928,7 +1047,9 @@
     .jotting-compose-btn {
       margin-left: 10px;
       padding: 6px 12px;
-      font-size: 12px;
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
+      line-height: var(--leading-xs);
     }
 
     .jotting-composer {

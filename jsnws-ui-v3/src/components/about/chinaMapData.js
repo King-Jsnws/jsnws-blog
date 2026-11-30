@@ -1,6 +1,6 @@
-// 中国省界地图数据：与参考站 analytics 页使用同一套省界几何
+// 中国省界地图数据：省份编码与省界几何
 // 省界图形：/images/china-blank-province-map.svg（维基共享资源『Blank map of China (provinces only)』）
-// 国界轮廓、台湾岛路径、省份标注坐标：取自参考站同款实现
+// 国界轮廓、台湾岛路径与省份标注坐标的路径数据
 export const mapSource = '/images/china-blank-province-map.svg'
 
 export const regionShapeCodes = [

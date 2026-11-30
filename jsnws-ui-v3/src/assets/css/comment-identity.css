@@ -42,9 +42,9 @@ html.dark .art-badge {
 .art-name {
   display: inline-block;
   color: #0f766e;
-  font-size: 1rem;
+  font-size: var(--text-md);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: var(--leading-md);
   word-break: break-all;
 }
 
@@ -81,10 +81,23 @@ html.dark .art-badge {
   -webkit-text-fill-color: rgb(54, 72, 88);
 }
 
-/* AI 站长用户名：淡紫扁平色（取自参考图文字色），不做扫光，只服务 user_type=5 */
+/* AI 站长用户名：淡紫胶囊（与 AI 站长徽章同色），不做扫光，只服务 user_type=5；
+   长昵称单行省略，不撑高名字行 */
 .art-name.art-name-ai {
+  display: inline-block;
+  max-width: 14em;
+  padding: 0 9px;
+  overflow: hidden;
+  border: 1px solid #c3b9ff;
+  border-radius: var(--radius-pill);
+  background: #e5e2ff;
   color: #5c49c7;
   -webkit-text-fill-color: #5c49c7;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  word-break: normal;
+  vertical-align: middle;
 }
 
 /* 复制一层名字，用 115deg 遮罩把亮带裁到字形上：
@@ -167,8 +180,10 @@ html.dark .art-name.art-name-member {
   -webkit-text-fill-color: rgb(230, 232, 234);
 }
 
-/* 深色 AI 站长用户名：提亮紫，保证深底可读 */
+/* 深色下 AI 站长用户名：深紫胶囊，提亮紫字保证深底可读 */
 html.dark .art-name.art-name-ai {
+  border-color: #6e5fd0;
+  background: #2b2456;
   color: #cfc7ff;
   -webkit-text-fill-color: #cfc7ff;
 }
@@ -193,13 +208,15 @@ html.dark .art-name.art-name-ai {
   gap: 3px;
   padding: 1px 8px;
   border: 1px solid rgba(230, 0, 18, 0.52);
-  border-radius: 5px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: rgba(230, 0, 18, 0.18);
   color: rgb(230, 0, 18);
-  font-size: 11px;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
   font-weight: 600;
   line-height: 18px;
+  white-space: nowrap;
   user-select: none;
   box-shadow: 0 1px 3px rgba(230, 0, 18, 0.16);
 }
@@ -211,15 +228,19 @@ html.dark .art-name.art-name-ai {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  max-width: 180px;
   padding: 1px 8px;
   border: 1px solid rgba(230, 0, 18, 0.46);
-  border-radius: 5px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: rgba(230, 0, 18, 0.14);
   color: rgb(230, 0, 18);
-  font-size: 11px;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
   font-weight: 600;
   line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   user-select: none;
   box-shadow: 0 1px 3px rgba(230, 0, 18, 0.12);
 }
@@ -233,11 +254,12 @@ html.dark .art-name.art-name-ai {
   gap: 3px;
   padding: 1px 8px;
   border: 1px solid rgba(90, 106, 122, 0.46);
-  border-radius: 5px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: rgba(90, 106, 122, 0.14);
   color: rgb(54, 72, 88);
-  font-size: 11px;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
   font-weight: 600;
   line-height: 18px;
   user-select: none;
@@ -249,7 +271,7 @@ html.dark .art-name.art-name-ai {
   filter: drop-shadow(0 0 1.92px rgba(54, 72, 88, 0.2));
 }
 
-/* 作者徽章：沿用优秀友链档（tier-3）蓝色配色，固定宽度与主理人徽章对齐 */
+/* 作者徽章：沿用优秀友链档（tier-3）蓝色配色，内边距随文字自适应 */
 .art-author {
   --badge-sheen: rgb(150, 211, 255);
   position: relative;
@@ -257,14 +279,14 @@ html.dark .art-name.art-name-ai {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  width: 66px;
-  padding: 1px 0;
+  padding: 1px 8px;
   border: 1px solid color-mix(in srgb, var(--themeBackground) 46%, transparent);
-  border-radius: 5px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: color-mix(in srgb, var(--themeBackground) 14%, transparent);
   color: rgb(23, 139, 192);
-  font-size: 11px;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
   font-weight: 600;
   line-height: 18px;
   white-space: nowrap;
@@ -286,11 +308,12 @@ html.dark .art-name.art-name-ai {
   gap: 3px;
   padding: 1px 8px;
   border: 1px solid rgba(232, 173, 37, 0.46);
-  border-radius: 5px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: rgba(232, 173, 37, 0.14);
   color: rgb(150, 112, 20);
-  font-size: 11px;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
   font-weight: 600;
   line-height: 18px;
   user-select: none;
@@ -302,7 +325,7 @@ html.dark .art-name.art-name-ai {
   filter: drop-shadow(0 0 1.92px rgba(150, 112, 20, 0.2));
 }
 
-/* AI 站长徽章：淡紫底 + 紫字 + 全圆角胶囊 + 浅紫细描边（色值取自参考图），
+/* AI 站长徽章：淡紫底 + 紫字 + 全圆角胶囊 + 浅紫细描边，
    仅 user_type=5 使用；扁平样式，不参与其它角色徽章的扫光 */
 .art-ai {
   display: inline-flex;
@@ -310,10 +333,11 @@ html.dark .art-name.art-name-ai {
   gap: 3px;
   padding: 1px 9px;
   border: 1px solid #c3b9ff;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: #e5e2ff;
   color: #5c49c7;
-  font-size: 11px;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
   font-weight: 600;
   line-height: 18px;
   white-space: nowrap;
@@ -335,7 +359,7 @@ html.dark .art-ai svg {
   color: #cfc7ff;
 }
 
-/* 身份认证角标：固定红底 + 白色 V（颜色取自参考图），
+/* 身份认证角标：固定红底 + 白色 V，
    仅主理人/站长、AI 站长、管理员显示，不随主题变色。
    直径约头像 1/4（下限 10px、上限 30px），压在右下圆弧上并略微内收 */
 .identity-v-wrap {
@@ -376,7 +400,7 @@ html.dark .identity-v-badge {
   box-shadow: 0 0 0 2px #17181c;
 }
 
-/* 管理员 / 作者 / 正式会员徽章流光：沿用主理人名字同款 115deg 遮罩扫光
+/* 管理员 / 作者 / 正式会员徽章流光：115deg 遮罩扫光
    （mask-size 238%、mask-position 100%→0%、3s 线性循环），颜色由 --badge-sheen 提供 */
 .art-member::after,
 .art-author::after,

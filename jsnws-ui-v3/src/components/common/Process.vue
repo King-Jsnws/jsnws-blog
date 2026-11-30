@@ -100,7 +100,7 @@
   .timeline-item-content {
     padding: 12px 15px;
     margin: 10px 0 15px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: rgba(66, 139, 202, 0.2);
   }
 

@@ -20,6 +20,117 @@
   import MyHeader from "../components/admin/MyHeader.vue";
   // Sidebar 与 Element Plus 内置组件重名，重命名后注册
   import AppSidebar from "../components/admin/Sidebar.vue";
+  import { getCurrentInstance } from "vue";
+  import {
+    ChatDotRound,
+    ChatLineRound,
+    Collection,
+    Connection,
+    CreditCard,
+    DataBoard,
+    Delete,
+    Document,
+    Edit,
+    Expand,
+    Fold,
+    FolderOpened,
+    Headset,
+    Histogram,
+    HomeFilled,
+    Link,
+    Menu,
+    Message,
+    Monitor,
+    Notebook,
+    Paperclip,
+    Search,
+    Setting,
+    Sugar,
+    Tickets,
+    UserFilled,
+    VideoCamera
+  } from "@element-plus/icons-vue";
+  import {
+    ElDatePicker,
+    ElDropdownItem,
+    ElDropdownMenu,
+    ElForm,
+    ElFormItem,
+    ElInputNumber,
+    ElOption,
+    ElPagination,
+    ElRadioButton,
+    ElSelect,
+    ElSwitch,
+    ElTable,
+    ElTableColumn,
+    ElTag
+  } from "element-plus";
+
+  // 后台专用组件样式：随 AdminLayout 异步加载，公共站点首屏不再包含这份 CSS
+  import "element-plus/es/components/date-picker/style/css.mjs";
+  import "element-plus/es/components/dropdown-item/style/css.mjs";
+  import "element-plus/es/components/dropdown-menu/style/css.mjs";
+  import "element-plus/es/components/form/style/css.mjs";
+  import "element-plus/es/components/form-item/style/css.mjs";
+  import "element-plus/es/components/input-number/style/css.mjs";
+  import "element-plus/es/components/option/style/css.mjs";
+  import "element-plus/es/components/pagination/style/css.mjs";
+  import "element-plus/es/components/radio-button/style/css.mjs";
+  import "element-plus/es/components/select/style/css.mjs";
+  import "element-plus/es/components/switch/style/css.mjs";
+  import "element-plus/es/components/table/style/css.mjs";
+  import "element-plus/es/components/tag/style/css.mjs";
+
+  // 只在后台布局用到的 Element Plus 组件：进入后台时注册到应用实例，
+  // 这些组件及其依赖（lodash、date-picker 等）就不会被打进首屏 vendors
+  const ADMIN_COMPONENTS = [
+    ElDatePicker,
+    ElDropdownItem,
+    ElDropdownMenu,
+    ElForm,
+    ElFormItem,
+    ElInputNumber,
+    ElOption,
+    ElPagination,
+    ElRadioButton,
+    ElSelect,
+    ElSwitch,
+    ElTable,
+    ElTableColumn,
+    ElTag
+  ];
+
+  // 侧栏/后台列表用到的图标（含按字符串动态取用的），随后台 chunk 一起加载
+  const ADMIN_ICONS = {
+    ChatDotRound,
+    ChatLineRound,
+    Collection,
+    Connection,
+    CreditCard,
+    DataBoard,
+    Delete,
+    Document,
+    Edit,
+    Expand,
+    Fold,
+    FolderOpened,
+    Headset,
+    Histogram,
+    HomeFilled,
+    Link,
+    Menu,
+    Message,
+    Monitor,
+    Notebook,
+    Paperclip,
+    Search,
+    Setting,
+    Sugar,
+    Tickets,
+    UserFilled,
+    VideoCamera
+  };
 
   // 顶栏面包屑标题
   const PAGE_TITLES = {
@@ -66,6 +177,14 @@
     },
 
     created() {
+      const app = getCurrentInstance().appContext.app;
+      ADMIN_COMPONENTS.forEach(component => {
+        app.component(component.name, component);
+      });
+      Object.keys(ADMIN_ICONS).forEach(name => {
+        app.component(name, ADMIN_ICONS[name]);
+      });
+
       let sysConfig = this.$store.state.sysConfig;
       if (!this.$common.isEmpty(sysConfig) && !this.$common.isEmpty(sysConfig['webStaticResourcePrefix'])) {
         let root = document.querySelector(":root");

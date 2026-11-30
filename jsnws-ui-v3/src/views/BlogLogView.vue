@@ -10,7 +10,7 @@
 
       <main class="blog-log-main">
           <div class="blog-log-inner">
-        <!-- 页头：参考站为标题 + 一句说明 -->
+        <!-- 页头：标题 + 一句说明 -->
         <header class="blog-log-intro">
           <h1>
             <svg viewBox="0 0 24 24" width="1.18em" height="1.18em" fill="none" stroke="currentColor"
@@ -56,22 +56,27 @@
             </div>
 
             <template v-else>
-              <!-- 时间线：单列，日期 / 节点连线 / 卡片 -->
+              <!-- 时间线：节点连线 + 统一信息卡（分类 / 日期 / 标题 / 摘要 / 版本） -->
               <ol id="blog-log-timeline" class="blog-log-timeline" data-changelog-timeline>
                 <li v-for="(entry, index) in entryList" :key="entry.id"
                     class="blog-log-timeline-item" :class="'tone-' + entry.tone">
-                  <time class="blog-log-timeline-date" :datetime="entry.logDate">{{ dotDate(entry.logDate) }}</time>
                   <span class="blog-log-timeline-marker" aria-hidden="true">
                     <span class="blog-log-dot" :class="'tone-' + entry.tone"></span>
                   </span>
                   <button class="blog-log-timeline-card" type="button" aria-haspopup="dialog"
                           :aria-label="'查看第 ' + numberOf(index) + ' 条更新：' + displayTitle(entry)"
                           @click="openEntry(index)">
-                    <span class="blog-log-timeline-heading">
-                      <strong>{{ displayTitle(entry) }}</strong>
-                      <span class="blog-log-timeline-kind" :class="'tone-' + entry.tone">{{ entry.kind }}</span>
+                    <span class="blog-log-number" aria-hidden="true">{{ '#' + numberOf(index) }}</span>
+                    <span class="blog-log-meta">
+                      <span class="blog-log-kind">
+                        <span class="blog-log-dot" aria-hidden="true"></span>
+                        <span class="blog-log-kind-text">{{ kindLabel(entry) }}</span>
+                      </span>
+                      <time :datetime="entry.logDate">{{ dotDate(entry.logDate) }}</time>
                     </span>
-                    <span class="blog-log-timeline-summary">{{ entry.summary }}</span>
+                    <span class="blog-log-card-title">{{ displayTitle(entry) }}</span>
+                    <span class="blog-log-summary">{{ entry.summary }}</span>
+                    <span class="blog-log-card-version">{{ versionLabel(entry) }}</span>
                   </button>
                 </li>
               </ol>
@@ -91,16 +96,17 @@
                     <button class="blog-log-card" type="button" :class="'tone-' + entry.tone"
                             aria-haspopup="dialog" @click="openEntry(index)"
                             @mouseenter="hoverId = entry.id" @focus="hoverId = entry.id" @blur="clearHover">
-                      <span class="blog-log-number" aria-hidden="true">{{ numberOf(index) }}</span>
+                      <span class="blog-log-number" aria-hidden="true">{{ '#' + numberOf(index) }}</span>
                       <span class="blog-log-meta">
                         <span class="blog-log-kind">
-                          <span class="blog-log-dot" aria-hidden="true"></span>{{ entry.kind }}
+                          <span class="blog-log-dot" aria-hidden="true"></span>
+                          <span class="blog-log-kind-text">{{ kindLabel(entry) }}</span>
                         </span>
                         <time :datetime="entry.logDate">{{ dotDate(entry.logDate) }}</time>
                       </span>
-                      <span class="blog-log-card-version">{{ versionLabel(entry) }}</span>
                       <span class="blog-log-card-title">{{ displayTitle(entry) }}</span>
                       <span class="blog-log-summary">{{ entry.summary }}</span>
+                      <span class="blog-log-card-version">{{ versionLabel(entry) }}</span>
                     </button>
                   </li>
                 </ol>
@@ -111,7 +117,7 @@
           </div>
       </main>
 
-      <!-- 右栏：与项目更新日志页一致，复用首页同款侧栏卡片 -->
+      <!-- 右栏：复用首页侧栏卡片 -->
       <aside class="blog-log-side">
         <ArchiveSidebar></ArchiveSidebar>
       </aside>
@@ -195,8 +201,9 @@
   import MyAside from "../components/common/MyAside.vue";
   import ArchiveSidebar from "../components/common/ArchiveSidebar.vue";
   import fallbackChangelog from "../assets/data/changelog.json";
+  import { sharedGet } from "../utils/sharedGet";
 
-  // 五色分类与参考站一致：重大 / 功能 / 优化 / 修复 / 内容
+  // 五色分类：重大 / 功能 / 优化 / 修复 / 内容
   const TONES = [
     {key: "major", label: "重大更新", short: "重大"},
     {key: "feature", label: "功能迭代", short: "功能"},
@@ -224,7 +231,10 @@
       return {
         entryList: [],
         loading: true,
-        view: "timeline",
+        // 默认先看关系图；窄屏下五列关系图会挤成两列且文案截断，按宽度回退到时间线
+        view: typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches
+          ? "timeline"
+          : "graph",
         hoverId: null,
         activeIndex: -1,
         wires: [],
@@ -305,7 +315,7 @@
     },
     methods: {
       getChangelog() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/listChangelog")
+        sharedGet(this.$http, this.$constant.baseURL + "/webInfo/listChangelog")
           .then((res) => {
             const list = Array.isArray(res.data) ? res.data : [];
             this.entryList = this.normalizeList(list);
@@ -354,6 +364,10 @@
       versionLabel(entry) {
         const version = String(entry.version || "");
         return /^v/i.test(version) ? version.toUpperCase() : "V" + version;
+      },
+      // 分类胶囊展示短标签，数据缺省时回退分类名；颜色仍由 tone 决定
+      kindLabel(entry) {
+        return String(entry.kindLabel || "").trim() || entry.kind || "";
       },
       // 数据里的标题带版本前缀，展示时去掉，版本在弹窗与关系图卡片里单独给出
       displayTitle(entry) {
@@ -488,7 +502,7 @@
     }
   }
 
-  /* 五色：与参考站一致，深色下提亮 */
+  /* 五色主题色：深色下提亮 */
   .blog-log-module {
     --blog-accent: var(--themeBackground);
     --blog-soft: rgba(83, 163, 242, 0.1);
@@ -542,7 +556,7 @@
     font-weight: 720;
     letter-spacing: -0.025em;
     line-height: 1.25;
-    color: var(--fontColor);
+    color: var(--ui-title-color);
   }
 
   .blog-log-intro h1 svg {
@@ -552,8 +566,8 @@
   .blog-log-intro p {
     margin: 0.55rem 0 0 2.05rem;
     color: var(--greyFont);
-    font-size: 0.9rem;
-    line-height: 1.65;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   /* ---------- 区块标题 / 图例 / 视图切换 ---------- */
@@ -569,7 +583,8 @@
 
   .blog-log-heading h2 {
     margin: 0;
-    font-size: 1.12rem;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 680;
     letter-spacing: -0.015em;
     color: var(--fontColor);
@@ -585,7 +600,8 @@
 
   .blog-log-section-summary > span {
     color: var(--greyFont);
-    font-size: 0.78rem;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
   }
 
   .blog-log-legend {
@@ -607,9 +623,9 @@
     align-items: center;
     gap: 0.3rem;
     color: var(--entry-accent);
-    font-size: 0.73rem;
+    font-size: var(--text-xs);
     font-weight: 650;
-    line-height: 1.5;
+    line-height: var(--leading-xs);
     white-space: nowrap;
   }
 
@@ -632,11 +648,12 @@
   .blog-log-view-switch button {
     padding: 0.34rem 0.6rem;
     border: 1px solid transparent;
-    border-radius: 0.45rem;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--greyFont);
     font: inherit;
-    font-size: 0.73rem;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     cursor: pointer;
     transition: border-color 0.15s ease, color 0.15s ease;
   }
@@ -672,7 +689,8 @@
     background: var(--ui-card-bg);
     color: var(--greyFont);
     text-align: center;
-    font-size: 0.88rem;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   .blog-log-timeline {
@@ -685,28 +703,15 @@
 
   .blog-log-timeline-item {
     display: grid;
-    grid-template-columns: minmax(5.4rem, 6.4rem) 1.2rem minmax(0, 1fr);
-    gap: 0.55rem;
+    grid-template-columns: 1.2rem minmax(0, 1fr);
+    gap: 0.7rem;
     align-items: stretch;
     min-width: 0;
   }
 
-  .blog-log-timeline-date {
-    grid-column: 1;
-    grid-row: 1;
-    justify-self: end;
-    padding-top: 0.93rem;
-    color: var(--themeBackground);
-    font-size: 0.73rem;
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    line-height: 1.5;
-    white-space: nowrap;
-  }
-
   .blog-log-timeline-marker {
     position: relative;
-    grid-column: 2;
+    grid-column: 1;
     grid-row: 1;
     display: flex;
     justify-content: center;
@@ -747,24 +752,35 @@
   }
 
   .blog-log-timeline-card {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 1;
-    display: grid;
-    gap: 0.34rem;
+    position: relative;
+    display: flex;
     min-width: 0;
-    padding: 0.7rem 0.9rem;
+    min-height: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+    overflow: hidden;
+    padding: 0.95rem 1rem;
     border: 1px solid var(--ui-card-border-color);
-    border-radius: 0.78rem;
+    border-radius: var(--radius-md);
     background: var(--ui-card-bg);
     color: var(--fontColor);
     text-align: left;
     cursor: pointer;
-    transition: border-color 0.16s ease, transform 0.16s ease;
+    box-shadow: 0 1px 2px rgba(20, 27, 45, 0.05);
+    transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  html.dark .blog-log-timeline-card {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
   }
 
   .blog-log-timeline-card:hover {
     border-color: var(--themeBackground);
-    transform: translate(2px);
+    transform: translateY(-3px);
+    box-shadow: 0 0.6rem 1.25rem rgba(20, 27, 45, 0.1);
   }
 
   .blog-log-timeline-card:focus-visible {
@@ -772,34 +788,9 @@
     outline-offset: 2px;
   }
 
-  .blog-log-timeline-heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.42rem 0.55rem;
-  }
-
-  .blog-log-timeline-heading > strong {
-    font-size: 0.91rem;
-    font-weight: 680;
-    line-height: 1.45;
-    color: var(--fontColor);
-  }
-
-  .blog-log-timeline-kind {
-    padding: 0.11rem 0.44rem;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--entry-accent) 12%, transparent);
-    color: var(--entry-accent);
-    font-size: 0.64rem;
-    font-weight: 650;
-    line-height: 1.4;
-  }
-
-  .blog-log-timeline-summary {
-    color: var(--greyFont);
-    font-size: 0.76rem;
-    line-height: 1.6;
+  .blog-log-timeline-card .blog-log-card-title {
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
   }
 
   /* ---------- 关系图 ---------- */
@@ -853,7 +844,8 @@
   .blog-log-item {
     position: relative;
     min-width: 0;
-    aspect-ratio: 1.12 / 1;
+    /* 卡片高度由内容决定（标题两行 + 摘要两行 + 版本），避免固定比例把文字裁成半截 */
+    min-height: 10.25rem;
     transition: opacity 0.25s ease;
   }
 
@@ -882,37 +874,48 @@
     min-height: 0;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.375rem;
+    gap: 0.45rem;
     overflow: hidden;
-    padding: 0.875rem 1rem;
+    padding: 0.85rem 0.9rem;
     border: 1px solid var(--ui-card-border-color);
-    border-radius: 0.48rem;
+    border-radius: var(--radius-md);
     background: var(--ui-card-bg);
     color: var(--fontColor);
     text-align: left;
     cursor: pointer;
-    transition: color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+    box-shadow: 0 1px 2px rgba(20, 27, 45, 0.05);
+    transition: color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  }
+
+  html.dark .blog-log-card {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
   }
 
   .blog-log-card:hover {
+    border-color: var(--themeBackground);
     color: var(--themeBackground);
-    transform: translateY(-2px);
+    transform: translateY(-3px);
+    box-shadow: 0 0.6rem 1.25rem rgba(20, 27, 45, 0.1);
   }
 
   .blog-log-number {
     position: absolute;
     z-index: 0;
-    right: 0.45rem;
-    bottom: 0.25rem;
-    color: var(--greyFont);
-    font-size: 2.75rem;
+    top: 0.55rem;
+    right: 0.5rem;
+    color: var(--entry-accent, var(--themeBackground));
+    font-size: 2.6rem;
     font-variant-numeric: tabular-nums;
     font-weight: 800;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.05em;
     line-height: 1;
-    opacity: 0.22;
+    opacity: 0.075;
     pointer-events: none;
     user-select: none;
+  }
+
+  html.dark .blog-log-number {
+    opacity: 0.12;
   }
 
   .blog-log-meta,
@@ -923,28 +926,51 @@
 
   .blog-log-meta {
     z-index: 1;
+    flex: 0 0 auto;
     width: 100%;
+    /* 窄卡片里短标签会变长：允许换行，日期落到下一行右对齐，绝不压标题 */
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 0.5rem;
-    color: var(--greyFont);
-    font-size: 0.75rem;
-    line-height: 1.35;
+    gap: 0.3rem 0.5rem;
   }
 
   .blog-log-kind {
     min-width: 0;
-    flex: 1 1 auto;
-    gap: 0.38rem;
+    max-width: 100%;
+    flex: 0 1 auto;
+    align-items: flex-start;
+    gap: 0.32rem;
+    padding: 0.14rem 0.5rem;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--entry-accent) 13%, transparent);
     color: var(--entry-accent);
-    font-weight: 600;
+    font-size: var(--text-xs);
+    font-weight: 650;
+    line-height: var(--leading-xs);
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  }
+
+  /* 短标签最多两行，超出按行截断，不做横向裁切 */
+  .blog-log-kind-text {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+
+  .blog-log-kind .blog-log-dot {
+    margin-top: 0.3rem;
   }
 
   .blog-log-meta time {
     flex: 0 0 auto;
-    color: var(--themeBackground);
+    margin-left: auto;
+    color: var(--greyFont);
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.015em;
   }
@@ -953,12 +979,15 @@
     z-index: 1;
     margin-top: auto;
     order: 5;
+    padding: 0.12rem 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--themeBackground) 45%, transparent);
+    border-radius: var(--radius-pill);
     color: var(--themeBackground);
-    font-size: 0.69rem;
-    font-weight: 600;
+    font-size: var(--text-xs);
+    font-weight: 650;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
-    line-height: 1.2;
+    line-height: var(--leading-xs);
   }
 
   .blog-log-dot {
@@ -973,12 +1002,14 @@
   .blog-log-card-title {
     z-index: 1;
     display: -webkit-box;
+    flex: 0 0 auto;
     width: 100%;
     overflow: hidden;
     color: var(--fontColor);
-    font-size: 0.9375rem;
+    font-size: var(--text-sm);
     font-weight: 700;
-    line-height: 1.4;
+    line-height: var(--leading-sm);
+    word-break: break-word;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
@@ -986,11 +1017,12 @@
   .blog-log-summary {
     z-index: 1;
     display: -webkit-box;
+    flex: 0 0 auto;
     width: 100%;
     overflow: hidden;
     color: var(--greyFont);
-    font-size: 0.8125rem;
-    line-height: 1.55;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
@@ -1013,7 +1045,7 @@
     max-height: min(52rem, calc(100dvh - 2rem));
     overflow: hidden;
     border: 1px solid var(--ui-card-border-color);
-    border-radius: 0.85rem;
+    border-radius: var(--radius-md);
     background: var(--ui-card-bg);
     color: var(--fontColor);
     box-shadow: 0 1.5rem 5rem rgba(0, 0, 0, 0.26);
@@ -1033,7 +1065,8 @@
     padding: 0.6rem 1.4rem;
     border-bottom: 1px solid var(--ui-card-border-color);
     color: var(--greyFont);
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 630;
   }
 
@@ -1078,8 +1111,8 @@
     justify-content: space-between;
     gap: 0.8rem;
     color: var(--greyFont);
-    font-size: 0.78rem;
-    line-height: 1.5;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
   }
 
   .blog-log-entry-kind {
@@ -1105,8 +1138,8 @@
   .blog-log-entry-summary {
     margin: 0.8rem 0 1.2rem;
     color: var(--greyFont);
-    font-size: 0.94rem;
-    line-height: 1.8;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
   }
 
   .blog-log-version {
@@ -1117,18 +1150,20 @@
     margin: 1.2rem 0 1.5rem;
     padding: 0.85rem 1rem;
     border: 1px solid var(--ui-card-border-color);
-    border-radius: 0.6rem;
+    border-radius: var(--radius-sm);
     background: var(--blog-soft);
   }
 
   .blog-log-version span {
     color: var(--greyFont);
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   .blog-log-version strong {
     color: var(--themeBackground);
-    font-size: 0.94rem;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-variant-numeric: tabular-nums;
   }
 
@@ -1138,7 +1173,8 @@
 
   .blog-log-detail-section h3 {
     margin: 0 0 0.75rem;
-    font-size: 1rem;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 680;
     color: var(--fontColor);
   }
@@ -1154,10 +1190,11 @@
 
   .blog-log-tags li {
     padding: 0.38rem 0.65rem;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--blog-soft);
     color: var(--themeBackground);
-    font-size: 0.76rem;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 580;
   }
 
@@ -1181,7 +1218,8 @@
   .blog-log-details li > span {
     padding-top: 0.12rem;
     color: var(--themeBackground);
-    font-size: 0.74rem;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-variant-numeric: tabular-nums;
     font-weight: 700;
   }
@@ -1189,8 +1227,8 @@
   .blog-log-details p {
     margin: 0;
     color: var(--fontColor);
-    font-size: 0.9rem;
-    line-height: 1.75;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   .blog-log-related {
@@ -1207,7 +1245,7 @@
     gap: 0.25rem;
     padding: 0.8rem 0.9rem;
     border: 1px solid var(--ui-card-border-color);
-    border-radius: 0.55rem;
+    border-radius: var(--radius-sm);
     background: var(--ui-card-bg);
     color: var(--fontColor);
     text-align: left;
@@ -1222,13 +1260,14 @@
 
   .blog-log-related button span {
     color: var(--greyFont);
-    font-size: 0.73rem;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
   }
 
   .blog-log-related button strong {
-    font-size: 0.84rem;
+    font-size: var(--text-sm);
     font-weight: 630;
-    line-height: 1.5;
+    line-height: var(--leading-sm);
   }
 
   /* 弹窗过渡 */
@@ -1252,7 +1291,7 @@
     transform: translateY(1rem) scale(0.985);
   }
 
-  /* ---------- 断点：与参考站一致 5 → 4 → 3 → 2 列 ---------- */
+  /* ---------- 断点：5 → 4 → 3 → 2 列 ---------- */
   @media screen and (max-width: 1200px) {
     .blog-log-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1294,7 +1333,8 @@
     }
 
     .blog-log-heading h2 {
-      font-size: 1rem;
+      font-size: var(--text-md);
+      line-height: var(--leading-md);
     }
 
     .blog-log-legend {
@@ -1308,7 +1348,8 @@
 
     .blog-log-legend li {
       gap: 0.2rem;
-      font-size: 0.76rem;
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
     }
 
     .blog-log-legend-full {
@@ -1328,28 +1369,23 @@
     .blog-log-view-switch button {
       min-height: 2.125rem;
       padding: 0.35rem 0.55rem;
-      font-size: 0.72rem;
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
     }
 
     .blog-log-timeline-item {
-      grid-template-columns: minmax(4.1rem, 4.9rem) 1rem minmax(0, 1fr);
+      grid-template-columns: 1rem minmax(0, 1fr);
       gap: 0.35rem;
     }
 
-    .blog-log-timeline-date {
-      font-size: 0.63rem;
-    }
-
     .blog-log-timeline-card {
-      padding: 0.62rem 0.72rem;
+      padding: 0.72rem 0.78rem;
+      border-radius: var(--radius-md);
     }
 
-    .blog-log-timeline-heading > strong {
-      font-size: 0.82rem;
-    }
-
-    .blog-log-timeline-summary {
-      font-size: 0.7rem;
+    .blog-log-timeline-card .blog-log-card-title {
+      font-size: var(--text-sm);
+      line-height: var(--leading-sm);
     }
 
     .blog-log-grid {
@@ -1358,16 +1394,33 @@
     }
 
     .blog-log-item {
-      aspect-ratio: 1;
+      min-height: 9.25rem;
     }
 
     .blog-log-card {
       min-height: 0;
-      padding: 0.75rem 0.875rem;
+      padding: 0.65rem 0.7rem;
+    }
+
+    .blog-log-card-title {
+      font-size: var(--text-sm);
+      line-height: var(--leading-sm);
+    }
+
+    .blog-log-summary {
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
     }
 
     .blog-log-number {
-      font-size: 2.25rem;
+      /* 移动端卡片窄，水印移到右下角空白处，避免压住日期与标题 */
+      top: auto;
+      right: 0.55rem;
+      bottom: 0.5rem;
+      font-size: var(--text-xl);
+      line-height: var(--leading-xl);
+      line-height: var(--leading-xl);
+      opacity: 0.07;
     }
 
     .blog-log-dialog-backdrop {
@@ -1401,7 +1454,8 @@
 
     .blog-log-intro p {
       margin-left: 0;
-      font-size: 0.85rem;
+      font-size: var(--text-sm);
+      line-height: var(--leading-sm);
     }
 
     .blog-log-heading {
@@ -1410,16 +1464,13 @@
 
     .blog-log-view-switch button {
       padding-inline: 0.48rem;
-      font-size: 0.68rem;
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
     }
 
     .blog-log-timeline-item {
-      grid-template-columns: 3.8rem 0.8rem minmax(0, 1fr);
-      gap: 0.25rem;
-    }
-
-    .blog-log-timeline-date {
-      font-size: 0.58rem;
+      grid-template-columns: 1rem minmax(0, 1fr);
+      gap: 0.3rem;
     }
 
     .blog-log-timeline-card {
@@ -1436,19 +1487,24 @@
     }
 
     .blog-log-meta {
-      font-size: 0.63rem;
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
     }
 
     .blog-log-card-title {
-      font-size: 0.81rem;
+      font-size: var(--text-sm);
+      line-height: var(--leading-sm);
     }
 
     .blog-log-card-version {
-      font-size: 0.6rem;
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
     }
 
     .blog-log-summary {
-      font-size: 0.7rem;
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
+      line-height: var(--leading-xs);
     }
   }
 

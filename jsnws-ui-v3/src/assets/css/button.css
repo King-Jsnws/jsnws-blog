@@ -1,20 +1,13 @@
 /* ===== 前台统一按钮体系 =====
-   视觉依据：用户最近一轮的两张（外加同一按钮的高清裁切共三张）截图，优先级高于此前的白底实心方案
-     次要按钮（图 2/图 3「✎ 收起」）：纯白底 + 1px 浅蓝【虚线】描边 + 蓝色文字 + 左侧图标 + 柔和外投影
-       逐像素量取：底色 #ffffff；虚线短划约 2px、间隔约 2px，颜色约为主蓝 45%~55% 透明度（经截图缩放模糊后读数）；
-        圆角约 10px；字色取主色 #53a3f2（与参考站一致；白底 2.66:1，参考站本身即此值）、字重 500；图标与文字间距约 6~8px；按钮下缘有 4~6px 柔和投影。
-     主按钮（图 1「发布」）：实心主题蓝 + 白字（白字 / #53a3f2 = 2.66:1，已按确认保留参考站原值），无可见描边，圆角 10px，高 36px，与次要按钮同一几何节奏
-     hover：虚线保留，只加深描边与阴影；按压：瞬时 scale(.95)，无缩放过渡
-   几何：圆角 10px / 14px 500 / 内边距 8px 14px（横向约 1em）/ 最小高 36px。
-   深浅两套：浅色按截图取色，深色底色用本站 --cardBg、描边与文字由强调色推导。 */
+   次要按钮：白底 + 1px 浅蓝虚线描边 + 强调色文字；主按钮：实心强调色 + 对比色文字。
+   几何节奏统一：圆角 10px、内边距 8px 14px、最小高 36px；深浅两套由下方变量切换。 */
 
 :root {
-    /* 强调色与参考站主色一致：#53a3f2（oklch(.7 .14 250)）。
-       hover 取参考站 --title-active（oklch(.6 .1 250) = #4f84ba），不是新派生色 */
+    /* 强调色 #53a3f2；hover 用同色相深一档 #4f84ba */
     --ui-accent: #53a3f2;
     --ui-accent-strong: #53a3f2;
     --ui-accent-strong-hover: #4f84ba;
-    /* 实心强调块上的文字：浅色保持白字（白字 / #53a3f2 = 2.66:1，参考站同款主色下的既有表现） */
+    /* 实心强调块上的文字：浅色保持白字（对比度 2.66:1，按现状保留） */
     --ui-accent-contrast: #ffffff;
     --ui-btn-bg: var(--cardBg);
     --ui-btn-border: color-mix(in srgb, var(--ui-accent) 50%, transparent);
@@ -31,10 +24,10 @@
 }
 
 html.dark {
-    /* 深色：底色取本站面板色（--cardBg），强调色为参考站深色主色 #63b3ff（oklch(.75 .14 250)） */
+    /* 深色：底色取 --cardBg，强调色切到深色主题蓝 #63b3ff */
     --ui-accent: #63b3ff;
     --ui-accent-strong: #63b3ff;
-    /* 深色下 hover 不再压深（压深会落到参考站没有的色值），靠虚线描边与阴影抬升区分 */
+    /* 深色下 hover 不再压深，靠虚线描边与阴影抬升区分 */
     --ui-accent-strong-hover: #63b3ff;
     /* 亮蓝实心块上白字只有 2.23:1，沿用站点既有的深色字处理（#0b1b2b / #63b3ff = 7.72:1） */
     --ui-accent-contrast: #0b1b2b;
@@ -62,9 +55,9 @@ html.dark {
     background-color: var(--ui-btn-bg);
     box-shadow: var(--ui-btn-shadow);
     color: var(--ui-accent);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
-    line-height: 20px;
     letter-spacing: normal;
     text-decoration: none;
     white-space: nowrap;
@@ -86,7 +79,7 @@ html.dark {
     outline-offset: 3px;
 }
 
-/* 按压：CSS scale 属性，且 transition 不含 scale → 与参考站一致为瞬时按压/回弹 */
+/* 按压：transition 不含 scale，按压与回弹瞬时完成 */
 .ui-btn:active {
     border-color: var(--ui-btn-border-hover);
     box-shadow: var(--ui-btn-shadow-hover);
@@ -136,14 +129,16 @@ html.dark {
 .ui-btn--sm {
     min-height: 28px;
     padding: 5px 12px;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     line-height: 18px;
 }
 
 .ui-btn--lg {
     min-height: 42px;
     padding: 10px 18px;
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
 }
 
 /* 纯图标方形按钮：保持方形不裁圆 */
@@ -186,9 +181,9 @@ html.dark {
     background-color: var(--ui-btn-bg);
     box-shadow: var(--ui-btn-shadow);
     color: var(--ui-accent);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
-    line-height: 20px;
     letter-spacing: normal;
     transition: var(--ui-btn-transition);
 }
@@ -244,14 +239,16 @@ html.dark {
 .el-button.ui-btn--sm {
     min-height: 28px;
     padding: 5px 12px;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     line-height: 18px;
 }
 
 .el-button.ui-btn--lg {
     min-height: 42px;
     padding: 10px 18px;
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
 }
 
 .el-button.ui-btn--block {

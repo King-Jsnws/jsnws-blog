@@ -1,12 +1,11 @@
 <template>
   <div>
-    <!-- 框 -->
+
     <textarea
       class="comment-textarea"
       v-model="commentContent"
       placeholder="写下点什么..."
       maxlength="1000"/>
-    <!-- 按钮 -->
     <div class="myBetween" style="margin-bottom: 10px">
       <div style="display: flex">
         <div :class="{'emoji-active':showEmoji}"
@@ -145,14 +144,15 @@
   .comment-textarea {
     border: 1px solid var(--lightGray);
     width: 100%;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     padding: 15px;
     min-height: 180px;
     /* 不改变大小 */
     resize: none;
     /* 不改变边框 */
     outline: none;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-image: var(--commentURL);
     background-size: contain;
     background-repeat: no-repeat;
@@ -165,7 +165,8 @@
   }
 
   .myEmoji {
-    font-size: 18px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     cursor: pointer;
     transition: all 0.5s;
     margin-right: 12px;
@@ -173,11 +174,13 @@
 
   .myEmoji:hover {
     transform: rotate(360deg);
-    font-size: 22px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
   }
 
   .myPicture {
-    font-size: 18px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     cursor: pointer;
   }
 

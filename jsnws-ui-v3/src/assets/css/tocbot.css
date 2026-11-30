@@ -4,7 +4,7 @@
     top: calc(100vh / 4);
     right: 3vh;
     background: var(--commentContent);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     z-index: 100;
     transition: all 1s;
     padding: 10px 10px 10px 5px;
@@ -13,7 +13,8 @@
 
 .toc::before {
     content: '🏖️目录';
-    font-size: 24px;
+    font-size: var(--text-xl);
+    line-height: var(--leading-xl);
     line-height: 40px;
     margin-left: 55px;
 }
@@ -72,5 +73,5 @@
     color: var(--white) !important;
     background: var(--lightGreen);
     padding: 4px 8px;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
 }

@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="categories-page my-animation-slide-bottom">
-      <!-- 左栏：与归档页共用站点侧栏；日历按参考站放在右栏，这里关闭同款日历卡 -->
+      <!-- 左栏：与归档页共用站点侧栏；日历在右栏，这里关闭日历卡 -->
       <aside class="categories-aside">
         <MyAside hide-calendar
                  @selectSort="selectSort"
@@ -9,9 +9,12 @@
       </aside>
 
       <main class="categories-main">
-        <!-- 页头卡：分类 + 全部分类文章总数（参考站实测 24/32 内边距，标题 24px 主色） -->
+        <!-- 页头卡：分类标题 + 全部分类文章总数 -->
         <section class="cat-head-card">
-          <div class="cat-head-title">分类</div>
+          <div class="page-head-row">
+            <span class="page-head-icon" aria-hidden="true"><FolderSolidIcon /></span>
+            <div class="cat-head-title">分类</div>
+          </div>
           <p class="cat-head-sub">全部分类 · {{ articleTotal }} 篇文章</p>
         </section>
 
@@ -24,7 +27,7 @@
             <div class="category-icon">
               <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
                 <path fill="currentColor"
-                      d="M4 20q-.825 0-1.412-.587T2 18V6q0-.825.588-1.412T4 4h6l2 2h8q.825 0 1.413.588T22 8H4v10l2.4-8h17.1l-2.575 8.575q-.2.65-.737 1.038T19 20z"/>
+                      d="M6 15.325q.35-.175.725-.25T7.5 15H8V4h-.5q-.625 0-1.062.438T6 5.5zM10 15h8V4h-8zm-4 .325V4zM7.5 22q-1.45 0-2.475-1.025T4 18.5v-13q0-1.45 1.025-2.475T7.5 2H18q.825 0 1.413.587T20 4v12.525q0 .2-.162.363t-.588.362q-.35.175-.55.5t-.2.75t.2.763t.55.487t.55.413t.2.562v.25q0 .425-.288.725T19 22zm0-2h9.325q-.15-.35-.237-.712T16.5 18.5q0-.4.075-.775t.25-.725H7.5q-.65 0-1.075.438T6 18.5q0 .65.425 1.075T7.5 20"/>
               </svg>
             </div>
             <div class="category-body">
@@ -45,7 +48,7 @@
         <p v-else class="catalog-state">还没有分类。</p>
       </main>
 
-      <!-- 右栏：与归档页同一套模块，日历卡按参考站放这里 -->
+      <!-- 右栏：与归档页同一套模块，含日历卡 -->
       <aside class="categories-side">
         <ArchiveSidebar :articles="articles"></ArchiveSidebar>
       </aside>
@@ -60,13 +63,15 @@
   import ArchiveSidebar from '../components/common/ArchiveSidebar.vue'
   import MyFooter from '../components/common/MyFooter.vue'
   import { fetchAllArticles } from '../utils/article'
+  import { FolderSolidIcon } from '../components/common/articleMenuIcons'
 
   export default {
     name: 'CategoriesView',
     components: {
       MyAside,
       ArchiveSidebar,
-      MyFooter
+      MyFooter,
+      FolderSolidIcon
     },
     data() {
       return {
@@ -79,7 +84,7 @@
       sortInfo() {
         return this.$store.state.sortInfo || [];
       },
-      // 参考站顺序：文章数降序，数量相同按分类名升序
+      // 分类排序：文章数降序，数量相同按分类名升序
       categories() {
         return this.sortInfo.slice().sort((a, b) => {
           const diff = (Number(b.countOfSort) || 0) - (Number(a.countOfSort) || 0);
@@ -139,7 +144,7 @@
 
 <style scoped>
   .categories-page {
-    /* 参考站栅格：<768 单列；768–1279 左 280 + 主栏；≥1280 三栏 280/1fr/280 */
+    /* 栅格：<768 单列；768–1279 左 280 + 主栏；≥1280 三栏 280/1fr/280 */
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--ui-page-gap);
@@ -149,7 +154,7 @@
     margin: 0 auto;
     padding: var(--ui-page-top) var(--ui-page-gutter) var(--ui-page-bottom);
     background: var(--ui-page-bg);
-    /* 参考站文字层级：90% / 30% */
+    /* 文字层级：90% / 30% */
     --cat-90: rgba(0, 0, 0, 0.9);
     --cat-30: rgba(0, 0, 0, 0.3);
   }
@@ -181,15 +186,17 @@
 
   .cat-head-title {
     margin-bottom: 8px;
-    font-size: 24px;
+    font-size: var(--text-xl);
+    line-height: var(--leading-xl);
     font-weight: 700;
     line-height: 32px;
-    color: var(--ui-accent);
+    color: var(--ui-title-color);
   }
 
   .cat-head-sub {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     line-height: 20px;
     color: var(--cat-30);
   }
@@ -201,7 +208,7 @@
     margin-bottom: 16px;
   }
 
-  /* 卡片：站内统一外壳 + 56px 圆形图标 + 自适应文字列 + 24px 箭头，整卡可点 */
+  /* 卡片：站内统一外壳 + 56px 圆角方块图标 + 自适应文字列 + 24px 箭头，整卡可点 */
   .category-card {
     display: flex;
     align-items: center;
@@ -219,6 +226,7 @@
     box-shadow: var(--ui-card-shadow-hover);
   }
 
+  /* 与卡片内分类图标一致：浅灰圆角方块 + 主题深蓝线性图标 */
   .category-icon {
     display: flex;
     flex: none;
@@ -226,17 +234,17 @@
     justify-content: center;
     width: 56px;
     height: 56px;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--ui-accent) 10%, transparent);
+    border-radius: 14px;
+    background: var(--maxLightGray);
     transition: background-color 0.15s;
   }
 
   .category-icon svg {
-    color: var(--ui-accent);
+    color: var(--themeBackgroundDeep);
   }
 
   .category-card:hover .category-icon {
-    background: color-mix(in srgb, var(--ui-accent) 20%, transparent);
+    background: color-mix(in srgb, var(--themeBackground) 16%, var(--maxLightGray));
   }
 
   .category-body {
@@ -247,7 +255,8 @@
   .category-name {
     margin: 0;
     overflow: hidden;
-    font-size: 18px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     font-weight: 700;
     line-height: 28px;
     color: var(--cat-90);
@@ -262,7 +271,8 @@
 
   .category-count {
     margin: 4px 0 0;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     line-height: 20px;
     color: var(--cat-30);
     transition: color 0.15s;
@@ -286,13 +296,14 @@
   .catalog-state {
     margin: 0;
     padding: 40px 0;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     line-height: 20px;
     text-align: center;
     color: var(--cat-30);
   }
 
-  /* 768 起：左栏 + 主栏（参考站 md 断点） */
+  /* 768 起：左栏 + 主栏 */
   @media (min-width: 768px) {
     .categories-page {
       grid-template-columns: 280px minmax(0, 1fr);
@@ -307,14 +318,24 @@
     }
   }
 
-  /* 1024 起：分类卡固定三列（参考站 lg 断点） */
+  /* 1024 起：分类卡固定三列 */
   @media (min-width: 1024px) {
     .category-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+
+    /* 三列时单卡较窄，收紧图标尺寸与间距，避免四个字的分类名被省略 */
+    .category-card {
+      gap: 10px;
+    }
+
+    .category-icon {
+      width: 48px;
+      height: 48px;
+    }
   }
 
-  /* 1280 起：左 280 / 主栏自适应 / 右 280，容器宽度 92vw（参考站 xl 断点） */
+  /* 1280 起：左 280 / 主栏自适应 / 右 280 */
   @media (min-width: 1280px) {
     .categories-page {
       grid-template-columns: var(--ui-aside-width) minmax(0, 1fr) var(--ui-aside-width);
@@ -325,7 +346,7 @@
     }
   }
 
-  /* 参考站 md 以下根字号 14px：内边距 / 字号 / 图标同步缩放到 0.875 倍 */
+  /* 767 以下按 14px 基准缩放：内边距 / 字号 / 图标同乘 0.875 */
   @media (max-width: 767px) {
     .cat-head-card {
       margin-bottom: var(--ui-page-gap);
@@ -340,7 +361,7 @@
     }
 
     .cat-head-sub {
-      font-size: 12.25px;
+      font-size: var(--text-xs);
       line-height: 17.5px;
     }
 
@@ -358,6 +379,7 @@
     .category-icon {
       width: 49px;
       height: 49px;
+      border-radius: 12px;
     }
 
     .category-icon svg {
@@ -366,13 +388,13 @@
     }
 
     .category-name {
-      font-size: 15.75px;
+      font-size: var(--text-md);
       line-height: 24.5px;
     }
 
     .category-count {
       margin-top: 3.5px;
-      font-size: 12.25px;
+      font-size: var(--text-xs);
       line-height: 17.5px;
     }
 

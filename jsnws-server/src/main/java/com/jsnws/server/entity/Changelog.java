@@ -18,6 +18,8 @@ public class Changelog {
     private String logDate;
     private String tone;
     private String kind;
+    /** 分类胶囊上展示的短标签（6-14 字，缺省回退 kind） */
+    private String kindLabel;
     private String title;
     private String summary;
     /** 涉及内容，JSON 数组字符串 */
@@ -39,6 +41,8 @@ public class Changelog {
     public void setTone(String tone) { this.tone = tone; }
     public String getKind() { return kind; }
     public void setKind(String kind) { this.kind = kind; }
+    public String getKindLabel() { return kindLabel; }
+    public void setKindLabel(String kindLabel) { this.kindLabel = kindLabel; }
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
     public String getSummary() { return summary; }

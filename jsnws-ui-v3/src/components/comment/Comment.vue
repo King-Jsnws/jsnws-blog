@@ -33,7 +33,7 @@
       <div class="art-comment-bar">
         <span class="identity-v-wrap">
           <div class="art-comment-bar-avatar">
-            <img v-if="userAvatar" :src="userAvatar" alt=""/>
+            <img v-if="userAvatar" :src="userAvatar" alt="" loading="lazy" decoding="async"/>
             <span v-else>匿</span>
           </div>
           <span class="identity-v-badge" v-if="currentUserHasIdentity" title="认证身份">
@@ -94,6 +94,7 @@
               <div class="msg-card-avatar-wrap">
                 <div class="msg-card-avatar">
                   <img v-if="!$common.isEmpty(displayAvatar(item))" :src="displayAvatar(item)" alt=""
+                       loading="lazy" decoding="async"
                        @error="onAvatarError(item)"/>
                   <span v-else>{{ displayName(item).charAt(0) }}</span>
                 </div>
@@ -104,7 +105,8 @@
                 </span>
               </div>
               <div class="msg-card-meta">
-                <span class="msg-card-name">{{ displayName(item) }}</span>
+                <span class="msg-card-name"
+                      :class="{'msg-card-name-ai': !item.isAnonymous && item.userId !== userId && item.userType === 5}">{{ displayName(item) }}</span>
                 <span class="msg-card-top-tag" v-if="item.isTop === 1">置顶</span>
                 <span class="msg-site-badge" v-if="siteName && !item.isAnonymous && item.userId === userId" :title="siteName">
                   <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
@@ -123,6 +125,7 @@
                   <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
                   管理员
                 </span>
+                <span class="msg-card-ai" v-if="!item.isAnonymous && item.userId !== userId && item.userType === 5" title="AI 站长">AI站长</span>
                 <!-- 地区胶囊：仅当接口真实返回 location 字段时展示，后端当前无该字段 -->
                 <span class="msg-card-loc" v-if="!$common.isEmpty(item.location)">
                   <svg viewBox="0 0 1024 1024" width="11" height="11" aria-hidden="true">
@@ -169,6 +172,7 @@
                   <div class="msg-card-avatar-wrap">
                     <div class="msg-card-avatar msg-child-avatar">
                       <img v-if="!$common.isEmpty(childItem.avatar)" :src="childItem.avatar" alt=""
+                           loading="lazy" decoding="async"
                            @error="childItem.avatar = ''"/>
                       <span v-else>{{ displayName(childItem).charAt(0) }}</span>
                     </div>
@@ -179,7 +183,8 @@
                     </span>
                   </div>
                   <div class="msg-card-meta">
-                    <span class="msg-card-name">{{ displayName(childItem) }}</span>
+                    <span class="msg-card-name"
+                          :class="{'msg-card-name-ai': !childItem.isAnonymous && childItem.userId !== userId && childItem.userType === 5}">{{ displayName(childItem) }}</span>
                     <span class="msg-site-badge" v-if="siteName && !childItem.isAnonymous && childItem.userId === userId" :title="siteName">
                       <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path fill="currentColor" d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
                       {{ siteName }}
@@ -197,6 +202,7 @@
                       <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
                       管理员
                     </span>
+                    <span class="msg-card-ai" v-if="!childItem.isAnonymous && childItem.userId !== userId && childItem.userType === 5" title="AI 站长">AI站长</span>
                     <span class="msg-card-loc" v-if="!$common.isEmpty(childItem.location)">
                       <svg viewBox="0 0 1024 1024" width="11" height="11" aria-hidden="true">
                         <path fill="currentColor" d="M512 64C334 64 190 208 190 386c0 242 322 574 322 574s322-332 322-574C834 208 690 64 512 64z m0 448a106 106 0 1 1 0-212 106 106 0 0 1 0 212z"/>
@@ -266,6 +272,7 @@
               <span class="identity-v-wrap">
                 <div class="art-avatar">
                   <img v-if="!$common.isEmpty(displayAvatar(item))" :src="displayAvatar(item)" alt=""
+                       loading="lazy" decoding="async"
                        @error="onAvatarError(item)"/>
                   <span v-else>{{ displayName(item).charAt(0) }}</span>
                 </div>
@@ -356,7 +363,7 @@
                 <button class="art-inline-send" @click="artSubmitInlineReply(item, item)">发送</button>
                 <span class="art-inline-cancel" @click="artCancelInlineReply">取消</span>
               </div>
-              <!-- 楼中楼：参考站同款左侧虚线引用块 -->
+              <!-- 楼中楼：左侧虚线引用块 -->
               <div class="art-child-list"
                    v-if="!$common.isEmpty(item.childComments) && !$common.isEmpty(item.childComments.records)">
                 <div class="art-child" v-for="(childItem, i) in artVisibleChildren(item)" :key="i">
@@ -493,7 +500,6 @@
 </template>
 
 <script>
-  // const Graffiti = () => import("./Graffiti");
   import CommentBox from "./CommentBox.vue";
   import EmojiPanel from "./EmojiPanel.vue";
   import ProPage from "@/components/common/ProPage.vue";
@@ -609,6 +615,19 @@
       this.getComments(this.pagination);
       this.getTotal();
     },
+
+    updated() {
+      // v-html 渲染出的正文图片不受模板控制，渲染后补上原生懒加载，首屏外不请求
+      if (!this.$el || !this.$el.querySelectorAll) {
+        return;
+      }
+      this.$el.querySelectorAll('.msg-card-body img, .art-card-body img').forEach(img => {
+        if (!img.getAttribute('loading')) {
+          img.setAttribute('loading', 'lazy');
+          img.setAttribute('decoding', 'async');
+        }
+      });
+    },
     methods: {
       // 卡片列表只展示日期部分，数据仍来自接口返回的 createTime
       formatDate(time) {
@@ -640,21 +659,31 @@
         this.comments = [];
         this.getComments(this.pagination);
       },
-      // 点赞评论（楼层或楼中楼），未登录也可点赞，前端防连点
+      // 点赞/取消评论（楼层或楼中楼）：登录后按用户维度记录，前端防连点
       artLike(comment) {
-        if (comment._liked) return;
-        comment._liked = true;
-        const prev = comment.likeCount || 0;
-        comment.likeCount = prev + 1;
+        if (this.$common.isEmpty(this.$store.state.currentUser)) {
+          this.$message({
+            message: "请先登录！",
+            type: "warning"
+          });
+          return;
+        }
+        if (comment._liking) return;
+        comment._liking = true;
         this.$http.post(this.$constant.baseURL + "/comment/likeComment", { commentId: comment.id })
           .then((res) => {
-            if (!this.$common.isEmpty(res.data)) {
-              comment.likeCount = res.data;
-            }
+            const data = res.data || {};
+            comment.likeCount = Number(data.likeCount) || 0;
+            comment._liked = !!data.liked;
           })
-          .catch(() => {
-            comment.likeCount = prev;
-            comment._liked = false;
+          .catch((error) => {
+            this.$message({
+              message: error.message,
+              type: "error"
+            });
+          })
+          .finally(() => {
+            comment._liking = false;
           });
       },
       getTotal() {
@@ -837,6 +866,7 @@
           c.commentContent = this.$common.pictureReg(c.commentContent);
           // 表情/图片标记替换完成后统一净化，用户输入的 HTML 与危险链接不会进入 v-html
           c.commentContent = this.$common.sanitizeHtml(renderEmojiImages(c.commentContent));
+          c._liked = !!c.liked;
           if (flag) {
             if (!this.$common.isEmpty(c.childComments) && !this.$common.isEmpty(c.childComments.records)) {
               c.childComments.records.forEach(cc => {
@@ -844,6 +874,7 @@
                 cc.commentContent = this.$common.faceReg(cc.commentContent);
                 cc.commentContent = this.$common.pictureReg(cc.commentContent);
                 cc.commentContent = this.$common.sanitizeHtml(renderEmojiImages(cc.commentContent));
+                cc._liked = !!cc.liked;
               });
             }
           }
@@ -1308,7 +1339,7 @@
     width: 100%;
     margin-bottom: 30px;
     border: 1px solid #000;
-    border-radius: 18px;
+    border-radius: var(--radius-lg);
     background: transparent;
     overflow: hidden;
   }
@@ -1357,7 +1388,7 @@
     width: 20px;
     height: 20px;
     margin-top: 1px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--rules-icon-bg);
     color: var(--rules-icon-line);
     user-select: none;
@@ -1376,7 +1407,8 @@
 
   .art-comment-rules-title {
     color: var(--rules-title);
-    font-size: 17px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 700;
     line-height: 22px;
   }
@@ -1419,7 +1451,8 @@
     overflow: hidden;
     background: var(--bar-avatar);
     color: #fff;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     line-height: 36px;
     text-align: center;
     user-select: none;
@@ -1456,8 +1489,8 @@
     border-radius: 50%;
     background: transparent;
     color: var(--themeBackground);
-    font-size: 17px;
-    line-height: 1;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     cursor: pointer;
     box-shadow:
       0 2px 5px rgba(38, 38, 38, 0.07),
@@ -1517,11 +1550,12 @@
     /* 左侧留出半圆端头空间，文字不贴圆弧；右侧留出表情按钮宽度 + 间距 */
     padding: 0 42px 0 26px;
     border: none;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     outline: none;
     background: #fff;
     color: #333;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   /* 浮动标签：同一套 FloatInput，按留言输入栏的胶囊规格覆盖变量 */
@@ -1535,6 +1569,7 @@
     --float-label-color: #757575;
     --float-label-active-color: #333;
     --float-accent-color: #0db7be;
+    --float-label-halo: var(--cardBg);
     --float-margin-bottom: 0;
   }
 
@@ -1546,12 +1581,11 @@
     --float-accent-color: #7fe3d8;
   }
 
-  /* 上浮标签：胶囊是白底实心块，标签铺一块同色白底，成为胶囊顶边向上延伸的一小截 */
+  /* 上浮标签保持透明（不再铺白底）：骑在白胶囊上时用卡片底色做 1px 描边，
+     浅色下字形边缘干净，深色下浅色文字也能从白胶囊上分辨出来 */
   .art-comment-bar-input-wrap :deep(.float-field:focus-within .float-label),
   .art-comment-bar-input-wrap :deep(.float-field.is-filled .float-label) {
-    background: #fff;
-    border-radius: 6px 6px 0 0;
-    color: #4b5563;
+    background: transparent;
   }
 
   .art-comment-bar-actions {
@@ -1570,10 +1604,11 @@
     height: 34px;
     padding: 6px 12px;
     border: 1px solid rgba(120, 120, 120, 0.16);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: transparent;
     color: var(--themeBackground);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 20px;
     cursor: pointer;
@@ -1631,7 +1666,8 @@
 
   .art-comment-bar-count {
     color: var(--bar-count);
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     white-space: nowrap;
     user-select: none;
   }
@@ -1642,7 +1678,7 @@
     height: 34px;
     padding: 6px 12px;
     border: 1px solid rgba(120, 120, 120, 0.16);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: transparent;
     box-shadow:
       0 2px 5px rgba(38, 38, 38, 0.07),
@@ -1650,7 +1686,8 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.8),
       inset 0 -1px 0 rgba(112, 112, 112, 0.1);
     color: var(--themeBackground);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 20px;
     cursor: pointer;
@@ -1774,7 +1811,7 @@
   }
 
   .commentInfo-avatar {
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
   }
 
   .commentInfo-avatar-wrap {
@@ -1800,14 +1837,16 @@
 
   .commentInfo-username {
     color: var(--orangeRed);
-    font-size: 16px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 600;
     margin-right: 5px;
   }
 
   .commentInfo-username-small {
     color: var(--orangeRed);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 600;
     margin-right: 5px;
   }
@@ -1819,11 +1858,12 @@
     gap: 3px;
     padding: 1px 7px;
     border: 1px solid rgba(230, 0, 18, 0.52);
-    border-radius: 4px;
+    border-radius: var(--radius-pill);
     overflow: hidden;
     background: rgba(230, 0, 18, 0.18);
     color: rgb(230, 0, 18);
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 16px;
     user-select: none;
@@ -1837,11 +1877,12 @@
     gap: 3px;
     padding: 1px 7px;
     border: 1px solid rgba(230, 0, 18, 0.46);
-    border-radius: 4px;
+    border-radius: var(--radius-pill);
     overflow: hidden;
     background: rgba(230, 0, 18, 0.12);
     color: rgb(230, 0, 18);
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 16px;
     user-select: none;
@@ -1849,21 +1890,23 @@
   }
 
   .commentInfo-other {
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--greyFont);
     user-select: none;
   }
 
-  /* 文章评论区：与留言页同款描边小按钮（1px 浅描边 + 圆角 10 + 蓝字） */
+  /* 文章评论区：描边小按钮（1px 浅描边 + 圆角 10 + 蓝字） */
   .commentInfo-reply-btn {
     display: inline-flex;
     align-items: center;
     padding: 3px 10px;
     border: 1px solid rgba(120, 120, 120, 0.16);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: transparent;
     color: var(--themeBackground);
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 500;
     line-height: 18px;
     cursor: pointer;
@@ -1920,7 +1963,7 @@
     margin: 15px 0 25px;
     padding: 18px 20px;
     background: var(--commentContent);
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     color: var(--fontColor);
     word-break: break-word;
   }
@@ -1939,7 +1982,8 @@
     user-select: none;
     cursor: pointer;
     text-align: center;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
   }
 
   .pagination:hover {
@@ -1957,7 +2001,8 @@
 
   .msg-list-title-main {
     color: #0f766e;
-    font-size: 17px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 700;
   }
 
@@ -1970,7 +2015,8 @@
 
   .msg-list-title-sub {
     color: #94a3b8;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   /* 整片留言列表：只在外层保留上下圆角与 1px 描边 */
@@ -1978,7 +2024,7 @@
     box-sizing: border-box;
     width: 100%;
     border: 1px solid #eef7f5;
-    border-radius: 14px;
+    border-radius: var(--radius-md);
     background: #fbfefe;
     overflow: hidden;
   }
@@ -2019,7 +2065,8 @@
     overflow: hidden;
     background: #e5e7eb;
     color: #94a3b8;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     line-height: 36px;
     text-align: center;
     user-select: none;
@@ -2061,7 +2108,8 @@
 
   .msg-card-name {
     color: #0f766e;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 700;
     word-break: break-all;
   }
@@ -2074,11 +2122,12 @@
     gap: 3px;
     padding: 1px 7px;
     border: 1px solid rgba(230, 0, 18, 0.52);
-    border-radius: 4px;
+    border-radius: var(--radius-pill);
     overflow: hidden;
     background: rgba(230, 0, 18, 0.18);
     color: rgb(230, 0, 18);
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 16px;
     user-select: none;
@@ -2114,13 +2163,16 @@
     gap: 3px;
     padding: 1px 7px;
     border: 1px solid rgba(230, 0, 18, 0.46);
-    border-radius: 4px;
+    border-radius: var(--radius-pill);
     overflow: hidden;
     background: rgba(230, 0, 18, 0.12);
     color: rgb(230, 0, 18);
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 16px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     user-select: none;
     box-shadow: 0 1px 3px rgba(230, 0, 18, 0.12);
   }
@@ -2134,11 +2186,12 @@
     gap: 3px;
     padding: 1px 7px;
     border: 1px solid rgba(90, 106, 122, 0.46);
-    border-radius: 4px;
+    border-radius: var(--radius-pill);
     overflow: hidden;
     background: rgba(90, 106, 122, 0.14);
     color: rgb(54, 72, 88);
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 16px;
     user-select: none;
@@ -2150,7 +2203,7 @@
     filter: drop-shadow(0 0 1.92px rgba(54, 72, 88, 0.2));
   }
 
-  /* 作者徽章：沿用优秀友链档（tier-3）蓝色配色，固定宽度与主理人徽章对齐 */
+  /* 作者徽章：沿用优秀友链档（tier-3）蓝色配色，内边距随文字自适应 */
   .msg-card-author {
     --badge-sheen: rgb(150, 211, 255);
     position: relative;
@@ -2158,14 +2211,14 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    width: 63px;
-    padding: 1px 0;
+    padding: 1px 8px;
     border: 1px solid color-mix(in srgb, var(--themeBackground) 46%, transparent);
-    border-radius: 4px;
+    border-radius: var(--radius-pill);
     overflow: hidden;
     background: color-mix(in srgb, var(--themeBackground) 14%, transparent);
     color: rgb(23, 139, 192);
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 16px;
     white-space: nowrap;
@@ -2187,11 +2240,12 @@
     gap: 3px;
     padding: 1px 7px;
     border: 1px solid rgba(232, 173, 37, 0.46);
-    border-radius: 4px;
+    border-radius: var(--radius-pill);
     overflow: hidden;
     background: rgba(232, 173, 37, 0.14);
     color: rgb(150, 112, 20);
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 16px;
     user-select: none;
@@ -2290,13 +2344,62 @@
       rgb(54, 72, 88) 100%);
   }
 
+  /* AI 站长（留言卡）：昵称与徽章同用淡紫胶囊，仅 user_type=5 */
+  .msg-card-name-ai {
+    display: inline-block;
+    max-width: 14em;
+    padding: 0 9px;
+    overflow: hidden;
+    border: 1px solid #c3b9ff;
+    border-radius: var(--radius-pill);
+    background: #e5e2ff;
+    color: #5c49c7 !important;
+    -webkit-text-fill-color: #5c49c7;
+    line-height: 1.35;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    word-break: normal;
+    vertical-align: middle;
+  }
+
+  .msg-card-ai {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 9px;
+    border: 1px solid #c3b9ff;
+    border-radius: var(--radius-pill);
+    background: #e5e2ff;
+    color: #5c49c7;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
+    font-weight: 600;
+    line-height: 18px;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  html.dark .msg-card-name.msg-card-name-ai {
+    border-color: #6e5fd0;
+    background: #2b2456;
+    color: #cfc7ff !important;
+    -webkit-text-fill-color: #cfc7ff;
+  }
+
+  html.dark .msg-card-ai {
+    border-color: #6e5fd0;
+    background: #2b2456;
+    color: #cfc7ff;
+  }
+
   /* 置顶标识与站长专属操作入口 */
   .msg-card-top-tag {
     padding: 1px 7px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: #ef4444;
     color: #fff;
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 16px;
     user-select: none;
@@ -2309,7 +2412,8 @@
     background: var(--ui-btn-bg);
     box-shadow: var(--ui-btn-shadow);
     color: #0f766e;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 18px;
     cursor: pointer;
@@ -2337,10 +2441,11 @@
     gap: 3px;
     padding: 1px 8px;
     border: 1px solid #cbe9e3;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: #e2f3f2;
     color: #0f766e;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     line-height: 18px;
     max-width: 100%;
     overflow: hidden;
@@ -2350,7 +2455,8 @@
 
   .msg-card-date {
     color: #64748b;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     user-select: none;
   }
 
@@ -2365,10 +2471,11 @@
 
   .msg-card-reply-count {
     padding: 2px 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: #fef3c7;
     color: #b45309;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     line-height: 18px;
     user-select: none;
   }
@@ -2380,7 +2487,8 @@
     background: var(--ui-btn-bg);
     box-shadow: var(--ui-btn-shadow);
     color: #b45309;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 18px;
     cursor: pointer;
@@ -2405,8 +2513,8 @@
   .msg-card-body {
     margin: 10px 0 0 46px;
     color: #334155;
-    font-size: 14px;
-    line-height: 1.9;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     word-break: break-word;
   }
 
@@ -2422,7 +2530,7 @@
     padding: 12px 14px;
     margin-bottom: 10px;
     border: 1px solid #eef4f2;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: #fdfefe;
   }
 
@@ -2437,7 +2545,8 @@
   .msg-child-avatar {
     width: 28px;
     height: 28px;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     line-height: 28px;
   }
 
@@ -2447,7 +2556,8 @@
 
   .msg-child-body {
     margin: 8px 0 0 38px;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   .msg-child-at {
@@ -2462,7 +2572,8 @@
     margin: 2px auto 0;
     padding: 2px 6px;
     color: var(--themeBackground);
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     line-height: 18px;
     cursor: pointer;
     user-select: none;
@@ -2477,9 +2588,10 @@
     margin: 2px auto 0;
     padding: 3px 16px;
     border: 1px dashed #cfe8e2;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     color: #0f766e;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     cursor: pointer;
     user-select: none;
   }
@@ -2506,7 +2618,8 @@
     outline: none;
     background: transparent;
     color: #4b5563;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   /* 输入框外框即 FloatInput 的字段，按行内回复条的规格覆盖变量 */
@@ -2535,10 +2648,11 @@
     /* 20 行高 + 上下各 4px + 2px 描边 = 30px，与输入框外框平齐 */
     padding: 4px 12px;
     border: 1px solid rgba(120, 120, 120, 0.16);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: transparent;
     color: var(--themeBackground);
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 20px;
     cursor: pointer;
@@ -2922,12 +3036,12 @@
   .art-sort li {
     padding: 3px 12px;
     border: 1px solid rgba(120, 120, 120, 0.2);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: transparent;
     color: #94a3b8;
-    font-size: 12px;
+    font-size: var(--text-xs);
     font-weight: 500;
-    line-height: 1.6;
+    line-height: var(--leading-xs);
     cursor: pointer;
     transition: all 0.2s ease;
   }
@@ -2945,7 +3059,8 @@
 
   .art-list-title-main {
     color: #0f766e;
-    font-size: 17px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 700;
   }
 
@@ -2958,7 +3073,8 @@
 
   .art-list-title-sub {
     color: #94a3b8;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   /* 列表透明底、不画外框，卡片之间只用 1px 分隔线区分 */
@@ -3020,7 +3136,8 @@
     overflow: hidden;
     background: #e5e7eb;
     color: #94a3b8;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     line-height: 3.25rem;
     text-align: center;
     user-select: none;
@@ -3044,16 +3161,17 @@
 
   .art-top-tag {
     padding: 1px 8px;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     background: #ef4444;
     color: #fff;
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 18px;
     user-select: none;
   }
 
-  /* 管理员 / 作者 / 正式会员徽章流光：沿用主理人名字同款 115deg 遮罩扫光（mask-size 238%、mask-position 100%→0%、3s 线性循环），颜色由 --badge-sheen 提供 */
+  /* 管理员 / 作者 / 正式会员徽章流光：115deg 遮罩扫光，颜色由 --badge-sheen 提供 */
   /* 站点名称与主理人徽章共用同一套扫光，保证两枚徽章同时起扫、光带一次扫过整行 */
   .msg-card-member::after,
   .msg-card-author::after,
@@ -3157,7 +3275,7 @@
     user-select: none;
   }
 
-  /* 置顶 / 回复：与「发送」按钮同款描边按钮 */
+  /* 置顶 / 回复：描边按钮，尺寸与「发送」一致 */
   .art-top-btn,
   .art-btn {
     box-sizing: border-box;
@@ -3166,7 +3284,7 @@
     height: 26px;
     padding: 0 10px;
     border: 1px solid rgba(120, 120, 120, 0.16);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: transparent;
     box-shadow:
       0 2px 5px rgba(38, 38, 38, 0.07),
@@ -3207,7 +3325,7 @@
     padding: 0 10px;
     margin-top: 2px;
     border: 1px solid rgba(230, 120, 130, 0.36);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: #e65c6c;
     font-size: 0.75em;
@@ -3263,8 +3381,8 @@
   .art-card-body {
     margin: 0.625em 0 0.75em;
     color: #334155;
-    font-size: 0.875rem;
-    line-height: 2;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     word-break: break-word;
   }
 
@@ -3272,7 +3390,7 @@
     max-width: 100%;
   }
 
-  /* 楼中楼：参考站同款左侧虚线引用块 */
+  /* 楼中楼：左侧虚线引用块 */
   .art-child-list {
     margin-top: 0.5em;
     border-left: 1px dashed rgba(0, 0, 0, 0.09);
@@ -3299,14 +3417,15 @@
   .art-child-avatar {
     width: 2.25rem;
     height: 2.25rem;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     line-height: 2.25rem;
   }
 
   .art-child-body {
     margin-top: 0.5em;
-    font-size: 0.8125rem;
-    line-height: 1.9;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   .art-child-at {
@@ -3336,7 +3455,8 @@
     outline: none;
     background: transparent;
     color: #4b5563;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   /* 输入框自己描边：宽度 = 行宽 - 发送 - 取消 - 两侧 8px 间距，右端不再顶到发送 */
@@ -3366,10 +3486,11 @@
     box-sizing: border-box;
     padding: 6px 12px;
     border: 1px solid rgba(120, 120, 120, 0.16);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: transparent;
     color: var(--themeBackground);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 20px;
     cursor: pointer;
@@ -3580,7 +3701,9 @@
     .art-avatar {
       width: 2.25rem;
       height: 2.25rem;
-      font-size: 12px;
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
+      line-height: var(--leading-xs);
       line-height: 2.25rem;
     }
 
@@ -3629,7 +3752,7 @@
     max-width: calc(100vw - 24px);
     padding: 10px;
     border: 1px solid #d8f1eb;
-    border-radius: 14px;
+    border-radius: var(--radius-md);
     background: #f0fdfb;
     box-shadow: 0 12px 30px rgba(17, 48, 44, 0.14);
   }

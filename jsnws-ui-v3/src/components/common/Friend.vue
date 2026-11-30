@@ -65,7 +65,7 @@
                :style="avatarStyle(item) || undefined"
                @mouseenter="onCardEnter($event)"
                @click="onCardClick(item)">
-              <!-- 卡片底图装饰层：取该友链头像（与参考站一致），左侧 40% 渐隐，内容层在其上方 -->
+              <!-- 卡片底图装饰层：取友链头像，左侧 40% 渐隐，内容层在其上方 -->
               <span class="friend-card-surface" aria-hidden="true">
                 <img v-if="friendBackdrop(item)"
                      class="friend-card-backdrop"
@@ -139,7 +139,7 @@
                       <span>主理人</span>
                     </span>
                   </template>
-                  <!-- 参考站同款：圆角大拇指 + 文案，与最近更新同一行 -->
+                  <!-- 推荐徽标：圆角大拇指 + 文案，与最近更新时间同行 -->
                   <span class="friend-card-badge" v-if="item.recommended === 1">
                     <svg viewBox="0 0 24 24" role="presentation" aria-hidden="true">
                       <path fill="currentColor"
@@ -426,7 +426,12 @@
           ? this.$constant.friendIntroduction : this.siteConfig.friendIntroduction;
       },
       siteAvatar() {
-        // 「头像链接」行：有真实头像（当前用户 / 站长上传过的头像）就显示该地址；
+        // 「头像链接」行：后台「友链管理 - 本站友链信息」配置优先，未配置时才回落到站点头像
+        const configured = this.siteConfig.friendAvatar;
+        if (!this.$common.isEmpty(configured)) {
+          return String(configured).trim();
+        }
+        // 以下回退仅用于未配置头像链接的场景：有真实头像（当前用户 / 站长上传过的头像）就显示该地址；
         // 内置默认图（.../images/default-avatar.xxx）视为未上传，统一回落到站点默认地址
         const isRealAvatar = (value) => !this.$common.isEmpty(value)
           && String(value).indexOf("/images/default-avatar.") === -1;
@@ -483,6 +488,8 @@
       this.starCanvases = {};
       this.starRaf = 0;
       this.getFriends();
+      // 进入友链页按需刷新站点配置，避免 SPA 内长期使用启动时的旧 sysConfig
+      this.refreshSiteConfig();
     },
 
     beforeUnmount() {
@@ -494,7 +501,7 @@
 
     methods: {
       // 悬停预览只取封面（cover 字段）
-      // 卡片底图取头像（参考站一致）：头像为空/非法/加载失败时回退封面，两者都没有则不渲染底图
+      // 卡片底图取头像：为空/非法/加载失败时回退封面，两者都没有则不渲染底图
       friendCover(item) {
         const url = (item.cover || "").trim();
         if (!/^https?:\/\//i.test(url)) {
@@ -690,7 +697,7 @@
         const accent = toRgb(styles.getPropertyValue("--fc-accent"));
         const core = toRgb(styles.getPropertyValue("--fc-star-core")) || accent || [255, 255, 255];
         const halo = toRgb(styles.getPropertyValue("--fc-star-halo")) || accent || [255, 255, 255];
-        // 参考站三层星点由浅到深；这里把浅层换成本档 halo 与白色混合，深层用本档 core
+        // 星点三层由浅到深：浅层用本档 halo 与白色混合，深层用本档 core
         const lighten = (rgb, ratio) => rgb.map((channel) =>
           Math.round(channel + (255 - channel) * ratio)).join(", ");
         canvas._starPalette = {
@@ -706,7 +713,7 @@
         };
         return canvas._starPalette;
       },
-      // 参考站 recommended-star-flow 的粒子表：固定层级/基线，用 LCG 生成稳定随机量
+      // 流星粒子表：固定层级与基线，用 LCG 生成稳定的随机量
       createFlowParticles(areaRatio) {
         const layerSlots = [0, 1, 0, 2, 1, 0, 1, 2, 0, 1, 0, 2, 1, 0, 1, 2];
         const baseY = [.2, .7, .43, .77, .17, .57, .32, .64, .82, .5, .25, .73, .16, .84, .39, .58];
@@ -721,7 +728,7 @@
           return seed / 4294967296;
         };
         const range = (pair) => pair[0] + (pair[1] - pair[0]) * random();
-        // 参考站宽卡实测 640×148 用 16 颗；按画布面积等比增减，保证宽卡密度不稀
+        // 粒子数按画布面积等比缩放（640×148 基准 16 颗），宽卡密度不稀
         const count = Math.min(28, Math.max(16, Math.round(16 * areaRatio)));
         return Array.from({length: count}, (value, index) => {
           const slot = index % 16;
@@ -762,7 +769,7 @@
         if (!ctx) {
           return;
         }
-        // 参考站 DPR 上限 2，避免高分屏下拖尾模糊
+        // DPR 上限取 2：再高只会拖慢拖尾渲染，肉眼无收益
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
           canvas.width = Math.round(width * dpr);
@@ -774,7 +781,7 @@
         ctx.clearRect(0, 0, width, height);
         canvas._frames = (canvas._frames || 0) + 1;
         const palette = this.starPalette(canvas);
-        // 优秀友链档沿用最早那版圆点星点流；其余档次使用参考站星形流星
+        // 优秀友链档用圆点星点流，其余档次用星形流星
         if (canvas.closest(".friend-card.tier-3")) {
           this.drawDotStars(canvas, ctx, width, height, dt, palette);
           return;
@@ -838,7 +845,7 @@
           this.drawFlowStar(ctx, particle, x, y, radius * scale, rotation, alpha, bandFactor, palette);
         });
       },
-      // 参考站拖尾：沿运动反方向的渐隐线，长度随层级 3.2~5.65 倍半径
+      // 拖尾：沿运动反方向的渐隐线，长度随层级 3.2~5.65 倍半径
       drawStarTrail(ctx, particle, x, y, radius, wave, alpha, bandFactor, palette, width) {
         const length = radius * particle.tailScale;
         const slope = particle.curveAmplitude * Math.PI * 2 * Math.cos(wave) / Math.max(width, 1);
@@ -861,7 +868,7 @@
         ctx.stroke();
         ctx.restore();
       },
-      // 参考站星形：外半径 = 粒子半径、内半径 0.48、圆角 0.18
+      // 星形路径：内半径 0.48、圆角 0.18（外半径由调用方传入）
       traceRoundedStar(ctx, outer, rotation, round) {
         const inner = outer * .48;
         const points = Array.from({length: 10}, (value, index) => {
@@ -901,7 +908,7 @@
         ctx.stroke();
         ctx.restore();
       },
-      // 最早那版圆点星点流：小圆点 + 光晕 + 短拖尾，缓慢漂移（仅优秀友链档）
+      // 圆点星点流：小圆点 + 光晕 + 短拖尾，缓慢漂移（仅优秀友链档）
       drawDotStars(canvas, ctx, width, height, dt, palette) {
         if (!canvas._dots || canvas._dots.width !== width || canvas._dots.height !== height) {
           const count = Math.min(90, Math.max(30, Math.round(width * height / 1800)));
@@ -1258,6 +1265,18 @@
             });
           });
       },
+      // 站点配置按需刷新：后台保存后无需整页刷新，进入友链页即可拿到最新值
+      refreshSiteConfig() {
+        this.$http.get(this.$constant.baseURL + "/sysConfig/listSysConfig")
+          .then((res) => {
+            if (!this.$common.isEmpty(res.data)) {
+              this.$store.commit("loadSysConfig", res.data);
+            }
+          })
+          .catch(() => {
+            // 刷新失败时沿用 store 里的旧配置，不打扰访客
+          });
+      },
       getFriends() {
         this.$http.get(this.$constant.baseURL + "/webInfo/listFriend")
           .then((res) => {
@@ -1338,7 +1357,7 @@
     height: 48px;
     margin: 22px 0 14px;
     padding: 0 18px;
-    border-radius: 16px;
+    border-radius: var(--radius-lg);
     border: 1px solid var(--cardBorder);
     background: var(--subtleBg);
     color: var(--greyFont);
@@ -1352,13 +1371,15 @@
     outline: none;
     background: transparent;
     color: var(--fontColor);
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
   }
 
   .friend-count {
     display: block;
     margin-bottom: 16px;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--maxGreyFont);
   }
 
@@ -1371,7 +1392,7 @@
 
   /* 分类胶囊的视觉与按压反馈统一走全局 .ui-btn，选中态用 .ui-btn--primary 区分 */
 
-  /* 档次配色取自参考站实测：本站主理人/优秀友链=蓝、推荐=暖金、普通=白（深色下为低透明白） */
+  /* 档次配色：主理人 / 优秀友链=蓝、推荐=暖金、普通=白（深色下为低透明白） */
   /* 本站主理人：正红系（#E60012 档），底色保持低透明度 */
   .friend-card.tier-2 {
     --fc-bg: rgba(230, 0, 18, .08);
@@ -1591,7 +1612,7 @@
     inset: 0;
     z-index: 0;
     overflow: hidden;
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     pointer-events: none;
   }
 
@@ -1727,7 +1748,7 @@
     --fc-decor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 156'%3E%3Cg fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 75 80 4 157 72'/%3E%3Cpath d='M123 3v38'/%3E%3Cpath d='M18.8 72v69a9 9 0 0 0 9 9h104.4a9 9 0 0 0 9-9V72'/%3E%3Cpath d='M82 75c-9.4-8.6-18-15-18-20.2 0-4.4 3.4-7.8 7.6-7.8 3.5 0 7 2 10.4 5.4 3.4-3.4 6.9-5.4 10.4-5.4 4.2 0 7.6 3.4 7.6 7.8 0 5.2-8.6 11.6-18 20.2Z'/%3E%3Crect x='38' y='79' width='21' height='24' rx='2'/%3E%3Crect x='104' y='79' width='21' height='24' rx='2'/%3E%3Cpath d='M64.7 150V100.9a17.4 17.4 0 0 1 34.8 0V150'/%3E%3C/g%3E%3C/svg%3E");
   }
 
-  /* hover：与参考站一致，整块画稿轻微放大到 1.05，0.3s 过渡；不 hover 时完全静止 */
+  /* hover：画稿放大到 1.05，0.3s 过渡；不 hover 时静止 */
   .friend-card.tier-2:hover .friend-card-surface::after {
     opacity: .25;
     transform: translateY(-50%) rotate(-2deg) scale(1.05);
@@ -1746,7 +1767,7 @@
     --fc-decor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='60' cy='60' r='24' stroke-width='4.5'/%3E%3Cpath d='M60 26V8M60 94v18M26 60H8M94 60h18M36 36l-7.8-7.8M84 84l7.8 7.8M84 36l7.8-7.8M36 84l-7.8 7.8' stroke-width='4.5'/%3E%3C/g%3E%3C/svg%3E");
   }
 
-  /* 扫光：四个档次都渲染，参考站实测 45% 宽、-25deg 斜切、3s 线性、translate(-80%)→translate(205%) */
+  /* 扫光：四档通用，45% 宽、-25deg 斜切、3s 线性往复 */
   .friend-card-surface::before {
     content: "";
     position: absolute;
@@ -1827,7 +1848,7 @@
     z-index: 90;
     margin: 0;
     aspect-ratio: 16 / 9;
-    border-radius: 14px;
+    border-radius: var(--radius-md);
     border: 1px solid rgba(213, 233, 252, .9);
     background: #fff;
     box-shadow: 0 14px 32px rgba(35, 65, 92, .22);
@@ -1931,7 +1952,8 @@
     display: block;
     padding-right: 20px;
     overflow: hidden;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 700;
     line-height: 18.2px;
     /* 名称与星点/扫光同组变量：档次强调色（浅色取深值、深色取亮值） */
@@ -1941,7 +1963,7 @@
   }
 
   /* 标题流光：复制一层标题文字，用 115deg 遮罩把亮带裁到字形上；
-     与参考站同一行程（mask-position 100% → 0%）、3s 线性、无延迟 */
+     mask-position 从 100% 扫到 0%，3s 线性、无延迟 */
   .friend-card-title::after {
     content: attr(data-title);
     position: absolute;
@@ -1977,7 +1999,7 @@
     animation: friend-title-shimmer 3s linear infinite;
   }
 
-  /* 与参考站一致：遮罩从 100% 移到 0%，3s 线性无延迟，与卡面扫光同拍 */
+  /* 标题流光：遮罩从 100% 移到 0%，3s 线性，与卡面扫光同步 */
   @keyframes friend-title-shimmer {
     0% {
       -webkit-mask-position: 100% 0;
@@ -1994,7 +2016,7 @@
     opacity: 1;
   }
 
-  /* 底行推荐徽标：参考站实测 10px 文字、3px 6px 内边距、20px 高、3.84px 星文间距 */
+  /* 底行推荐徽标：10px 文字、3px 6px 内边距、20px 高 */
   .friend-card-badge {
     position: relative;
     display: inline-flex;
@@ -2006,7 +2028,7 @@
     padding: 3px 6px;
     overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--fc-star-halo) 46%, transparent);
-    border-radius: 6px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--fc-star-halo) 14%, transparent);
     font-size: 10px;
     font-weight: 600;
@@ -2016,7 +2038,7 @@
     text-overflow: ellipsis;
   }
 
-  /* 优秀友链档次徽标：与推荐徽标同款，文案短，不参与压缩以免被截断 */
+  /* 优秀友链档次徽标：文案短，不参与压缩以免被截断 */
   .friend-card-badge--tier {
     flex: 0 0 auto;
   }
@@ -2063,7 +2085,7 @@
     flex-shrink: 0;
     width: 13.11px;
     height: 13.11px;
-    /* 参考站实测：图标取强调色本体，带 1.92px 同色柔光 */
+    /* 图标取强调色本体，带 1.92px 同色柔光 */
     color: var(--fc-star-halo);
     filter: drop-shadow(0 0 1.92px color-mix(in srgb, var(--fc-star-halo) 25%, transparent));
   }
@@ -2154,7 +2176,7 @@
     padding-right: 0;
   }
 
-  /* 响应时间徽标：10px/500、6px 圆点、2.8px 间距，四档颜色取自参考站 */
+  /* 响应时间徽标：10px/500、6px 圆点、2.8px 间距，四档颜色 */
   .friend-latency {
     display: inline-flex;
     flex: 0 0 auto;
@@ -2356,7 +2378,7 @@
     inset: 1.9px;
     z-index: 0;
     border: 1px solid rgba(255, 255, 255, .22);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     box-shadow: rgba(255, 255, 255, .12) 0 2.4px 12.8px inset;
     pointer-events: none;
   }
@@ -2388,7 +2410,7 @@
     padding: 3.2px 9.6px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, .56);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: rgba(255, 255, 255, .54);
     color: rgb(54, 72, 88);
     font-size: 12.2px;
@@ -2406,7 +2428,7 @@
     min-height: 39.2px;
     padding: 7.2px 16px;
     border: 1px solid rgba(255, 255, 255, .6);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: linear-gradient(135deg, rgba(255, 255, 255, .58), rgba(235, 247, 251, .3));
     box-shadow: rgba(70, 105, 123, .14) 0 6.4px 17.6px, rgba(255, 255, 255, .88) 0 1px inset,
                 rgba(98, 137, 154, .12) 0 -1px inset;
@@ -2425,7 +2447,7 @@
     min-height: 39.2px;
     padding: 7.2px 16px;
     border: 1px solid rgba(255, 255, 255, .66);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: rgba(255, 239, 199, .72);
     color: rgb(138, 90, 18);
     font-size: 14.4px;
@@ -2436,12 +2458,12 @@
   .friend-card-remediation-countdown {
     max-width: 100%;
     padding: 2.9px 9px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: rgba(255, 255, 255, .5);
     color: rgb(74, 99, 117);
-    font-size: 11px;
+    font-size: var(--text-xs);
     font-weight: 750;
-    line-height: 1.35;
+    line-height: var(--leading-xs);
     font-variant-numeric: tabular-nums;
     text-align: center;
   }
@@ -2521,7 +2543,8 @@
   .friend-empty {
     padding: 40px 0;
     text-align: center;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--maxGreyFont);
   }
 
@@ -2540,7 +2563,7 @@
   .friend-box {
     margin-top: 26px;
     padding: 20px;
-    border-radius: 16px;
+    border-radius: var(--radius-lg);
     background: var(--cardBg);
     border: 1px solid var(--cardBorder);
     box-shadow: 0 4px 14px rgba(0, 0, 0, .04);
@@ -2550,9 +2573,9 @@
     display: flex;
     align-items: center;
     margin-bottom: 20px;
-    font-size: 20px;
+    font-size: var(--text-lg);
     font-weight: 700;
-    line-height: 1.3;
+    line-height: var(--leading-lg);
   }
 
   .box-title-icon {
@@ -2563,7 +2586,7 @@
     width: 36px;
     height: 36px;
     margin-right: 10px;
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     background: var(--subtleBg);
   }
 
@@ -2580,7 +2603,7 @@
   }
 
   .site-avatar {
-    border-radius: 16px;
+    border-radius: var(--radius-lg);
   }
 
   .site-badge {
@@ -2603,15 +2626,15 @@
   }
 
   .site-name {
-    font-size: 20px;
+    font-size: var(--text-lg);
     font-weight: 700;
-    line-height: 1.3;
+    line-height: var(--leading-lg);
   }
 
   .site-desc {
     margin-top: 6px;
-    font-size: 13px;
-    line-height: 1.5;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--maxGreyFont);
   }
 
@@ -2621,7 +2644,7 @@
     justify-content: space-between;
     margin-bottom: 12px;
     padding: 10px 12px 10px 14px;
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     background: var(--hoverBg);
   }
 
@@ -2635,14 +2658,16 @@
 
   .site-field-label {
     display: block;
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--greyFont);
   }
 
   .site-field-value {
     display: block;
     margin-top: 4px;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--fontColor);
     word-break: break-all;
   }
@@ -2667,10 +2692,11 @@
     min-height: 34px;
     padding: 6px 12px;
     border: 1px solid rgba(120, 120, 120, .16);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background-color: transparent;
     color: var(--themeBackground);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 20px;
     cursor: pointer;
@@ -2818,7 +2844,8 @@
     border-radius: 50%;
     background: var(--fontColor);
     color: var(--background);
-    font-size: 18px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     font-weight: 700;
     line-height: 40px;
     text-align: center;
@@ -2830,15 +2857,15 @@
 
   .friend-step-title {
     margin: 0;
-    font-size: 17px;
+    font-size: var(--text-md);
     font-weight: 700;
-    line-height: 1.4;
+    line-height: var(--leading-md);
   }
 
   .friend-step-desc {
     margin: 6px 0 0;
-    font-size: 13px;
-    line-height: 1.7;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--maxGreyFont);
   }
 
@@ -2857,12 +2884,13 @@
   .friend-form-row label {
     flex-shrink: 0;
     width: 60px;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--maxGreyFont);
   }
 
   .friend-form-row :deep(.el-input__inner) {
-    border-radius: 10px;
+    border-radius: var(--radius-md);
   }
 
   .friend-form-submit {
@@ -2873,7 +2901,8 @@
     display: flex;
     align-items: center;
     margin-bottom: 18px;
-    font-size: 17px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 700;
   }
 
@@ -2885,8 +2914,8 @@
   .notes-list {
     margin: 0;
     padding-left: 22px;
-    font-size: 15px;
-    line-height: 1.9;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     color: var(--fontColor);
   }
 

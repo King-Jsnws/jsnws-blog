@@ -93,13 +93,15 @@ class IpAddressSaveTest {
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
 
-        CommentController commentController = new CommentController(commentMapper, userMapper, articleMapper,
-                webInfoMapper, ipLocationUtil, OBJECT_MAPPER);
+        CommentController commentController = new CommentController(commentMapper,
+                org.mockito.Mockito.mock(com.jsnws.server.mapper.CommentLikeMapper.class),
+                userMapper, articleMapper, webInfoMapper, ipLocationUtil, OBJECT_MAPPER);
         commentMockMvc = MockMvcBuilders.standaloneSetup(commentController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
 
-        WeiYanController weiYanController = new WeiYanController(weiYanMapper, treeHoleMapper);
+        WeiYanController weiYanController = new WeiYanController(weiYanMapper,
+                org.mockito.Mockito.mock(com.jsnws.server.mapper.WeiYanLikeMapper.class), treeHoleMapper);
         weiYanMockMvc = MockMvcBuilders.standaloneSetup(weiYanController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();

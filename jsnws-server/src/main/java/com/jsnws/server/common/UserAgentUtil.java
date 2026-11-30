@@ -26,7 +26,7 @@ public final class UserAgentUtil {
         return "其他";
     }
 
-    /** 从 User-Agent 解析浏览器名称+版本，格式与参考站一致（如 Chrome151.0） */
+    /** 从 User-Agent 解析浏览器名称+版本（如 Chrome151.0） */
     public static String resolveBrowser(String ua) {
         if (ua == null || ua.isEmpty()) {
             return null;

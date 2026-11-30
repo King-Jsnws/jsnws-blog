@@ -451,7 +451,8 @@
     overflow: hidden;
     background: var(--bar-avatar);
     color: #fff;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     line-height: 36px;
     text-align: center;
     user-select: none;
@@ -489,8 +490,8 @@
     border-radius: 50%;
     background: transparent;
     color: var(--themeBackground);
-    font-size: 17px;
-    line-height: 1;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     cursor: pointer;
     box-shadow:
       0 2px 5px rgba(38, 38, 38, 0.07),
@@ -551,11 +552,12 @@
     /* 左侧留出半圆端头空间，文字不贴圆弧；右侧留出表情按钮宽度 + 间距 */
     padding: 0 42px 0 26px;
     border: none;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     outline: none;
     background: #fff;
     color: #333;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   /* 浮动标签：同一套 FloatInput，按留言输入栏的胶囊规格覆盖变量 */
@@ -569,6 +571,7 @@
     --float-label-color: #757575;
     --float-label-active-color: #333;
     --float-accent-color: #0db7be;
+    --float-label-halo: var(--cardBg);
     --float-margin-bottom: 0;
   }
 
@@ -581,14 +584,11 @@
     --float-accent-color: #7fe3d8;
   }
 
-  /* 上浮标签：胶囊是白底实心块，原来的 fill 挖空会在白胶囊上开一个露出页面底的缺口；
-     这里改为给标签铺一块与胶囊同色的白底，标签成为胶囊顶边向上延伸的一小截，
-     白底本身不透明，不会再出现「挖掉一块不存在的底色」的破口 */
+  /* 上浮标签保持透明（不再铺白底）：骑在白胶囊上时用卡片底色做 1px 描边，
+     浅色下字形边缘干净，深色下浅色文字也能从白胶囊上分辨出来 */
   .message-bar-input-wrap :deep(.float-field:focus-within .float-label),
   .message-bar-input-wrap :deep(.float-field.is-filled .float-label) {
-    background: #fff;
-    border-radius: 6px 6px 0 0;
-    color: #4b5563;
+    background: transparent;
   }
 
   .message-bar-actions {
@@ -607,10 +607,11 @@
     height: 34px;
     padding: 6px 12px;
     border: 1px solid rgba(120, 120, 120, 0.16);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: transparent;
     color: var(--themeBackground);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 20px;
     cursor: pointer;
@@ -668,7 +669,8 @@
 
   .message-bar-count {
     color: var(--bar-count);
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     white-space: nowrap;
     user-select: none;
   }
@@ -679,7 +681,7 @@
     height: 34px;
     padding: 6px 12px;
     border: 1px solid rgba(120, 120, 120, 0.16);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: transparent;
     box-shadow:
       0 2px 5px rgba(38, 38, 38, 0.07),
@@ -687,7 +689,8 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.8),
       inset 0 -1px 0 rgba(112, 112, 112, 0.1);
     color: var(--themeBackground);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 20px;
     cursor: pointer;
@@ -848,7 +851,8 @@
 
   .message-rules-title {
     color: var(--rules-title);
-    font-size: 17px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 700;
     line-height: 22px;
   }
@@ -858,7 +862,7 @@
     padding: 0;
     list-style: none;
     color: var(--rules-text);
-    font-size: 14.5px;
+    font-size: var(--text-sm);
     line-height: 1.8;
   }
 
@@ -868,8 +872,8 @@
     }
 
     .message-rules-list {
-      /* 窄屏再降半档：14.5 → 13.5，保证最长一条在 390 下整句单行不出现单字换行 */
-      font-size: 13.5px;
+      /* 窄屏沿用 --text-sm，保证最长一条在 390 下整句单行不出现单字换行 */
+      font-size: var(--text-sm);
       line-height: 1.75;
     }
 
@@ -896,7 +900,7 @@
     max-width: calc(100vw - 24px);
     padding: 10px;
     border: 1px solid #d8f1eb;
-    border-radius: 14px;
+    border-radius: var(--radius-md);
     background: #f0fdfb;
     box-shadow: 0 12px 30px rgba(17, 48, 44, 0.14);
   }
@@ -919,10 +923,11 @@
   #app .message-comments .msg-card-reply-btn {
     padding: 6px 12px;
     border: 1px solid rgba(120, 120, 120, 0.16);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: transparent;
     color: var(--themeBackground);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 20px;
     box-shadow:
@@ -1010,7 +1015,7 @@
     border-color: rgba(255, 255, 255, 0.09);
   }
 
-  /* 楼中楼折叠入口：与同卡片上的「回复」按钮完全同款（同一套 1px 实线描边、圆角 10、
+  /* 楼中楼折叠入口：与同卡片的「回复」按钮同一样式（1px 实线描边、圆角 10、
      6px 12px 内边距、14px/500 字重、蓝字、透明底与同套柔光阴影，悬停虚线加深、按压 scale .95）。
      用 flex 排版让文字在框内垂直居中；保留原有 width:fit-content + margin:2px auto 的水平居中，
      故用 block 级 flex 而非 inline-flex（inline 级会让 auto 外边距失效、入口左移）。 */
@@ -1023,10 +1028,11 @@
     margin: 2px auto 0;
     padding: 6px 12px;
     border: 1px solid rgba(120, 120, 120, 0.16);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: transparent;
     color: var(--themeBackground);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 20px;
     box-shadow:

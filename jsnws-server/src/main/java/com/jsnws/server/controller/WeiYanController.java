@@ -7,7 +7,9 @@ import com.jsnws.server.common.Result;
 import com.jsnws.server.common.UserRole;
 import com.jsnws.server.entity.TreeHole;
 import com.jsnws.server.entity.WeiYan;
+import com.jsnws.server.entity.WeiYanLike;
 import com.jsnws.server.mapper.TreeHoleMapper;
+import com.jsnws.server.mapper.WeiYanLikeMapper;
 import com.jsnws.server.mapper.WeiYanMapper;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,8 +20,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 随笔模块（前端 weiYan/news）：文章页留言 + 爱情页随笔 + 后台树洞管理
@@ -28,10 +35,13 @@ import java.util.Map;
 public class WeiYanController extends BaseController {
 
     private final WeiYanMapper weiYanMapper;
+    private final WeiYanLikeMapper weiYanLikeMapper;
     private final TreeHoleMapper treeHoleMapper;
 
-    public WeiYanController(WeiYanMapper weiYanMapper, TreeHoleMapper treeHoleMapper) {
+    public WeiYanController(WeiYanMapper weiYanMapper, WeiYanLikeMapper weiYanLikeMapper,
+                            TreeHoleMapper treeHoleMapper) {
         this.weiYanMapper = weiYanMapper;
+        this.weiYanLikeMapper = weiYanLikeMapper;
         this.treeHoleMapper = treeHoleMapper;
     }
 
@@ -44,7 +54,76 @@ public class WeiYanController extends BaseController {
             wrapper.eq("user_id", longVal(params.get("userId"), 0));
         }
         wrapper.orderByDesc("create_time");
-        return Result.ok(weiYanMapper.selectPage(page, wrapper));
+        Page<WeiYan> result = weiYanMapper.selectPage(page, wrapper);
+        fillLikeInfo(result.getRecords());
+        return Result.ok(result);
+    }
+
+    /** 随笔点赞/取消：按用户维度只保留一条记录，返回最新点赞数与当前状态 */
+    @PostMapping("/weiYan/like")
+    public Result<Map<String, Object>> likeWeiYan(@RequestBody Map<String, Object> params) {
+        Long userId = currentUserId();
+        if (userId == null) {
+            throw new ApiException("请先登录！");
+        }
+        Object rawId = params.get("weiYanId");
+        if (rawId == null) {
+            throw new ApiException("随笔不存在！");
+        }
+        Long weiYanId = longVal(rawId, 0);
+        if (weiYanMapper.selectById(weiYanId) == null) {
+            throw new ApiException("随笔不存在！");
+        }
+        QueryWrapper<WeiYanLike> wrapper = new QueryWrapper<WeiYanLike>()
+                .eq("wei_yan_id", weiYanId)
+                .eq("user_id", userId);
+        WeiYanLike existing = weiYanLikeMapper.selectOne(wrapper);
+        boolean liked;
+        if (existing != null) {
+            weiYanLikeMapper.deleteById(existing.getId());
+            liked = false;
+        } else {
+            WeiYanLike like = new WeiYanLike();
+            like.setWeiYanId(weiYanId);
+            like.setUserId(userId);
+            like.setCreateTime(new Date());
+            weiYanLikeMapper.insert(like);
+            liked = true;
+        }
+        long likeCount = weiYanLikeMapper.selectCount(new QueryWrapper<WeiYanLike>()
+                .eq("wei_yan_id", weiYanId));
+        Map<String, Object> data = new HashMap<>();
+        data.put("liked", liked);
+        data.put("likeCount", likeCount);
+        return Result.ok(data);
+    }
+
+    /** 批量填充当前页随笔的点赞数与当前用户点赞状态 */
+    private void fillLikeInfo(List<WeiYan> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        List<Long> ids = new ArrayList<>();
+        for (WeiYan weiYan : records) {
+            weiYan.setLikeCount(0L);
+            weiYan.setLiked(false);
+            ids.add(weiYan.getId());
+        }
+        List<WeiYanLike> likes = weiYanLikeMapper.selectList(new QueryWrapper<WeiYanLike>()
+                .in("wei_yan_id", ids));
+        Long userId = currentUserId();
+        Map<Long, Long> counts = new HashMap<>();
+        Set<Long> likedIds = new HashSet<>();
+        for (WeiYanLike like : likes) {
+            counts.put(like.getWeiYanId(), counts.getOrDefault(like.getWeiYanId(), 0L) + 1);
+            if (userId != null && userId.equals(like.getUserId())) {
+                likedIds.add(like.getWeiYanId());
+            }
+        }
+        for (WeiYan weiYan : records) {
+            weiYan.setLikeCount(counts.getOrDefault(weiYan.getId(), 0L));
+            weiYan.setLiked(likedIds.contains(weiYan.getId()));
+        }
     }
 
     /** 发表随笔/留言（前端会传格式化好的 createTime 字符串） */

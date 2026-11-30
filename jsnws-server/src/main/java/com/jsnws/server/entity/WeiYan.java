@@ -1,6 +1,7 @@
 package com.jsnws.server.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
@@ -16,6 +17,12 @@ public class WeiYan {
     private String content;
     private String source;
     private Date createTime;
+    /** 点赞数（实时统计，不落库） */
+    @TableField(exist = false)
+    private Long likeCount;
+    /** 当前登录用户是否已点赞 */
+    @TableField(exist = false)
+    private Boolean liked;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -29,4 +36,8 @@ public class WeiYan {
     public void setSource(String source) { this.source = source; }
     public Date getCreateTime() { return createTime; }
     public void setCreateTime(Date createTime) { this.createTime = createTime; }
+    public Long getLikeCount() { return likeCount; }
+    public void setLikeCount(Long likeCount) { this.likeCount = likeCount; }
+    public Boolean getLiked() { return liked; }
+    public void setLiked(Boolean liked) { this.liked = liked; }
 }

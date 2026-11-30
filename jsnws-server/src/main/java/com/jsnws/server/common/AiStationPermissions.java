@@ -71,8 +71,15 @@ public final class AiStationPermissions {
             "/webInfo/saveMusic",
             "/webInfo/updateMusic",
             "/webInfo/deleteMusic",
+            // 追番接入配置与同步：页面已对 AI 站长开放，接口必须精确对应（不做前缀放行）
+            "/webInfo/getBilibiliConfig",
+            "/webInfo/saveBilibiliConfig",
+            "/webInfo/syncAnime",
             // 弹幕删除（后台列表走 /admin/treeHole/**）
             "/webInfo/deleteTreeHole",
+            // 操作自己的账号：这两个接口只按 token 取当前用户，不接受 userId，无法改他人
+            "/user/updateUserInfo",
+            "/user/updateSecretInfo",
             // 站点基本信息（settings）：status 字段由 WebInfoController 单独锁定
             "/webInfo/updateWebInfo"
     )));

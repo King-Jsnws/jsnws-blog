@@ -11,9 +11,11 @@ import com.jsnws.server.common.UserAgentUtil;
 import com.jsnws.server.common.UserRole;
 import com.jsnws.server.entity.Article;
 import com.jsnws.server.entity.Comment;
+import com.jsnws.server.entity.CommentLike;
 import com.jsnws.server.entity.SysUser;
 import com.jsnws.server.entity.WebInfo;
 import com.jsnws.server.mapper.ArticleMapper;
+import com.jsnws.server.mapper.CommentLikeMapper;
 import com.jsnws.server.mapper.CommentMapper;
 import com.jsnws.server.mapper.SysUserMapper;
 import com.jsnws.server.mapper.WebInfoMapper;
@@ -26,9 +28,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -39,6 +43,7 @@ import java.util.stream.Collectors;
 public class CommentController extends BaseController {
 
     private final CommentMapper commentMapper;
+    private final CommentLikeMapper commentLikeMapper;
     private final SysUserMapper userMapper;
     private final ArticleMapper articleMapper;
     private final WebInfoMapper webInfoMapper;
@@ -49,9 +54,11 @@ public class CommentController extends BaseController {
     private static final long ANONYMOUS_INTERVAL_MS = 10_000L;
     private static final Map<String, Long> ANONYMOUS_LAST_POST = new java.util.concurrent.ConcurrentHashMap<>();
 
-    public CommentController(CommentMapper commentMapper, SysUserMapper userMapper, ArticleMapper articleMapper,
+    public CommentController(CommentMapper commentMapper, CommentLikeMapper commentLikeMapper,
+                             SysUserMapper userMapper, ArticleMapper articleMapper,
                              WebInfoMapper webInfoMapper, IpLocationUtil ipLocationUtil, ObjectMapper objectMapper) {
         this.commentMapper = commentMapper;
+        this.commentLikeMapper = commentLikeMapper;
         this.userMapper = userMapper;
         this.articleMapper = articleMapper;
         this.webInfoMapper = webInfoMapper;
@@ -123,6 +130,7 @@ public class CommentController extends BaseController {
         Page<Comment> result = commentMapper.selectPage(page, wrapper);
         fillParentUsername(result.getRecords());
         fillNickname(result.getRecords());
+        fillLiked(result.getRecords());
 
         if (floorCommentId == null) {
             for (Comment floor : result.getRecords()) {
@@ -132,6 +140,7 @@ public class CommentController extends BaseController {
                 Page<Comment> children = commentMapper.selectPage(childPage, childWrapper);
                 fillParentUsername(children.getRecords());
                 fillNickname(children.getRecords());
+                fillLiked(children.getRecords());
                 floor.setChildComments(children.getRecords());
                 floor.setChildTotal((int) children.getTotal());
                 floor.setChildCurrent(1);
@@ -140,9 +149,13 @@ public class CommentController extends BaseController {
         return Result.ok(result);
     }
 
-    /** 点赞评论：like_count +1；未登录也可点赞 */
+    /** 点赞/取消评论：按用户维度只保留一条记录，重复点击不会累加 */
     @PostMapping("/comment/likeComment")
-    public Result<Integer> likeComment(@RequestBody Map<String, Object> params) {
+    public Result<Map<String, Object>> likeComment(@RequestBody Map<String, Object> params) {
+        Long userId = currentUserId();
+        if (userId == null) {
+            throw new ApiException("请先登录！");
+        }
         Long commentId = params.get("commentId") == null ? null : longVal(params.get("commentId"), null);
         if (commentId == null) {
             throw new ApiException("评论不存在！");
@@ -151,11 +164,53 @@ public class CommentController extends BaseController {
         if (comment == null) {
             throw new ApiException("评论不存在！");
         }
-        int likeCount = comment.getLikeCount() == null ? 0 : comment.getLikeCount();
-        likeCount++;
-        comment.setLikeCount(likeCount);
+        QueryWrapper<CommentLike> wrapper = new QueryWrapper<CommentLike>()
+                .eq("comment_id", commentId)
+                .eq("user_id", userId);
+        CommentLike existing = commentLikeMapper.selectOne(wrapper);
+        boolean liked;
+        if (existing != null) {
+            commentLikeMapper.deleteById(existing.getId());
+            liked = false;
+        } else {
+            CommentLike like = new CommentLike();
+            like.setCommentId(commentId);
+            like.setUserId(userId);
+            like.setCreateTime(new Date());
+            commentLikeMapper.insert(like);
+            liked = true;
+        }
+        long likeCount = commentLikeMapper.selectCount(new QueryWrapper<CommentLike>()
+                .eq("comment_id", commentId));
+        // like_count 列同步为实际用户点赞数，保证 hot 排序与展示一致
+        comment.setLikeCount((int) likeCount);
         commentMapper.updateById(comment);
-        return Result.ok(likeCount);
+        Map<String, Object> data = new HashMap<>();
+        data.put("liked", liked);
+        data.put("likeCount", likeCount);
+        return Result.ok(data);
+    }
+
+    /** 批量填充当前用户对评论的点赞状态 */
+    private void fillLiked(List<Comment> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        for (Comment comment : records) {
+            comment.setLiked(false);
+        }
+        Long userId = currentUserId();
+        if (userId == null) {
+            return;
+        }
+        List<Long> ids = records.stream().map(Comment::getId).collect(Collectors.toList());
+        List<CommentLike> likes = commentLikeMapper.selectList(new QueryWrapper<CommentLike>()
+                .in("comment_id", ids)
+                .eq("user_id", userId));
+        Set<Long> likedIds = likes.stream().map(CommentLike::getCommentId).collect(Collectors.toSet());
+        for (Comment comment : records) {
+            comment.setLiked(likedIds.contains(comment.getId()));
+        }
     }
 
     /** 发表评论（楼层或回复） */
@@ -418,7 +473,7 @@ public class CommentController extends BaseController {
         return value == null ? null : String.valueOf(value);
     }
 
-    /** 从 User-Agent 解析浏览器名称+版本，格式与参考站一致（如 Chrome151.0） */
+    /** 从 User-Agent 解析浏览器名称+版本（如 Chrome151.0） */
     private String resolveBrowser(String ua) {
         return UserAgentUtil.resolveBrowser(ua);
     }

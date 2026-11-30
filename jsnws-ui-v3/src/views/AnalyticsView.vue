@@ -7,7 +7,7 @@
 
     <!-- 两栏：左侧复用其它带侧栏页面的卡片栏，右侧为统计面板 -->
     <div class="analytics-container my-animation-slide-bottom">
-      <!-- 左栏：日历按参考站放在右栏，这里关闭同款日历卡 -->
+      <!-- 左栏：日历在右栏，这里关闭日历卡 -->
       <aside class="analytics-aside">
         <MyAside hide-calendar @selectSort="selectSort" @selectArticle="selectArticle"></MyAside>
       </aside>
@@ -16,7 +16,7 @@
         <AnalyticsPanel></AnalyticsPanel>
       </main>
 
-      <!-- 右栏：与归档页同一套，日历卡按参考站放这里 -->
+      <!-- 右栏：与归档页同一套，含日历卡 -->
       <aside class="analytics-side">
         <ArchiveSidebar></ArchiveSidebar>
       </aside>

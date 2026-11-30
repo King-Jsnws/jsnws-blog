@@ -29,9 +29,7 @@
             <div class="post-hero-meta">
               <span>{{ article.createTime }}</span>
               <span class="post-meta-dot">·</span>
-              <span class="post-meta-tag post-meta-tag--link"
-                    @click="$router.push({path: '/archive', query: {tag: article.label.labelName}})">#{{ article.label.labelName }}</span>
-              <span class="post-meta-tag">{{ article.sort.sortName }}</span>
+              <MetaChips :sort="article.sort" :labels="labelNames" size="sm" />
               <span class="post-meta-dot">·</span>
               <span>{{ wordCount }} 字 {{ readMinutes }} 分钟</span>
             </div>
@@ -306,14 +304,28 @@
 <script>
   import MarkdownIt from 'markdown-it';
   import multimdTable from 'markdown-it-multimd-table';
+  import { defineAsyncComponent } from 'vue';
+  import { ElCollapse, ElCollapseItem } from 'element-plus';
+  import 'element-plus/es/components/collapse/style/css.mjs';
+  import 'element-plus/es/components/collapse-item/style/css.mjs';
+  // 日期选择只出现在「最新进展」弹窗里，打开弹窗时再加载组件和样式
+  const AsyncElDatePicker = defineAsyncComponent(() =>
+    Promise.all([
+      import('element-plus/es/components/date-picker/index.mjs'),
+      import('element-plus/es/components/date-picker/style/css.mjs')
+    ]).then(([mod]) => mod.ElDatePicker)
+  );
 
   import MyFooter from "../components/common/MyFooter.vue";
   import Comment from "../components/comment/Comment.vue";
   import Process from "../components/common/Process.vue";
   import CommentBox from "../components/comment/CommentBox.vue";
   import ProButton from "../components/common/ProButton.vue";
-  import VideoPlayer from "../components/common/VideoPlayer.vue";
+  import MetaChips from "../components/common/MetaChips.vue";
+  // 视频播放器依赖 video.js（约 500KB），只有文章带视频时才加载，不再随文章页首包下发
+  const VideoPlayer = defineAsyncComponent(() => import("../components/common/VideoPlayer.vue"));
   import { emojiPlugin } from "../utils/emoji";
+  import { ensureHighlightLibs } from "../utils/vendorScript";
 
   // markdown-it 未内置任务列表语法（- [ ] / - [x]），补一个最小实现：
   // 列表项加 task-list-item、所属列表加 contains-task-list，行首插入只读复选框，
@@ -359,7 +371,11 @@
       CommentBox,
       ProButton,
       Process,
-      VideoPlayer
+      VideoPlayer,
+      MetaChips,
+      ElCollapse,
+      ElCollapseItem,
+      ElDatePicker: AsyncElDatePicker
     },
 
     data() {
@@ -389,6 +405,12 @@
       },
       readMinutes() {
         return Math.max(1, Math.round(this.wordCount / 400));
+      },
+      labelNames() {
+        if (Array.isArray(this.article.labels) && this.article.labels.length) {
+          return this.article.labels;
+        }
+        return this.article.label ? [this.article.label] : [];
       },
       hasHeadings() {
         return /^#{1,5}\s+\S/m.test(this.article.articleContent || "");
@@ -443,6 +465,22 @@
     },
     mounted() {
       window.addEventListener("scroll", this.onScrollPage);
+    },
+    updated() {
+      // 正文来自 v-html，渲染后统一给图片补原生懒加载，避免首屏下方的大图一起请求
+      if (!this.$el || !this.$el.querySelector) {
+        return;
+      }
+      const content = this.$el.querySelector(".entry-content");
+      if (!content) {
+        return;
+      }
+      content.querySelectorAll("img").forEach(img => {
+        if (!img.getAttribute("loading")) {
+          img.setAttribute("loading", "lazy");
+          img.setAttribute("decoding", "async");
+        }
+      });
     },
     unmounted() {
       window.removeEventListener("scroll", this.onScrollPage);
@@ -689,7 +727,8 @@
               this.articleContentHtml = this.$common.sanitizeHtml(md.render(this.article.articleContent));
               this.$nextTick(() => {
                 this.$common.imgShow(".entry-content img");
-                this.highlight();
+                // 高亮库按需加载，避免文章页专属依赖阻塞全站首屏
+                ensureHighlightLibs().then(() => this.highlight()).catch(() => {});
                 this.addId();
                 this.getTocbot();
               });
@@ -727,6 +766,9 @@
           });
       },
       highlight() {
+        if (!window.hljs) {
+          return;
+        }
         let attributes = {
           autocomplete: "off",
           autocorrect: "off",
@@ -782,7 +824,9 @@
             i +
             '"><i class="fa fa-clipboard" aria-hidden="true"></i></a>'
           );
-          new ClipboardJS(".copy-code");
+          if (window.ClipboardJS) {
+            new ClipboardJS(".copy-code");
+          }
         });
 
         if ($(".entry-content").children("table").length > 0) {
@@ -845,8 +889,8 @@
     flex-wrap: wrap;
     gap: 6px;
     margin-bottom: 18px;
-    font-size: 0.78rem;
-    line-height: 1.5;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--postMeta);
   }
 
@@ -875,7 +919,7 @@
     gap: 2px;
     padding: 1px 8px;
     border: 1px solid var(--postSoftLine);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--postIntroBg);
     line-height: 1.7;
     color: var(--postText);
@@ -899,9 +943,10 @@
 
   .post-hero-title {
     margin: 0 0 0.75rem;
-    font-size: 1.875rem;
+    font-size: var(--text-xl);
+    font-family: var(--font-display);
     font-weight: 700;
-    line-height: 1.3;
+    line-height: var(--leading-xl);
     color: var(--postText);
     word-break: break-word;
   }
@@ -913,8 +958,8 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    font-size: 0.8rem;
-    line-height: 1.6;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--postMeta);
   }
 
@@ -924,19 +969,6 @@
 
   .post-meta-dot {
     opacity: 0.55;
-  }
-
-  .post-meta-tag {
-    color: var(--postText);
-  }
-
-  .post-meta-tag--link {
-    cursor: pointer;
-    transition: color 0.2s ease;
-  }
-
-  .post-meta-tag--link:hover {
-    color: var(--ui-accent);
   }
 
   .post-views {
@@ -971,8 +1003,8 @@
   }
 
   .post-intro-outdated-text {
-    font-size: 0.8rem;
-    line-height: 1.5;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   .post-intro-divider {
@@ -991,9 +1023,9 @@
     gap: 0.75rem;
     min-height: 2.75rem;
     padding: 0.625rem 1.125rem;
-    font-size: 0.9rem;
+    font-size: var(--text-sm);
     font-weight: 600;
-    line-height: 1.5;
+    line-height: var(--leading-sm);
     color: var(--postText);
     cursor: pointer;
     list-style: none;
@@ -1017,7 +1049,8 @@
   }
 
   .post-intro-model {
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 500;
     color: var(--postMeta);
   }
@@ -1040,8 +1073,8 @@
 
   .post-intro-desc {
     margin: 0;
-    font-size: 0.85rem;
-    line-height: 1.6;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--postMeta);
   }
 
@@ -1080,7 +1113,7 @@
     margin-bottom: 20px;
   }
 
-  /* 正文排版统一由 src/assets/css/markdown-highlight.css 提供（照搬 halo-theme-joe2.0），
+  /* 正文排版统一由 src/assets/css/markdown-highlight.css 提供，
      本组件不再覆盖 rich text 样式，避免与全局排版规则层叠打架 */
 
   /* 相关文章 */
@@ -1095,9 +1128,9 @@
     margin: 0 0 0.75rem;
     padding-bottom: 0.5rem;
     border-bottom: 1px solid var(--postSoftLine);
-    font-size: 1.05rem;
+    font-size: var(--text-md);
     font-weight: 600;
-    line-height: 1.4;
+    line-height: var(--leading-md);
     color: var(--postText);
   }
 
@@ -1166,13 +1199,14 @@
   }
 
   .post-related-name {
-    font-size: 0.92rem;
+    font-size: var(--text-sm);
     font-weight: 600;
-    line-height: 1.35;
+    line-height: var(--leading-sm);
   }
 
   .post-related-meta {
-    font-size: 0.74rem;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: rgba(255, 255, 255, 0.8);
   }
 
@@ -1203,8 +1237,8 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 0.4rem 0.9rem;
-    font-size: 0.82rem;
-    line-height: 1.6;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--postMeta);
   }
 
@@ -1222,10 +1256,11 @@
     flex-shrink: 0;
     padding: 0.4rem 1rem;
     border: 1px solid var(--postAccent);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: transparent;
     color: var(--postText);
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     cursor: pointer;
     transition: all 0.2s;
   }
@@ -1253,12 +1288,12 @@
   }
 
   .post-cut span {
-    font-size: 1rem;
-    line-height: 1;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     opacity: 0.8;
   }
 
-  /* 评论区：组件与样式保持原样；宽度与参考站一致，铺满文章栏（正文左右各缩进 40px） */
+  /* 评论区：铺满文章栏，用负边距抵消正文左右各 40px 的缩进 */
   .post-comments {
     margin-top: 0;
     margin-left: -40px;
@@ -1294,7 +1329,8 @@
 
   .process-wrap :deep(.el-collapse-item__header) {
     border-bottom: unset;
-    font-size: 20px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     background-color: transparent;
     color: var(--lightGreen);
   }
@@ -1309,16 +1345,16 @@
   }
 
   .password-content {
-    font-size: 13px;
+    font-size: var(--text-sm);
     color: var(--maxGreyFont);
-    line-height: 1.5;
+    line-height: var(--leading-sm);
   }
 
   .copyright-container {
     color: var(--fontColor);
-    line-height: 2.5;
+    line-height: var(--leading-md);
     padding: 0 30px 10px;
-    font-size: 16px;
+    font-size: var(--text-md);
   }
 
   /* ===== 右下角目录抽屉 ===== */
@@ -1335,7 +1371,7 @@
     padding: 18px 18px 16px;
     background: var(--postDrawerBg);
     border: 1.6px solid var(--postLine);
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.08);
   }
 
@@ -1353,16 +1389,17 @@
     border: none;
     box-shadow: none;
     color: var(--postMeta);
-    font-size: 0.82rem;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   .toc::before {
     content: '目录';
     display: block;
     margin: 0 0 0.75rem;
-    font-size: 0.9rem;
+    font-size: var(--text-sm);
     font-weight: 700;
-    line-height: 1.4;
+    line-height: var(--leading-sm);
     color: var(--postText);
   }
 
@@ -1401,7 +1438,7 @@
     background-color: var(--postText);
   }
 
-  /* 右下角浮动按钮：与参考站 ud-dock 一致 */
+  /* 右下角浮动按钮 */
   .post-float {
     position: fixed;
     right: 84px;
@@ -1426,8 +1463,8 @@
     border: 2px solid var(--postText);
     border-radius: 1.25rem;
     color: var(--postText);
-    font-size: 1.5rem;
-    line-height: 1;
+    font-size: var(--text-xl);
+    line-height: var(--leading-xl);
     cursor: pointer;
     overflow: hidden;
     transition: background-color 0.2s, color 0.2s, border-color 0.2s;
@@ -1463,7 +1500,9 @@
       margin-right: -18px;
     }
     .post-hero-title {
-      font-size: 1.5rem;
+      font-size: var(--text-xl);
+      line-height: var(--leading-xl);
+      line-height: var(--leading-xl);
     }
 
     .post-intro-card {

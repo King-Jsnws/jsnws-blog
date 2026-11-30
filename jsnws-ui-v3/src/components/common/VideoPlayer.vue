@@ -170,7 +170,7 @@
 <style>
 
   .video-player-box {
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     overflow: hidden;
   }
 

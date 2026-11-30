@@ -9,10 +9,12 @@ import com.jsnws.server.entity.Article;
 import com.jsnws.server.entity.Comment;
 import com.jsnws.server.entity.Label;
 import com.jsnws.server.entity.Sort;
+import com.jsnws.server.entity.SysUser;
 import com.jsnws.server.mapper.ArticleMapper;
 import com.jsnws.server.mapper.CommentMapper;
 import com.jsnws.server.mapper.LabelMapper;
 import com.jsnws.server.mapper.SortMapper;
+import com.jsnws.server.mapper.SysUserMapper;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -38,13 +40,16 @@ public class ArticleController extends BaseController {
     private final SortMapper sortMapper;
     private final LabelMapper labelMapper;
     private final CommentMapper commentMapper;
+    private final SysUserMapper userMapper;
 
     public ArticleController(ArticleMapper articleMapper, SortMapper sortMapper,
-                             LabelMapper labelMapper, CommentMapper commentMapper) {
+                             LabelMapper labelMapper, CommentMapper commentMapper,
+                             SysUserMapper userMapper) {
         this.articleMapper = articleMapper;
         this.sortMapper = sortMapper;
         this.labelMapper = labelMapper;
         this.commentMapper = commentMapper;
+        this.userMapper = userMapper;
     }
 
     /** 前台文章分页列表（仅可见文章） */
@@ -124,6 +129,14 @@ public class ArticleController extends BaseController {
         article.setViewCount((article.getViewCount() == null ? 0 : article.getViewCount()) + 1);
         articleMapper.updateById(article);
         fillSortAndLabel(java.util.Collections.singletonList(article));
+        // 详情页需要展示作者：优先昵称，未设置昵称时退回用户名
+        SysUser author = article.getUserId() == null ? null : userMapper.selectById(article.getUserId());
+        String authorName = null;
+        if (author != null) {
+            authorName = author.getNickname() == null || author.getNickname().trim().isEmpty()
+                    ? author.getUsername() : author.getNickname();
+        }
+        article.setUsername(authorName == null ? "匿名" : authorName);
         article.setPassword(null);
         return Result.ok(article);
     }

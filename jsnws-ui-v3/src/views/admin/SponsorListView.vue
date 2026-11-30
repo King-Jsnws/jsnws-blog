@@ -5,6 +5,19 @@
       <p>登记收到的赞助，前台赞助页按时间倒序展示。</p>
     </div>
 
+    <!-- 收款码设置并入本页：仅站长可见，沿用原「网站设置 - 打赏」的角色权限 -->
+    <div class="sponsor-tabs" v-if="isSiteOwner">
+      <button type="button"
+              class="sponsor-tab"
+              :class="{ active: activeTab === 'records' }"
+              @click="activeTab = 'records'">打赏记录</button>
+      <button type="button"
+              class="sponsor-tab"
+              :class="{ active: activeTab === 'config' }"
+              @click="activeTab = 'config'">收款码设置</button>
+    </div>
+
+    <div v-show="activeTab === 'records'">
     <div class="handle-box">
       <el-input v-model="searchKey" placeholder="赞助人/备注" class="handle-input mrb10" clearable
                 @keyup.enter="searchRecords()"></el-input>
@@ -58,6 +71,43 @@
                      :page-size="pagination.size"
                      :total="pagination.total"
                      @current-change="pageRecords"></el-pagination>
+    </div>
+    </div>
+
+    <!-- 收款码设置：字段与保存逻辑与原「网站设置 - 打赏」一致 -->
+    <div v-if="isSiteOwner" v-show="activeTab === 'config'" class="reward-config">
+      <div class="reward-config-head">
+        <h3>收款码设置</h3>
+        <p>站点打赏入口使用的收款码，支持微信与支付宝。</p>
+      </div>
+
+      <el-form label-position="top" class="sponsor-form">
+        <div class="form-grid">
+          <el-form-item label="微信收款码">
+            <div class="media-row">
+              <el-input v-model="wechatReward" placeholder="微信收款码图片地址，留空则不显示"></el-input>
+              <el-image v-if="wechatReward" lazy class="media-thumb"
+                        :preview-src-list="[wechatReward]"
+                        :src="wechatReward"
+                        fit="cover"></el-image>
+            </div>
+          </el-form-item>
+
+          <el-form-item label="支付宝收款码">
+            <div class="media-row">
+              <el-input v-model="alipay" placeholder="支付宝收款码图片地址，留空则不显示"></el-input>
+              <el-image v-if="alipay" lazy class="media-thumb"
+                        :preview-src-list="[alipay]"
+                        :src="alipay"
+                        fit="cover"></el-image>
+            </div>
+          </el-form-item>
+        </div>
+      </el-form>
+
+      <div class="reward-actions">
+        <el-button type="primary" :loading="rewardSaving" @click="saveReward()">保存打赏信息</el-button>
+      </div>
     </div>
 
     <el-dialog class="admin-dialog"
@@ -117,11 +167,31 @@
           total: 0
         },
         dialogVisible: false,
-        form: this.emptyForm()
+        form: this.emptyForm(),
+        // 收款码设置（原「网站设置 - 打赏」）
+        activeTab: "records",
+        webInfoId: 1,
+        wechatReward: "",
+        alipay: "",
+        rewardSaving: false
+      }
+    },
+    computed: {
+      // 与「网站设置」同权限：站长（isBoss）或固定 id=1 且 user_type=1
+      isSiteOwner() {
+        const admin = this.$store.state.currentAdmin || {};
+        if (admin.isBoss === true) {
+          return true;
+        }
+        const bossId = this.$constant && Number(this.$constant.userId);
+        return Number(admin.id) === bossId && Number(admin.userType) === 1;
       }
     },
     created() {
       this.getRecords();
+      if (this.isSiteOwner) {
+        this.getRewardConfig();
+      }
     },
     methods: {
       emptyForm() {
@@ -252,6 +322,57 @@
           });
         });
       },
+      getRewardConfig() {
+        this.$http.get(this.$constant.baseURL + "/admin/webInfo/getAdminWebInfo", {}, true)
+          .then((res) => {
+            if (!this.$common.isEmpty(res.data)) {
+              this.webInfoId = res.data.id || 1;
+              this.wechatReward = res.data.wechatReward || "";
+              this.alipay = res.data.alipay || "";
+            }
+          })
+          .catch((error) => {
+            this.$message({
+              message: error.message,
+              type: "error"
+            });
+          });
+      },
+      saveReward() {
+        this.$confirm('确认保存？', '提示', {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'success',
+          center: true
+        }).then(() => {
+          this.rewardSaving = true;
+          this.$http.post(this.$constant.baseURL + "/webInfo/updateWebInfo", {
+            id: this.webInfoId,
+            wechatReward: this.wechatReward,
+            alipay: this.alipay
+          }, true)
+            .then(() => {
+              this.rewardSaving = false;
+              this.getRewardConfig();
+              this.$message({
+                message: "保存成功！",
+                type: "success"
+              });
+            })
+            .catch((error) => {
+              this.rewardSaving = false;
+              this.$message({
+                message: error.message,
+                type: "error"
+              });
+            });
+        }).catch(() => {
+          this.$message({
+            type: 'success',
+            message: '已取消保存!'
+          });
+        });
+      },
       handleClose() {
         this.dialogVisible = false;
         this.form = this.emptyForm();
@@ -261,6 +382,83 @@
 </script>
 
 <style scoped>
+  .sponsor-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--admin-border);
+  }
+
+  .sponsor-tab {
+    padding: 7px 16px;
+    border: 1px solid var(--admin-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--admin-text-secondary);
+    font-size: 13px;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .sponsor-tab:hover {
+    color: var(--admin-text);
+    border-color: var(--admin-accent, var(--orangeRed));
+  }
+
+  .sponsor-tab.active {
+    color: var(--orangeRed);
+    border-color: var(--orangeRed);
+    background: rgba(255, 90, 60, 0.08);
+  }
+
+  .reward-config {
+    max-width: 880px;
+  }
+
+  .reward-config-head {
+    margin-bottom: 18px;
+  }
+
+  .reward-config-head h3 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--admin-text);
+  }
+
+  .reward-config-head p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--admin-text-secondary);
+  }
+
+  .media-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .media-row .el-input {
+    flex: 1;
+  }
+
+  .media-thumb {
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+    border: 1px solid var(--admin-border);
+    background: var(--admin-subtle);
+  }
+
+  .reward-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 6px;
+  }
+
   .sponsor-user {
     display: flex;
     align-items: center;
@@ -317,5 +515,11 @@
   .mrb10 {
     margin-right: 10px;
     margin-bottom: 10px;
+  }
+
+  @media (max-width: 640px) {
+    .form-grid {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

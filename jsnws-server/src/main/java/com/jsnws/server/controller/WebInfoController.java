@@ -3,6 +3,7 @@ package com.jsnws.server.controller;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jsnws.server.common.AnonymousAvatars;
 import com.jsnws.server.common.ApiException;
@@ -34,6 +35,8 @@ import com.jsnws.server.mapper.SortMapper;
 import com.jsnws.server.mapper.SysUserMapper;
 import com.jsnws.server.mapper.TreeHoleMapper;
 import com.jsnws.server.mapper.WebInfoMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -43,7 +46,19 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.servlet.http.HttpServletRequest;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.text.SimpleDateFormat;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
@@ -52,6 +67,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 /**
@@ -79,6 +95,22 @@ public class WebInfoController extends BaseController {
 
     @Value("${jsnws.boss-user-id}")
     private Long bossUserId;
+
+    /** 推送节奏：GitHub 公开仓库 + 真实分支；匿名 API 每小时 60 次，服务端统一代理并缓存 15 分钟 */
+    private static final Logger log = LoggerFactory.getLogger(WebInfoController.class);
+    private static final String PUSH_REPO = "King-Jsnws/jsnws-blog";
+    private static final String PUSH_BRANCH = "master";
+    private static final int PUSH_WEEKS = 12;
+    private static final long PUSH_CACHE_TTL_MS = 15 * 60 * 1000L;
+    private static final ZoneId PUSH_ZONE = ZoneId.of("Asia/Shanghai");
+
+    private final HttpClient pushHttpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(5))
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build();
+    private final Object pushCacheLock = new Object();
+    private volatile Map<String, Object> pushCache;
+    private volatile long pushCacheAt = 0L;
 
     public WebInfoController(WebInfoMapper webInfoMapper, SortMapper sortMapper, LabelMapper labelMapper,
                              ArticleMapper articleMapper, SysUserMapper userMapper, TreeHoleMapper treeHoleMapper,
@@ -166,11 +198,12 @@ public class WebInfoController extends BaseController {
         List<Label> labels = labelMapper.selectList(new QueryWrapper<Label>().orderByAsc("id"));
         Map<Long, List<Label>> labelMap = labels.stream().collect(Collectors.groupingBy(Label::getSortId));
 
+        // 只 select 单列时，该列为 NULL 的行会被 MyBatis 映射成 null 元素，这里统一剔除
         Map<Long, Long> sortCounts = articleMapper.selectList(new QueryWrapper<Article>().select("sort_id"))
-                .stream().filter(a -> a.getSortId() != null)
+                .stream().filter(a -> a != null && a.getSortId() != null)
                 .collect(Collectors.groupingBy(Article::getSortId, Collectors.counting()));
         Map<Long, Long> labelCounts = articleMapper.selectList(new QueryWrapper<Article>().select("label_id"))
-                .stream().filter(a -> a.getLabelId() != null)
+                .stream().filter(a -> a != null && a.getLabelId() != null)
                 .collect(Collectors.groupingBy(Article::getLabelId, Collectors.counting()));
 
         for (Sort sort : sorts) {
@@ -860,6 +893,166 @@ public class WebInfoController extends BaseController {
         data.put("comments", latestComments(8));
 
         return Result.ok(data);
+    }
+
+    /**
+     * 推送节奏：GitHub 公开仓库 master 分支的提交记录，按周聚合为活动密度。
+     * 服务端缓存 15 分钟，避免每次打开页面直连匿名 API（每小时 60 次限流）；
+     * 拉取失败时返回上一次成功缓存并标记 stale，前端保留展示并提示，不白屏。
+     */
+    @GetMapping("/webInfo/getPushRhythm")
+    public Result<Map<String, Object>> getPushRhythm() {
+        Map<String, Object> cached = pushCache;
+        if (cached != null && System.currentTimeMillis() - pushCacheAt < PUSH_CACHE_TTL_MS) {
+            return Result.ok(pushWithState(cached, true, false, ""));
+        }
+        synchronized (pushCacheLock) {
+            cached = pushCache;
+            if (cached != null && System.currentTimeMillis() - pushCacheAt < PUSH_CACHE_TTL_MS) {
+                return Result.ok(pushWithState(cached, true, false, ""));
+            }
+            try {
+                Map<String, Object> fresh = fetchPushRhythm();
+                pushCache = fresh;
+                pushCacheAt = System.currentTimeMillis();
+                return Result.ok(pushWithState(fresh, false, false, ""));
+            } catch (Exception e) {
+                log.warn("GitHub 推送记录拉取失败：{}", e.getMessage());
+                if (cached != null) {
+                    String fetchedAt = cached.get("fetchedAt") == null ? "" : String.valueOf(cached.get("fetchedAt"));
+                    return Result.ok(pushWithState(cached, true, true,
+                            "GitHub 暂时无法访问，展示 " + fetchedAt + " 同步的数据"));
+                }
+                Map<String, Object> empty = new LinkedHashMap<>();
+                empty.put("available", false);
+                empty.put("branch", PUSH_BRANCH);
+                empty.put("repo", PUSH_REPO);
+                empty.put("windowDays", PUSH_WEEKS * 7);
+                empty.put("weeks", new ArrayList<>());
+                empty.put("total", 0);
+                empty.put("latest", null);
+                empty.put("summary", null);
+                empty.put("fetchedAt", "");
+                empty.put("cached", false);
+                empty.put("stale", true);
+                empty.put("message", "GitHub 暂时无法访问，稍后会自动重试");
+                return Result.ok(empty);
+            }
+        }
+    }
+
+    private Map<String, Object> pushWithState(Map<String, Object> source, boolean cached, boolean stale, String message) {
+        Map<String, Object> out = new LinkedHashMap<>(source);
+        out.put("cached", cached);
+        out.put("stale", stale);
+        out.put("message", message);
+        return out;
+    }
+
+    /** 拉取 GitHub 提交并聚合为「最近 12 周」周桶，时间统一按北京时间归日 */
+    private Map<String, Object> fetchPushRhythm() throws Exception {
+        String url = "https://api.github.com/repos/" + PUSH_REPO + "/commits?sha=" + PUSH_BRANCH + "&per_page=100";
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(8))
+                .header("User-Agent", "jsnws-site-stats")
+                .header("Accept", "application/vnd.github+json")
+                .GET()
+                .build();
+        HttpResponse<String> response = pushHttpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            throw new IllegalStateException("GitHub HTTP " + response.statusCode());
+        }
+        JsonNode root = objectMapper.readTree(response.body());
+        if (!root.isArray()) {
+            throw new IllegalStateException("GitHub 返回格式异常");
+        }
+
+        LocalDate today = LocalDate.now(PUSH_ZONE);
+        LocalDate firstWeekStart = today.with(DayOfWeek.MONDAY).minusWeeks(PUSH_WEEKS - 1L);
+        int[] counts = new int[PUSH_WEEKS];
+        TreeSet<LocalDate> commitDays = new TreeSet<>();
+        List<Map<String, Object>> commits = new ArrayList<>();
+        Instant latestInstant = null;
+        Map<String, Object> latest = null;
+
+        for (JsonNode node : root) {
+            JsonNode commit = node.path("commit");
+            String rawDate = commit.path("committer").path("date").asText("");
+            if (rawDate.isEmpty()) {
+                rawDate = commit.path("author").path("date").asText("");
+            }
+            if (rawDate.isEmpty()) {
+                continue;
+            }
+            Instant instant = Instant.parse(rawDate);
+            LocalDate day = instant.atZone(PUSH_ZONE).toLocalDate();
+            commitDays.add(day);
+            int weekIndex = (int) ChronoUnit.WEEKS.between(firstWeekStart, day.with(DayOfWeek.MONDAY));
+            if (weekIndex >= 0 && weekIndex < PUSH_WEEKS) {
+                counts[weekIndex]++;
+            }
+            String sha = node.path("sha").asText("");
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("sha", sha.length() > 7 ? sha.substring(0, 7) : sha);
+            item.put("date", day.toString());
+            item.put("time", instant.atZone(PUSH_ZONE)
+                    .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
+            item.put("message", firstLine(commit.path("message").asText("")));
+            commits.add(item);
+            if (latestInstant == null || instant.isAfter(latestInstant)) {
+                latestInstant = instant;
+                latest = item;
+            }
+        }
+
+        List<Map<String, Object>> weeks = new ArrayList<>();
+        int total = 0;
+        for (int i = 0; i < PUSH_WEEKS; i++) {
+            LocalDate start = firstWeekStart.plusWeeks(i);
+            Map<String, Object> week = new LinkedHashMap<>();
+            week.put("start", start.toString());
+            week.put("end", start.plusDays(6).toString());
+            week.put("count", counts[i]);
+            weeks.add(week);
+            total += counts[i];
+        }
+
+        Map<String, Object> summary = null;
+        if (!commits.isEmpty()) {
+            LocalDate lastDay = latestInstant.atZone(PUSH_ZONE).toLocalDate();
+            LocalDate previousDay = commitDays.lower(lastDay);
+            summary = new LinkedHashMap<>();
+            summary.put("lastGapDays", previousDay == null ? null : ChronoUnit.DAYS.between(previousDay, lastDay));
+            summary.put("avgPerWeek", Math.round(total * 10.0 / PUSH_WEEKS) / 10.0);
+            int streak = 0;
+            LocalDate cursor = lastDay;
+            while (commitDays.contains(cursor)) {
+                streak++;
+                cursor = cursor.minusDays(1);
+            }
+            summary.put("streakDays", streak);
+            summary.put("lastDate", lastDay.toString());
+        }
+
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("available", total > 0);
+        data.put("branch", PUSH_BRANCH);
+        data.put("repo", PUSH_REPO);
+        data.put("windowDays", PUSH_WEEKS * 7);
+        data.put("weeks", weeks);
+        data.put("total", total);
+        data.put("latest", latest);
+        data.put("summary", summary);
+        data.put("fetchedAt", LocalDateTime.now(PUSH_ZONE).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
+        return data;
+    }
+
+    private String firstLine(String text) {
+        if (text == null) {
+            return "";
+        }
+        int index = text.indexOf('\n');
+        return index >= 0 ? text.substring(0, index).trim() : text.trim();
     }
 
     /** 最近评论：补全展示名、头像与所在页面 */

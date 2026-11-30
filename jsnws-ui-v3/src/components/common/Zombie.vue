@@ -273,7 +273,7 @@
     height: 20px;
     background: #1abc9c;
     position: absolute;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     box-shadow: 0 2px 0 1px #117964;
     top: -15px;
     animation: moveEyebrow 5s ease-in-out infinite;

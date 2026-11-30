@@ -4,11 +4,11 @@
 }
 
 :root {
-    /* 全站字体：与参考站 rainzt.cn 同款 LXGW WenKai Screen，自托管于 public/fonts/lxgw-wenkai-screen。
-       字体按 unicode-range 拆成 97 个子集，浏览器只下载页面实际用到的子集；
-       整包 4.87MB，单页首屏实测约 15-16 个子集、0.27-0.89MB。
-       末尾必须是通用族（sans-serif），字体未就绪时由系统字体接管，避免无字可渲。 */
-    --font-sans: "LXGW WenKai Screen", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    /* 正文与 UI 字体：无衬线系统栈，保证小字号下的可读性与清晰的 UI 骨架 */
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    /* 展示字体：自托管在 public/fonts/lxgw-wenkai-screen，按 unicode-range 拆成子集按需下载。
+       仅用于 hero 标题、引文与站点名，正文与 UI 一律走 --font-sans。 */
+    --font-display: "LXGW WenKai Screen", var(--font-sans);
 }
 
 body {
@@ -18,7 +18,7 @@ body {
     word-break: break-word;
 }
 
-/* 表单控件默认不继承 body 字体，与参考站一致统一到同一栈 */
+/* 表单控件默认不继承 body 字体，统一到同一字体栈 */
 button,
 input,
 textarea,
@@ -172,7 +172,7 @@ body .el-message {
     top: 80px !important;
     padding: 10px 16px;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     /* 极低透明度白玻璃底 + 轻模糊，保证在图片背景上仍可读 */
     background-color: rgba(255, 255, 255, 0.4);
     backdrop-filter: blur(12px) saturate(140%);
@@ -302,13 +302,15 @@ html.dark body .el-message--info .el-message__icon {
 /* 导航栏 */
 .toolbarDrawer {
     position: relative;
-    background: var(--toolbar) center center / cover no-repeat;
+    /* 抽屉统一为实底面板：不再铺头部背景图，避免平板上没有移动端覆盖时深底压深字 */
+    background: var(--favoriteBg);
     letter-spacing: 3px;
 }
 
 .toolbarDrawer .el-drawer__header {
-    font-size: 22px;
-    color: var(--white);
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
+    color: var(--fontColor);
     text-align: center;
     position: relative;
 }
@@ -317,17 +319,63 @@ html.dark body .el-message--info .el-message__icon {
     position: absolute;
     width: 100%;
     height: 100%;
-    background-color: var(--maxMask);
+    background-color: var(--favoriteBg);
     content: "";
 }
 
 .small-menu {
-    color: var(--white);
-    font-size: 20px;
+    color: var(--fontColor);
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     user-select: none;
     position: relative;
-    /* 抽屉导航同样不铺底色，白字靠投影提高可读性 */
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 8px rgba(0, 0, 0, 0.3);
+    text-shadow: none;
+}
+
+/* 抽屉内所有导航条目统一取主题文字色（含手机与平板宽度），
+   避免 768-1099px 打开抽屉时只有下拉项可见、其余条目与底色混在一起 */
+html body .toolbarDrawer .nav-pill,
+html body .toolbarDrawer .nav-pill i,
+html body .toolbarDrawer .nav-pill svg,
+html body .toolbarDrawer .nav-dropdown-trigger,
+html body .toolbarDrawer .nav-dropdown-trigger .el-icon {
+    color: var(--fontColor);
+}
+
+html body .toolbarDrawer .nav-dropdown .nav-dropdown-item {
+    color: var(--fontColor);
+}
+
+html body .toolbarDrawer .nav-user-item,
+html body .toolbarDrawer .nav-user-item .nav-user-icon {
+    color: var(--panelTextSecondary);
+}
+
+html body .toolbarDrawer .nav-pill:hover,
+html body .toolbarDrawer .nav-dropdown-trigger:hover,
+html body .toolbarDrawer .nav-dropdown-trigger.is-open,
+html body .toolbarDrawer .nav-dropdown-trigger.is-active,
+html body .toolbarDrawer .nav-dropdown .nav-dropdown-item:hover,
+html body .toolbarDrawer .nav-user-item:hover {
+    background: var(--hoverBg);
+    color: var(--themeBackground);
+}
+
+html body .toolbarDrawer .nav-pill.is-active,
+html body .toolbarDrawer .nav-pill.is-active i,
+html body .toolbarDrawer .nav-pill.is-active svg {
+    background: var(--hoverBg);
+    color: var(--themeBackground);
+}
+
+html body .toolbarDrawer .nav-dropdown .nav-dropdown-panel {
+    background: var(--cardBg);
+    border-color: var(--cardBorder);
+}
+
+html body .toolbarDrawer .nav-dropdown .nav-dropdown-panel .panel-arrow {
+    background: var(--cardBg);
+    border-color: var(--cardBorder);
 }
 
 .small-menu > li {
@@ -338,13 +386,13 @@ html.dark body .el-message--info .el-message__icon {
 
 .el-tooltip__popper.is-light {
     background: var(--lightGreen);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     color: var(--white);
     padding: 12px 20px;
     letter-spacing: 1px;
     font-weight: 600;
-    line-height: 1.5;
-    font-size: 1.2rem;
+    line-height: var(--leading-lg);
+    font-size: var(--text-lg);
     border: unset;
 }
 
@@ -357,7 +405,7 @@ html.dark body .el-message--info .el-message__icon {
 }
 
 .article-copy .el-dialog {
-    border-radius: 15px;
+    border-radius: var(--radius-lg);
     margin-top: 5vh !important;
 }
 
@@ -366,7 +414,7 @@ html.dark body .el-message--info .el-message__icon {
 }
 
 .index-push .el-dialog {
-    border-radius: 15px;
+    border-radius: var(--radius-lg);
     margin-top: 10vh !important;
 }
 
@@ -398,7 +446,7 @@ html.dark body .el-message--info .el-message__icon {
     width: 460px !important;
     max-width: calc(100% - 32px);
     padding: 0;
-    border-radius: 20px;
+    border-radius: var(--radius-lg);
     border: 1px solid var(--cardBorder);
     background: var(--glassBg);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
@@ -411,10 +459,10 @@ html.dark body .el-message--info .el-message__icon {
 }
 
 .user-dialog .el-dialog__title {
-    font-size: 1.7rem;
+    font-size: var(--text-xl);
     font-weight: 700;
     letter-spacing: 1px;
-    line-height: 1.3;
+    line-height: var(--leading-xl);
     color: var(--fontColor);
 }
 
@@ -426,7 +474,8 @@ html.dark body .el-message--info .el-message__icon {
 }
 
 .user-dialog .el-dialog__headerbtn .el-dialog__close {
-    font-size: 18px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     color: var(--maxGreyFont);
     transition: color 0.2s ease;
 }
@@ -441,7 +490,7 @@ html.dark body .el-message--info .el-message__icon {
 }
 
 .user-dialog .el-input__wrapper {
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     padding: 4px 14px;
     background: var(--glassInputBg);
     box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.35) inset;
@@ -505,6 +554,37 @@ html.dark body .el-message--info .el-message__icon {
 
 .ui-card--pad {
     padding: var(--ui-card-padding-y) var(--ui-card-padding-x);
+}
+
+/* 移动端卡片内边距收窄：24/32 → 16/20，避免窄屏内容区被挤扁 */
+@media screen and (max-width: 767px) {
+    :root {
+        --ui-card-padding-y: var(--space-4);
+        --ui-card-padding-x: 20px;
+    }
+}
+
+/* 页面标题卡：图标与标题同排，图标颜色跟随统一标题色 */
+.page-head-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    /* 与标题同字号：图标尺寸跟着标题字号走，改字号时一起缩放 */
+    font-size: var(--text-xl);
+}
+
+.page-head-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1em;
+    height: 1em;
+    font-size: 1.3em;
+    line-height: 1;
+    color: var(--ui-title-color);
+    /* 图标内部镂空线条取卡片底色，避免出现白线 */
+    --panelBg: var(--ui-card-bg);
 }
 
 .ui-page-title {

@@ -1,7 +1,6 @@
 import { createStore } from 'vuex'
 import { resolveTheme, setTheme } from '../utils/theme'
 
-// 与旧项目保持完全一致的 state / getters / mutations 命名，页面代码无需改写调用方式
 export default createStore({
   state: {
     // 全站主题：'light' | 'dark'，由 utils/theme.js 统一应用与持久化
@@ -44,6 +43,12 @@ export default createStore({
   mutations: {
     changeTheme(state, theme) {
       state.theme = setTheme(theme)
+    },
+    // 自动主题：只同步状态，不写 localStorage，避免把自动结果当成手动选择
+    syncTheme(state, theme) {
+      if (state.theme !== theme) {
+        state.theme = theme
+      }
     },
     changeToolbarStatus(state, toolbarState) {
       state.toolbar = toolbarState

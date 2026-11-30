@@ -68,6 +68,9 @@
 </template>
 
 <script>
+  import { sharedGet } from "../../utils/sharedGet";
+  import { afterFirstPaint } from "../../utils/afterPaint";
+
   export default {
     data() {
       return {
@@ -77,7 +80,10 @@
       }
     },
     created() {
-      this.getVisitSummary();
+      // 访客汇总在首屏以下展示：首帧后再拉，失败时保持空位
+      afterFirstPaint(() => {
+        this.getVisitSummary();
+      });
     },
     computed: {
       viewTotal() {
@@ -95,8 +101,9 @@
         }
         return this.$common.isEmpty(this.webInfo.webName) ? "站长" : this.webInfo.webName;
       },
+      // 分类数统计全部分类；导航栏分类（sortType=0）只是子集，不能用来算总数
       sortInfo() {
-        return this.$store.getters.navigationBar;
+        return this.$store.state.sortInfo || [];
       },
       hasSocial() {
         let w = this.webInfo;
@@ -105,7 +112,7 @@
     },
     methods: {
       getVisitSummary() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/getVisitSummary")
+        sharedGet(this.$http, this.$constant.baseURL + "/webInfo/getVisitSummary")
           .then((res) => {
             this.visitSummary = res && res.data && typeof res.data === "object" ? res.data : null;
           })
@@ -148,13 +155,25 @@
 
   .user-avatar {
     margin-top: -45px;
-    border: 4px solid var(--cardBg);
+    /* 原先 4px 的 var(--cardBg) 边框在深色主题下是一圈黑边，去掉让头像与卡片自然相接 */
+    border: 0;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
     z-index: 1;
   }
 
+  /* el-avatar 不自带 img 样式：铺满并居中裁切，避免非方形图片露出容器底色或方角 */
+  .user-avatar :deep(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 50%;
+  }
+
   .web-name {
-    font-size: 20px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     font-weight: 600;
     margin: 12px 0 6px;
     color: var(--fontColor);
@@ -162,7 +181,8 @@
 
   .web-desc {
     max-width: 88%;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--greyFont);
     text-align: center;
     white-space: nowrap;
@@ -188,11 +208,12 @@
     align-items: center;
     justify-content: center;
     padding: 8px 4px 6px;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--greyFont);
     /* 1px 浅灰描边 + 10px 圆角，无外发光/阴影；边框宽度恒定，尺寸不跳 */
     border: 1px solid var(--statBorder);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     transition: border-color 0.18s ease, background-color 0.18s ease;
   }
 
@@ -209,7 +230,8 @@
 
   .blog-info-num {
     margin-top: 6px;
-    font-size: 16px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 600;
     color: var(--fontColor);
   }
@@ -219,7 +241,8 @@
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    font-size: 17px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     margin-bottom: 18px;
   }
 

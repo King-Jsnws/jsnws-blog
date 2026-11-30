@@ -313,6 +313,7 @@
 
 <script>
   import { Vue3SeamlessScroll } from "vue3-seamless-scroll";
+  import { afterFirstPaint } from "../../utils/afterPaint";
   import SiteInfoCard from "./SiteInfoCard.vue";
   import SidebarIndexCards from "./SidebarIndexCards.vue";
   import WeatherArt from "./WeatherArt.vue";
@@ -326,7 +327,7 @@
     },
     props: {
       // 默认 false：六个复用页面的侧栏保持原样（含日历）；
-      // 归档页右栏自带参考站日历，传 true 关闭左栏日历，避免同页重复。
+      // 归档类页面右栏已有日历，传 true 关闭左栏日历，避免同页重复。
       hideCalendar: {
         type: Boolean,
         default: false
@@ -441,10 +442,13 @@
       }
     },
     created() {
-      this.getRecommendArticles();
-      this.getAdmire();
-      this.getMusic();
-      this.getWeather();
+      // 侧栏在首屏以下：推荐、打赏、歌单与天气都等首帧渲染后再拉，避免抢占首屏带宽
+      afterFirstPaint(() => {
+        this.getRecommendArticles();
+        this.getAdmire();
+        this.getMusic();
+        this.getWeather();
+      });
     },
     mounted() {
       if (this.$refs.audio) {
@@ -706,20 +710,64 @@
       },
       getWeather() {
         const city = this.$constant.weatherCity;
-        fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(city) + "&count=1&language=zh&format=json")
-          .then((res) => res.json())
+        const cityQuery = this.$constant.weatherCityEn || city;
+        // Open-Meteo 的 api.open-meteo.com 在部分网络下不可达（实测连接超时），
+        // 先用 wttr.in 取温度/天气现象，失败后再回退到 Open-Meteo 原有链路
+        this.fetchJson("https://wttr.in/" + encodeURIComponent(cityQuery) + "?format=j1", 6000)
+          .then((json) => {
+            const current = json && json.current_condition && json.current_condition[0];
+            const temp = current ? Number(current.temp_C) : NaN;
+            if (!Number.isFinite(temp)) {
+              throw new Error("weather unavailable");
+            }
+            const area = json.nearest_area && json.nearest_area[0];
+            this.weather = {
+              city: city,
+              temp: Math.round(temp),
+              desc: this.wwoText(Number(current.weatherCode)),
+              aqi: null,
+              aqiLevel: ""
+            };
+            if (area) {
+              this.getAirQuality(Number(area.latitude), Number(area.longitude));
+            }
+          })
+          .catch(() => {
+            this.getWeatherFromOpenMeteo(city);
+          });
+      },
+      // AQI 单独补：不阻塞天气卡片先显示，拿到后更新
+      getAirQuality(lat, lon) {
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+          return;
+        }
+        this.fetchJson("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + lat + "&longitude=" + lon + "&current=us_aqi", 8000)
+          .then((air) => {
+            const aqi = air && air.current ? air.current.us_aqi : null;
+            if (aqi === null || aqi === undefined || !this.weather) {
+              return;
+            }
+            this.weather = {
+              ...this.weather,
+              aqi: Math.round(aqi),
+              aqiLevel: this.aqiLevel(aqi)
+            };
+          })
+          .catch(() => {
+          });
+      },
+      // 备用链路：网络能访问 Open-Meteo 时沿用原数据源
+      getWeatherFromOpenMeteo(city) {
+        this.fetchJson("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(city) + "&count=1&language=zh&format=json", 8000)
           .then((geo) => {
             const place = geo.results && geo.results[0];
             if (!place) {
               return;
             }
             const location = "latitude=" + place.latitude + "&longitude=" + place.longitude;
-            const getJson = (url) => fetch(url)
-              .then((res) => res.json())
-              .catch(() => null);
-            Promise.all([
-              getJson("https://api.open-meteo.com/v1/forecast?" + location + "&current=temperature_2m,weather_code&timezone=auto"),
-              getJson("https://air-quality-api.open-meteo.com/v1/air-quality?" + location + "&current=us_aqi")
+            return Promise.all([
+              this.fetchJson("https://api.open-meteo.com/v1/forecast?" + location + "&current=temperature_2m,weather_code&timezone=auto", 8000),
+              this.fetchJson("https://air-quality-api.open-meteo.com/v1/air-quality?" + location + "&current=us_aqi", 8000).catch(() => null)
             ]).then(([forecast, air]) => {
               if (!forecast) {
                 return;
@@ -733,10 +781,45 @@
                 aqi: aqi === null || aqi === undefined ? null : Math.round(aqi),
                 aqiLevel: this.aqiLevel(aqi)
               };
-            }).catch(() => {
             });
-          }).catch(() => {
+          })
+          .catch(() => {
           });
+      },
+      // 带超时的 JSON 请求：第三方接口不可达时尽快失败并走备用链路
+      fetchJson(url, timeout) {
+        const controller = typeof AbortController === "function" ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
+        return fetch(url, controller ? {signal: controller.signal} : undefined)
+          .then((res) => {
+            if (!res.ok) {
+              throw new Error("http " + res.status);
+            }
+            return res.json();
+          })
+          .finally(() => {
+            if (timer) {
+              clearTimeout(timer);
+            }
+          });
+      },
+      // wttr.in 使用的 WWO 天气代码
+      wwoText(code) {
+        const text = {
+          113: "晴", 116: "晴间多云", 119: "多云", 122: "阴",
+          143: "薄雾", 248: "雾", 260: "冻雾",
+          176: "局部有雨", 179: "局部有雪", 182: "局部雨夹雪", 185: "局部冻毛毛雨",
+          200: "可能雷阵雨", 227: "风吹雪", 230: "暴风雪",
+          263: "局部毛毛雨", 266: "毛毛雨", 281: "冻毛毛雨", 284: "强冻毛毛雨",
+          293: "局部小雨", 296: "小雨", 299: "间歇中雨", 302: "中雨", 305: "间歇大雨", 308: "大雨",
+          311: "小冻雨", 314: "中到大冻雨", 317: "小雨夹雪", 320: "中到大雨夹雪",
+          323: "局部小雪", 326: "小雪", 329: "局部中雪", 332: "中雪", 335: "局部大雪", 338: "大雪",
+          350: "冰粒", 353: "小阵雨", 356: "中到大阵雨", 359: "暴雨",
+          362: "小阵雨夹雪", 365: "中到大阵雨夹雪", 368: "小阵雪", 371: "中到大阵雪",
+          374: "小冰粒阵", 377: "中到大冰粒阵",
+          386: "局部雷阵雨", 389: "中到大雷阵雨", 392: "局部雷阵雪", 395: "中到大雷阵雪"
+        };
+        return text[code] || "";
       },
       weatherText(code) {
         const text = {
@@ -793,7 +876,7 @@
   }
 
   .myAside-container > div:not(:last-child) {
-    margin-bottom: 30px;
+    margin-bottom: var(--space-4);
   }
 
   /* 音乐及以下的卡片：滑到音乐卡片后固定在视口，右侧继续滚动 */
@@ -803,14 +886,14 @@
   }
 
   .aside-sticky > div:not(:last-child) {
-    margin-bottom: 30px;
+    margin-bottom: var(--space-4);
   }
 
   .selectSort > div:not(:last-child) {
-    margin-bottom: 30px;
+    margin-bottom: var(--space-4);
   }
 
-  /* ===== 侧栏卡片统一外壳：与分类 / 标签卡（参考站 card-base）同一套 =====
+  /* ===== 侧栏卡片统一外壳：与分类 / 标签卡共用同一套 =====
      卡片底色 + 1px 描边 + 16px 圆角 + 1px 阴影 + 上 0 / 左右 0 / 下 16px 内边距，
      卡头统一 18px / 700 + 左侧 4×16 主题色竖条，内容区左右 16px */
   .side-card {
@@ -828,9 +911,9 @@
     align-items: center;
     justify-content: space-between;
     margin: 16px 16px 8px 32px;
-    font-size: 18px;
+    font-size: var(--text-lg);
     font-weight: 700;
-    line-height: 1.4;
+    line-height: var(--leading-lg);
     color: var(--fontColor);
   }
 
@@ -842,7 +925,7 @@
     left: -16px;
     width: 4px;
     height: 16px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--ui-accent);
   }
 
@@ -920,7 +1003,8 @@
     align-items: center;
     justify-content: space-between;
     margin-top: 6px;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--maxGreyFont);
   }
 
@@ -991,7 +1075,8 @@
   .music-name {
     flex: 1;
     min-width: 0;
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 700;
     color: var(--fontColor);
     overflow: hidden;
@@ -1004,7 +1089,7 @@
     height: 22px;
     margin-left: 6px;
     flex-shrink: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1050,8 +1135,8 @@
 
   .music-lyric {
     padding: 7px 2px;
-    font-size: 13px;
-    line-height: 1.7;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--lyricColor);
     word-break: break-word;
     transition: color 0.3s;
@@ -1068,7 +1153,8 @@
 
   .music-artist {
     margin-top: 3px;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--maxGreyFont);
     overflow: hidden;
     white-space: nowrap;
@@ -1084,7 +1170,8 @@
 
   .music-time {
     flex-shrink: 0;
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--maxGreyFont);
   }
 
@@ -1192,7 +1279,7 @@
     position: relative;
     width: 32px;
     height: 22px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--subtleBg);
     display: flex;
     align-items: center;
@@ -1230,7 +1317,7 @@
     display: flex;
     flex-direction: column;
     padding: 6px 8px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
     transition: background 0.3s;
   }
@@ -1240,7 +1327,8 @@
   }
 
   .music-playlist-name {
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--fontColor);
   }
 
@@ -1251,7 +1339,8 @@
 
   .music-playlist-artist {
     margin-top: 2px;
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--maxGreyFont);
   }
 
@@ -1283,7 +1372,8 @@
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     text-align: center;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--maxGreyFont);
     margin-bottom: 8px;
   }
@@ -1303,9 +1393,10 @@
     align-items: center;
     justify-content: center;
     gap: 1px;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--fontColor);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     user-select: none;
   }
 
@@ -1365,7 +1456,8 @@
     text-align: center;
     line-height: 20px;
     color: var(--white);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     overflow: hidden;
     z-index: 1;
@@ -1393,7 +1485,7 @@
     transform: scaleX(1);
   }
 
-  /* 按压瞬时缩放，与参考站 active:scale-95 一致 */
+  /* 按压瞬时缩放反馈 */
   .collection-btn:active {
     border-color: rgba(255, 255, 255, 0.55);
     border-style: dashed;
@@ -1415,7 +1507,7 @@
   .aside-post-image {
     width: 40%;
     min-height: 50px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     margin-right: 8px;
     overflow: hidden;
     position: relative;
@@ -1441,7 +1533,8 @@
     margin-top: 8px;
     margin-bottom: 20px;
     color: var(--greyFont);
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
   }
 
   /* 速览：底色仍按分类色（内容自带），只统一外壳的圆角 / 描边 / 阴影 / 内边距 */
@@ -1476,7 +1569,7 @@
   .admire-box {
     background: var(--springBg) center center / cover no-repeat;
     padding: 25px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     animation: hideToShow 1s ease-in-out;
   }
 
@@ -1489,7 +1582,8 @@
     box-shadow: var(--ui-btn-shadow);
     color: var(--white);
     width: 100px;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 20px;
     user-select: none;
@@ -1505,7 +1599,7 @@
     box-shadow: var(--ui-btn-shadow-hover);
   }
 
-  /* 按压瞬时缩放，与参考站 active:scale-95 一致 */
+  /* 按压瞬时缩放反馈 */
   .admire-btn:active {
     border-style: dashed;
     border-color: rgba(255, 255, 255, 0.55);
@@ -1515,20 +1609,20 @@
 
   .admire-image {
     margin: 0 auto 10px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     height: 150px;
     width: 150px;
     background: var(--admireImage) center center / cover no-repeat;
   }
 
   .admire-content {
-    font-size: 12px;
+    font-size: var(--text-xs);
     color: var(--maxGreyFont);
-    line-height: 1.5;
+    line-height: var(--leading-xs);
     margin: 5px;
   }
 
-  /* 搜索条：按参考图落地的胶囊形单行输入——浅蓝 1px 描边 + 近白底 + 右侧细线放大镜，
+  /* 搜索条：胶囊形单行输入——浅蓝 1px 描边 + 近白底 + 右侧细线放大镜，
      尺寸沿用改造前的原值（30px 高、左右 14px 内边距、20px 图标、默认正文字号），
      放大镜与输入区同处一个胶囊内，输入框只负责剩余宽度 */
   .search-pill {
@@ -1538,7 +1632,7 @@
     height: 30px;
     padding: 0 14px;
     border: 1px solid #e1eefc;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: #fefeff;
   }
 
@@ -1610,7 +1704,7 @@
   .hasVideo {
     padding: 2px 10px 0;
     background: var(--maxMaxWhiteMask);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
   }
 
 </style>

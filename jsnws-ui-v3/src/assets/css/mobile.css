@@ -1,11 +1,10 @@
 /* ==========================================================================
-   移动端复刻（参考站 rainzt.cn）：仅作用于 ≤767px 窄屏。
-   桌面端（≥768px）样式完全不受影响，所有规则必须留在本媒体查询内。
-   原则：只复刻布局、间距、字号与组件形态；本站配色、数据、功能、文案不动。
+   移动端样式：仅作用于 ≤767px 窄屏，桌面端不受影响，所有规则留在本媒体查询内。
+   只调整布局、间距、字号与组件形态。
    ========================================================================== */
 @media screen and (max-width: 767px) {
     :root {
-        /* 参考站 390 宽实测：内容左右留白 7px、卡片圆角 14px、模块间距 14px */
+        /* 窄屏页面外壳与卡片尺寸 */
         --ui-page-gutter: 8px;
         --ui-page-gap: 14px;
         --ui-page-top: 74px;
@@ -15,16 +14,16 @@
         --ui-card-padding-y: 14px;
         --ui-card-padding-x: 14px;
         --ui-title-size: 18px;
-        --ui-subtitle-size: 13px;
+        --ui-subtitle-size: var(--text-sm);
     }
 
-    /* 参考站移动端正文基准 14px / 21px */
+    /* 移动端正文基准：14px / 1.6 */
     body {
-        font-size: 14px;
-        line-height: 1.5;
+        font-size: var(--text-sm);
+        line-height: var(--leading-sm);
     }
 
-    /* ---- 顶部栏：玻璃底 + 深色文字，站名收进药丸，与参考站形态一致 ---- */
+    /* ---- 顶部栏：玻璃底 + 深色文字，站名收进药丸 ---- */
     html body .toolbar-content {
         height: 60px;
         color: var(--fontColor);
@@ -50,15 +49,15 @@
         gap: 6px;
         max-width: 64vw;
         background: var(--cardBg);
-        border-radius: 999px;
+        border-radius: var(--radius-pill);
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
         text-shadow: none;
     }
 
     html body .toolbar-title h2 {
         margin: 0;
-        font-size: 15px;
-        line-height: 1.3;
+        font-size: var(--text-md);
+        line-height: var(--leading-md);
         color: var(--fontColor);
         text-shadow: none;
         white-space: nowrap;
@@ -80,7 +79,8 @@
         width: 36px;
         height: 36px;
         margin-right: 10px;
-        font-size: 20px;
+        font-size: var(--text-lg);
+        line-height: var(--leading-lg);
         color: var(--fontColor);
         background: var(--cardBg);
         border-radius: 50%;
@@ -88,7 +88,7 @@
         text-shadow: none;
     }
 
-    /* ---- 移动端抽屉：改为浅色面板，与参考站整屏菜单一致 ---- */
+    /* ---- 移动端抽屉：浅色整屏面板 ---- */
     html body .toolbarDrawer {
         background: var(--favoriteBg);
     }
@@ -99,13 +99,15 @@
 
     html body .toolbarDrawer .el-drawer__header {
         color: var(--fontColor);
-        font-size: 18px;
+        font-size: var(--text-lg);
+        line-height: var(--leading-lg);
     }
 
     html body .small-menu {
         color: var(--fontColor);
         text-shadow: none;
-        font-size: 16px;
+        font-size: var(--text-md);
+        line-height: var(--leading-md);
     }
 
     html body .small-menu > li {
@@ -195,42 +197,43 @@
         gap: 14px;
     }
 
-    /* 首屏高度压到参考站的整屏比例，标题与诗句按窄屏缩放 */
+    /* 首屏高度压到整屏比例，标题与诗句按窄屏缩放 */
     .signature-wall h1.playful {
         font-size: 32px;
-        line-height: 1.35;
+        line-height: var(--leading-md);
         padding: 0 16px;
     }
 
     .signature-wall h3 {
-        font-size: 14px;
-        line-height: 1.7;
+        font-size: var(--text-sm);
+        line-height: var(--leading-sm);
         padding: 0 18px;
     }
 
     .announcement {
-        font-size: 13px;
+        font-size: var(--text-sm);
+        line-height: var(--leading-sm);
         padding: 10px 12px;
-        border-radius: 14px;
+        border-radius: var(--radius-md);
     }
 
-    /* ---- 文章列表 / 归档 / 分类 / 标签：字号与卡片内距贴近参考站 ---- */
+    /* ---- 文章列表 / 归档 / 分类 / 标签 ---- */
     .recent-post-item,
     .article-item,
     .archive-item {
-        border-radius: 14px;
+        border-radius: var(--radius-md);
     }
 
     .recent-post-item .post-title,
     .archive-item .title {
-        font-size: 17px;
-        line-height: 1.45;
+        font-size: var(--text-md);
+        line-height: var(--leading-md);
     }
 
     .recent-post-item .post-content,
     .archive-item .content {
-        font-size: 14px;
-        line-height: 1.65;
+        font-size: var(--text-sm);
+        line-height: var(--leading-sm);
     }
 
     /* 分类 / 标签页的侧栏卡片在窄屏下不再抢高度，顺序放到主内容之后 */
@@ -267,8 +270,8 @@
     }
 
     .changelog-main .notice-title {
-        font-size: 20px;
-        line-height: 1.4;
+        font-size: var(--text-lg);
+        line-height: var(--leading-lg);
     }
 
     /* ---- 博客日志：与内容页同一留白与字号 ---- */
@@ -277,14 +280,15 @@
     }
 
     .blog-log-head h1 {
-        font-size: 22px;
+        font-size: var(--text-lg);
+        line-height: var(--leading-lg);
     }
 
     /* ---- 文章详情：可读性优先，正文适度放大 ---- */
     .post-page .article-content,
     .post-page .markdown-body {
-        font-size: 15px;
-        line-height: 1.8;
+        font-size: var(--text-md);
+        line-height: var(--leading-md);
     }
 
     /* ---- 页脚：窄屏收敛间距，避免备案行挤压换行 ---- */

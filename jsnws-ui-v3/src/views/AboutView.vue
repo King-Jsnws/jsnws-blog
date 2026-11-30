@@ -7,7 +7,7 @@
 
     <div style="background: var(--ui-page-bg)" class="my-animation-slide-bottom">
       <div class="about-container">
-        <!-- 左侧整列：复用首页侧栏（个人卡、音乐等）+ 分类与标签索引；日历按参考站放在右栏 -->
+        <!-- 左侧整列：复用首页侧栏（个人卡、音乐等）+ 分类与标签索引；日历在右栏 -->
         <aside class="about-aside">
           <!-- 访客与浏览量并回个人卡内部，由 SiteInfoCard 按传入的真实数据渲染 -->
           <MyAside hide-calendar
@@ -115,24 +115,7 @@
             </button>
           </nav>
 
-          <!-- 朋友圈占位：纯前端状态，不新增路由与接口 -->
-          <section v-if="showMoments" class="about-card moments-card" aria-live="polite">
-            <span class="moments-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
-                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="8.2" cy="15.8" r="1.5"/>
-                <path d="M8.2 10.6a5.2 5.2 0 0 1 5.2 5.2"/>
-                <path d="M8.2 5.6a10.2 10.2 0 0 1 10.2 10.2"/>
-              </svg>
-            </span>
-            <h2 class="moments-title">正在紧急制作中</h2>
-            <p class="moments-desc">朋友圈还在搭建，稍后再来看看，也可以先回到个人资料。</p>
-            <button type="button" class="ui-btn moments-back" @click="showMoments = false">
-              返回个人资料
-            </button>
-          </section>
-
-          <div v-else class="about-columns">
+          <div class="about-columns">
             <!-- 主列：个人说明 + 作品 -->
             <div class="about-col about-col--main">
               <section id="about-me" class="about-card readme">
@@ -322,7 +305,7 @@
                 </div>
               </section>
 
-              <!-- 保持联系：参考站真实模块，只列公开联系方式 -->
+              <!-- 保持联系：只列公开联系方式 -->
               <section v-if="socials.length" class="about-card">
                 <div class="about-card-head">
                   <div class="about-head-icon">
@@ -508,19 +491,18 @@
             </div>
           </div>
 
-          <!-- 收尾卡：对应参考站 profile-footer -->
           <section class="about-card profile-footer">
             <div class="profile-footer-eyebrow">OPEN SOURCE, OPEN CHANNEL</div>
-            <p class="profile-footer-text">如果你也在把想法变成东西，欢迎来坐坐。</p>
-            <div class="profile-footer-actions">
-              <button type="button" class="ui-btn ui-btn--primary" @click="$router.push('/favorite')">
+            <div class="profile-footer-row">
+              <p class="profile-footer-text">如果你也在把想法变成东西，欢迎来坐坐。</p>
+              <button type="button" class="profile-footer-link" @click="$router.push('/favorite')">
                 认识友链
               </button>
             </div>
           </section>
         </main>
 
-        <!-- 右栏：与参考页一样只在宽屏出现；与归档页同一套模块，日历卡按参考站放这里 -->
+        <!-- 右栏：仅宽屏出现，与归档页同一套侧栏模块 -->
         <aside class="about-rail" aria-label="关于页右栏">
           <ArchiveSidebar :articles="articles"></ArchiveSidebar>
         </aside>
@@ -538,6 +520,7 @@
   import MyAside from "../components/common/MyAside.vue";
   import ArchiveSidebar from "../components/common/ArchiveSidebar.vue";
   import { fetchAllArticles } from "../utils/article";
+  import { sharedGet } from "../utils/sharedGet";
 
   export default {
     components: {
@@ -559,10 +542,8 @@
           {key: "about", label: "个人资料", path: "/about", icon: "user"},
           {key: "blog", label: "博客日志", path: "/blog-log", icon: "clock"},
           {key: "friends", label: "友链", path: "/favorite", icon: "link"},
-          {key: "moments", label: "朋友圈", path: "", icon: "moments"}
+          {key: "moments", label: "朋友圈", path: "/moments", icon: "moments"}
         ],
-        // 朋友圈尚未上线：点击后在本页展示站内样式的占位卡片
-        showMoments: false,
         friendCount: 0,
         // 博客日志原始数据，供「魔改日记」挑选重要条目
         blogLogList: []
@@ -599,7 +580,7 @@
       siteName() {
         return this.$common.isEmpty(this.webInfo.webName) ? "" : this.webInfo.webName;
       },
-      // 大标题优先用站点名，与参考站的品牌标题位置对应
+      // 大标题优先用站点名，没有站点名时回退主理人名
       heroTitle() {
         return this.siteName || this.ownerName;
       },
@@ -848,10 +829,6 @@
           this.scrollToAnchor(hash.replace(/^#/, ""));
         }
       },
-      // 离开关于页后收起朋友圈占位，回来仍是默认的个人资料
-      "$route.path"() {
-        this.showMoments = false;
-      }
     },
     mounted() {
       // 深链：/about#blog-log 进来时滚到对应区块
@@ -884,7 +861,7 @@
       },
       // 魔改日记的数据源：博客日志（changelog 表），取不到时保持为空、卡片不渲染
       getBlogLog() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/listChangelog")
+        sharedGet(this.$http, this.$constant.baseURL + "/webInfo/listChangelog")
           .then((res) => {
             this.blogLogList = Array.isArray(res.data) ? res.data : [];
           })
@@ -894,12 +871,6 @@
       },
       // 页签：普通路由跳转；带 hash 的做同页锚点滚动
       goTab(item) {
-        // 朋友圈尚未上线：留在关于页展示占位卡片，不新增路由
-        if (item.key === "moments") {
-          this.showMoments = true;
-          return;
-        }
-        this.showMoments = false;
         if (this.$route.path === item.path && !this.$route.hash) {
           return;
         }
@@ -914,12 +885,6 @@
         this.$router.push(item.path);
       },
       isTabActive(item) {
-        if (item.key === "moments") {
-          return this.showMoments;
-        }
-        if (this.showMoments) {
-          return false;
-        }
         if (item.hash) {
           return this.$route.path === item.path && this.$route.hash === "#" + item.hash;
         }
@@ -1075,7 +1040,7 @@
 </script>
 
 <style scoped>
-  /* 尺寸按参考站 about 页样式表实测换算（桌面根字号 16px） */
+  /* 尺寸以桌面根字号 16px 为基准换算 */
 
   .about-container {
     display: grid;
@@ -1128,7 +1093,7 @@
     min-width: 0;
   }
 
-  /* 卡片：1rem 圆角、1px 描边、0 1px 2px 的弱阴影（深浅模式同一套，参考站也是如此） */
+  /* 卡片：1rem 圆角、1px 描边、弱阴影，深浅模式同一套 */
   .about-card {
     min-width: 0;
     padding: var(--ui-card-padding-y);
@@ -1156,6 +1121,17 @@
     border-color: color-mix(in srgb, var(--ui-accent) 32%, var(--cardBorder));
     background: var(--subtleBg);
     box-shadow: none;
+  }
+
+  /* el-avatar 不自带 img 样式：图片按原始尺寸显示，比容器窄时右侧会露出容器底色方边。
+     这里让图片铺满内容区并居中裁切，同时自身裁成圆形，任何比例都不露方形边缘。 */
+  .profile-avatar :deep(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 50%;
   }
 
   .profile-body {
@@ -1203,6 +1179,7 @@
   .profile-name {
     margin: 8.8px 0 0;
     font-size: clamp(29.92px, 3.52vw, 41.36px);
+    font-family: var(--font-display);
     font-weight: 800;
     letter-spacing: -0.04em;
     line-height: 1.1;
@@ -1292,7 +1269,7 @@
     min-height: 52px;
     padding: 6px 10px;
     border: 1px solid var(--cardBorder);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--cardBg);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
     overflow-x: auto;
@@ -1314,13 +1291,13 @@
     min-height: 40px;
     padding: 0 12px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: transparent;
     color: var(--maxGreyFont);
     font-family: inherit;
-    font-size: 14px;
+    font-size: var(--text-sm);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: var(--leading-sm);
     white-space: nowrap;
     cursor: pointer;
     transition: color 0.18s ease, background-color 0.18s ease;
@@ -1353,7 +1330,7 @@
     min-width: 22px;
     height: 20px;
     padding: 0 7px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
     color: var(--ui-accent);
     font-size: 11.5px;
@@ -1387,15 +1364,16 @@
   .moments-title {
     margin: 0;
     color: var(--fontColor);
-    font-size: 18px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     font-weight: 700;
   }
 
   .moments-desc {
     margin: 0;
     color: var(--maxGreyFont);
-    font-size: 13px;
-    line-height: 1.7;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   .moments-back {
@@ -1456,7 +1434,7 @@
     margin-left: auto;
     padding: 2px 7.2px;
     border: 1px solid var(--cardBorder);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: 10.91px;
     letter-spacing: 0.04em;
     color: var(--maxGreyFont);
@@ -1500,7 +1478,7 @@
 
   .readme-fact {
     padding: 8.8px 11.2px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: var(--subtleBg);
   }
 
@@ -1667,7 +1645,7 @@
     justify-content: center;
     width: 25.6px;
     height: 25.6px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     color: var(--ui-accent);
     background: color-mix(in srgb, var(--ui-accent) 12%, transparent);
   }
@@ -1716,7 +1694,7 @@
   .server-metric-bar {
     height: 3.6px;
     margin-top: 6.4px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--fontColor) 8%, transparent);
     overflow: hidden;
   }
@@ -2025,7 +2003,7 @@
     margin-left: auto;
     padding: 2px 5.6px;
     border: 1px solid var(--cardBorder);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: 10.21px;
     line-height: 1.4;
     white-space: nowrap;
@@ -2056,23 +2034,41 @@
 
   .profile-footer-text {
     margin: 0;
+    min-width: 0;
     font-size: 14.96px;
     line-height: 1.7;
     color: var(--maxGreyFont);
     overflow-wrap: anywhere;
+    /* 窄屏与按钮同行时让两行字数更均衡，避免最后一个词单独成行 */
+    text-wrap: balance;
   }
 
-  .profile-footer-actions {
+  .profile-footer-row {
     display: flex;
-    margin-top: 4px;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
   }
 
-  .profile-footer-actions .ui-btn {
-    min-height: 37.6px;
-    padding: 8.8px 14.4px;
-    border-radius: 10.4px;
+  .profile-footer-link {
+    flex: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ui-accent);
+    font: inherit;
     font-size: 13.73px;
     font-weight: 720;
+    line-height: 1.7;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .profile-footer-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   /* ===== 右栏 ===== */
@@ -2168,19 +2164,19 @@
   .progress-track {
     height: 5px;
     margin-top: 5px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--subtleBg);
     overflow: hidden;
   }
 
   .progress-fill {
     height: 100%;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--ui-accent);
     transition: width 0.4s ease;
   }
 
-  /* 参考站在 900 / 640 两级收拢 */
+  /* 收拢断点：1000 / 900 / 640 */
   @media (max-width: 1000px) {
     .about-container {
       grid-template-columns: minmax(0, 1fr);
@@ -2314,7 +2310,8 @@
     .about-tab {
       gap: 5px;
       padding: 0 9px;
-      font-size: 12px;
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
     }
 
     .about-tab--active::after {
@@ -2335,11 +2332,13 @@
     }
 
     .moments-title {
-      font-size: 16px;
+      font-size: var(--text-md);
+      line-height: var(--leading-md);
     }
 
     .moments-desc {
-      font-size: 12px;
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
     }
 
     .about-columns,
@@ -2358,7 +2357,7 @@
 
     .readme-p {
       font-size: 13.24px;
-      line-height: 1.8;
+      line-height: var(--leading-xs);
     }
 
     .readme-facts {

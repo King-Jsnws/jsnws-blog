@@ -8,7 +8,7 @@
 import { defineJoeComponent, safeSize } from "./joeComponents";
 
 // 网易云解析接口：第三方公开服务，失效时改这里即可
-// （joe 原版单曲用的 vvhan 接口现已返回 HTML，统一换成同一个 meting 实例，type=song / playlist 区分）
+// 单曲与歌单共用同一个 meting 实例，type=song / playlist 区分
 const NETEASE_API = "https://api.i-meto.com/meting/api";
 export const NETEASE_SONG_API = NETEASE_API + "?server=netease&type=song&id=";
 export const NETEASE_PLAYLIST_API = NETEASE_API + "?server=netease&type=playlist&id=";
@@ -169,7 +169,7 @@ function pickAudioList(payload) {
   }
   return payload.filter((item) => item && /^https?:\/\//i.test(String(item.url || "")))
     .map((item) => {
-      // meting 返回 title / author / pic，旧版接口返回 name / artist / cover，两种都兼容
+      // 兼容两种返回字段：meting 用 title / author / pic，旧接口用 name / artist / cover
       const cover = item.cover || item.pic || "";
       const lrc = typeof item.lrc === "string" && /^https?:\/\//i.test(item.lrc) ? item.lrc : "";
       return {

@@ -52,6 +52,9 @@ public class Comment {
     private Integer childTotal;
     @TableField(exist = false)
     private Integer childCurrent;
+    /** 当前登录用户是否已点赞 */
+    @TableField(exist = false)
+    private Boolean liked;
     /** 被回复人用户名 */
     @TableField(exist = false)
     private String parentUsername;
@@ -111,6 +114,8 @@ public class Comment {
     public void setChildTotal(Integer childTotal) { this.childTotal = childTotal; }
     public Integer getChildCurrent() { return childCurrent; }
     public void setChildCurrent(Integer childCurrent) { this.childCurrent = childCurrent; }
+    public Boolean getLiked() { return liked; }
+    public void setLiked(Boolean liked) { this.liked = liked; }
     public String getParentUsername() { return parentUsername; }
     public void setParentUsername(String parentUsername) { this.parentUsername = parentUsername; }
     public String getNickname() { return nickname; }

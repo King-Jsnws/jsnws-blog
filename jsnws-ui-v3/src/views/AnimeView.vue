@@ -6,7 +6,7 @@
     </div>
 
     <div class="anime-wrap my-animation-slide-bottom">
-      <!-- 左侧卡片：日历按参考站放在右栏，这里关闭同款日历卡 -->
+      <!-- 左侧：日历在右栏，这里关闭日历卡 -->
       <div class="anime-aside">
         <MyAside hide-calendar @selectSort="selectSort" @selectArticle="selectArticle"></MyAside>
       </div>
@@ -199,7 +199,7 @@
         </div>
       </div>
 
-      <!-- 右栏：与归档页同一套，日历卡按参考站放这里 -->
+      <!-- 右栏：与归档页同一套，含日历卡 -->
       <aside class="anime-side">
         <ArchiveSidebar></ArchiveSidebar>
       </aside>
@@ -318,12 +318,12 @@
         });
         return rated === 0 ? "0.0" : (sum / rated).toFixed(1);
       },
-      // 当前没有 TMDB 数据源，与参考站在无 TMDB 数据时一致，均分按 0.0 展示
+      // 暂无 TMDB 数据源，均分固定展示 0.0
       tmdbAverage() {
         return "0.0";
       },
       typeTabs() {
-        // 与参考站一致：按 season_type 聚合，缺失按 1（番剧）处理，数值升序
+        // 按 seasonType 聚合类型页签，缺失按 1（番剧）处理，类型值升序
         const map = {};
         this.animeList.forEach((item) => {
           const type = item.seasonType || 1;
@@ -425,7 +425,7 @@
         this.currentPage = 1;
       },
       selectType(type) {
-        // 与参考站一致：再次点击已选中的类型回到全部
+        // 再次点击已选中的类型回到全部
         this.activeType = this.activeType === type ? "" : type;
         this.resetPage();
       },
@@ -474,7 +474,7 @@
                   : Number(item.score)
               });
             });
-            // 与参考站一致：默认选中序号最小的类型
+            // 默认选中类型值最小的页签
             this.activeType = this.typeTabs.length > 0 ? this.typeTabs[0].type : "";
           })
           .catch((error) => {
@@ -550,7 +550,7 @@
   .anime-title-icon {
     width: 32px;
     height: 32px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: var(--ui-accent-strong);
     color: #fff;
     display: flex;
@@ -575,7 +575,8 @@
 
   .anime-update {
     margin: 8px 0 0;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--maxGreyFont);
   }
 
@@ -601,7 +602,7 @@
   .anime-stat-icon {
     width: 40px;
     height: 40px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -633,15 +634,16 @@
   }
 
   .anime-stat-label {
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--maxGreyFont);
   }
 
   .anime-stat-value {
-    font-size: 24px;
+    font-size: var(--text-xl);
     font-weight: 700;
     color: var(--fontColor);
-    line-height: 1.25;
+    line-height: var(--leading-xl);
   }
 
   .anime-stat-value.truncate {
@@ -682,10 +684,11 @@
     box-sizing: border-box;
     padding: 10px 16px 10px 40px;
     border: 1px solid rgba(128, 128, 128, 0.24);
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     background: var(--cardBg);
     color: var(--fontColor);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-family: inherit;
     outline: none;
     transition: border-color 0.3s;
@@ -703,10 +706,11 @@
     flex-shrink: 0;
     padding: 0 12px;
     border: 1px solid rgba(128, 128, 128, 0.24);
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     background: var(--cardBg);
     color: var(--maxGreyFont);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-family: inherit;
     outline: none;
     cursor: pointer;
@@ -730,7 +734,8 @@
     border-bottom: 2px solid transparent;
     background: transparent;
     color: #6b7280;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     font-family: inherit;
     white-space: nowrap;
@@ -756,10 +761,11 @@
   .anime-tab-count {
     margin-left: 8px;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--hoverBg);
     color: var(--greyFont);
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 500;
   }
 
@@ -820,9 +826,10 @@
     top: 8px;
     left: 8px;
     padding: 4px 8px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     color: #fff;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 700;
     backdrop-filter: blur(4px);
   }
@@ -835,10 +842,11 @@
     align-items: center;
     gap: 4px;
     padding: 4px 8px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: rgba(0, 0, 0, 0.7);
     color: #fff;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 700;
     backdrop-filter: blur(4px);
   }
@@ -852,7 +860,7 @@
     bottom: 8px;
     left: 8px;
     padding: 2px 8px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: rgba(236, 72, 153, 0.8);
     color: #fff;
     font-size: 10px;
@@ -882,8 +890,8 @@
   .anime-hover-inner p {
     margin: 0 0 8px;
     color: rgba(255, 255, 255, 0.9);
-    font-size: 12px;
-    line-height: 1.7;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
@@ -892,20 +900,33 @@
 
   .anime-hover-inner button {
     width: 100%;
-    padding: 6px 12px;
-    border: 0;
+    padding: 7px 12px;
+    /* 参考图：透明毛玻璃底 + 1px 细描边 + 蓝色文字，压在封面图上仍能分清边界 */
+    border: 1px solid rgba(255, 255, 255, 0.42);
     border-radius: 8px;
-    background: var(--ui-accent-strong);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 500;
+    background: rgba(255, 255, 255, 0.08);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    color: #7cbcff;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
+    font-weight: 600;
     font-family: inherit;
+    white-space: nowrap;
     cursor: pointer;
-    transition: background 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
   }
 
-  .anime-hover-inner button:hover {
-    background: var(--ui-accent);
+  .anime-hover-inner button:hover,
+  .anime-hover-inner button:focus-visible {
+    border-color: rgba(124, 188, 255, 0.85);
+    background: rgba(124, 188, 255, 0.18);
+    color: #a8d4ff;
+  }
+
+  .anime-hover-inner button:focus-visible {
+    outline: 2px solid rgba(124, 188, 255, 0.55);
+    outline-offset: 2px;
   }
 
   .anime-body {
@@ -914,10 +935,10 @@
 
   .anime-name {
     margin: 0 0 4px;
-    font-size: 14px;
+    font-size: var(--text-sm);
     font-weight: 600;
     color: var(--fontColor);
-    line-height: 1.5;
+    line-height: var(--leading-sm);
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -927,7 +948,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--maxGreyFont);
   }
 
@@ -944,7 +966,8 @@
 
   .anime-empty p {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   .anime-pagination {
@@ -973,10 +996,11 @@
     width: 44px;
     height: 44px;
     border: 1px solid rgba(128, 128, 128, 0.16);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: var(--cardBg);
     color: var(--fontColor);
-    font-size: 16px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 700;
     font-family: inherit;
     cursor: pointer;
@@ -1014,28 +1038,31 @@
     padding: 0 16px;
     height: 44px;
     border: 1px solid rgba(128, 128, 128, 0.16);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: var(--cardBg);
   }
 
   .page-info-current {
-    font-size: 16px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 700;
     color: var(--ui-accent-strong);
   }
 
   .page-info-sep {
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--maxGreyFont);
   }
 
   .page-info-total {
-    font-size: 16px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 700;
     color: var(--fontColor);
   }
 
-  /* 类型徽章配色，与参考站 season_type 对应 */
+  /* 类型徽章配色：按 seasonType 区分 */
   .type-1 {
     background: #3b82f6;
   }
@@ -1163,10 +1190,10 @@
 
   .anime-modal-title {
     margin: 0 0 4px;
-    font-size: 22px;
+    font-size: var(--text-lg);
     font-weight: 700;
     color: var(--fontColor);
-    line-height: 1.4;
+    line-height: var(--leading-lg);
   }
 
   .anime-modal-chips {
@@ -1181,9 +1208,10 @@
     display: inline-flex;
     align-items: center;
     padding: 4px 12px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     color: #fff;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 700;
   }
 
@@ -1193,10 +1221,11 @@
     gap: 4px;
     padding: 4px 12px;
     border: 1px solid rgba(234, 179, 8, 0.2);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: rgba(234, 179, 8, 0.1);
     color: #ca8a04;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 700;
   }
 
@@ -1205,10 +1234,11 @@
     align-items: center;
     padding: 4px 12px;
     border: 1px solid rgba(59, 130, 246, 0.2);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: rgba(59, 130, 246, 0.1);
     color: #2563eb;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 700;
   }
 
@@ -1217,10 +1247,11 @@
     align-items: center;
     padding: 4px 12px;
     border: 1px solid rgba(236, 72, 153, 0.2);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: rgba(236, 72, 153, 0.1);
     color: #db2777;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 700;
   }
 
@@ -1230,7 +1261,8 @@
 
   .anime-modal-synopsis h3 {
     margin: 0 0 8px;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 600;
     color: #374151;
   }
@@ -1239,8 +1271,8 @@
     margin: 0;
     max-height: 160px;
     overflow-y: auto;
-    font-size: 14px;
-    line-height: 1.7;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--greyFont);
   }
 
@@ -1252,10 +1284,11 @@
     width: 100%;
     box-sizing: border-box;
     padding: 12px 24px;
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     background: var(--ui-accent-strong);
     color: #fff;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 600;
     text-decoration: none;
     transition: background 0.2s, box-shadow 0.2s;
@@ -1305,7 +1338,9 @@
     }
 
     .anime-stat-value {
-      font-size: 18px;
+      font-size: var(--text-lg);
+      line-height: var(--leading-lg);
+      line-height: var(--leading-lg);
     }
 
     .anime-grid {

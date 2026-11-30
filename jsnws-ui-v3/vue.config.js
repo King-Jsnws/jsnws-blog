@@ -67,6 +67,53 @@ module.exports = {
         }
       })
     })
+
+    // vendor 拆包：只拆「入口同步用到」的库，异步路由里的库继续留在各自的异步 chunk，
+    // 避免把后台表格/编辑器/播放器重新合并进首屏。
+    const ELEMENT_PLUS_TEST = /[\\/]node_modules[\\/](element-plus|@element-plus|@vueuse|lodash-unified|lodash|async-validator|dayjs|memoize-one|normalize-wheel-es|@ctrl|@sxzz|@popperjs)[\\/]/
+    const ICONS_TEST = /[\\/]node_modules[\\/]@element-plus[\\/]icons-vue[\\/]/
+    // 注意：编辑器（md-editor-v3 / CodeMirror）与 video.js 不单独命名成固定 chunk。
+    // webpack 4 里给异步 cacheGroup 固定 name 会把不同路由的匹配模块合并进同一个块，
+    // 结果文章页也会被迫下载整个编辑器块。交给 webpack 按动态 import 自动切分，
+    // 这些库就只跟着使用它们的路由/组件走。
+    config.optimization.splitChunks({
+      chunks: 'all',
+      minSize: 20000,
+      maxInitialRequests: 8,
+      maxAsyncRequests: 10,
+      cacheGroups: {
+        // 图标库单独成块（首屏导航、侧栏都在用，仍然同步加载，便于长期缓存）
+        icons: {
+          name: 'chunk-icons',
+          test: ICONS_TEST,
+          chunks: 'initial',
+          priority: 50,
+          enforce: true
+        },
+        // Element Plus 公共组件单独成块；后台专用组件不放这里（它们只在异步后台 chunk 里）
+        elementPlus: {
+          name: 'chunk-element-plus',
+          test: ELEMENT_PLUS_TEST,
+          chunks: 'initial',
+          priority: 40,
+          enforce: true
+        },
+        vendors: {
+          name: 'chunk-vendors',
+          test: /[\\/]node_modules[\\/]/,
+          chunks: 'initial',
+          priority: 10,
+          enforce: true
+        },
+        common: {
+          name: 'chunk-common',
+          minChunks: 2,
+          priority: -20,
+          chunks: 'initial',
+          reuseExistingChunk: true
+        }
+      }
+    })
   },
   devServer: {
     // 与旧项目（80 端口）错开，便于同时启动对照
@@ -78,6 +125,13 @@ module.exports = {
     plugins: [
       new webpack.DefinePlugin({
         __BUILD_TIME__: JSON.stringify(buildTime)
+      }),
+      // jQuery 由 npm 本地打包（1.12.4，项目里还在用 .load(fn) 等 1.x 写法）：
+      // 旧代码直接在模块里用全局 $ / jQuery，这里按标识符自动注入，不再依赖 bootcdn 外链
+      new webpack.ProvidePlugin({
+        $: 'jquery',
+        jQuery: 'jquery',
+        'window.jQuery': 'jquery'
       }),
       // 打包时额外生成 gzip 文件，沿用旧项目的产物策略
       new CompressionPlugin({

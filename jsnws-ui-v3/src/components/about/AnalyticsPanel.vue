@@ -234,9 +234,10 @@
               <p class="analytics-section-kicker">OPERATIONS / RELEASES</p>
               <div class="analytics-deployment__title-row">
                 <h2 id="analytics-deployment-title">推送节奏</h2>
-                <span class="analytics-deployment__status">未接入</span>
+                <span class="analytics-deployment__status"
+                      :class="{ 'is-live': pushAvailable && !pushStale, 'is-stale': pushStale }">{{ pushStatusText }}</span>
               </div>
-              <p class="analytics-deployment__note">按 GitHub main 分支推送时间观察活动密度</p>
+              <p class="analytics-deployment__note">按 GitHub master 分支推送时间观察活动密度</p>
             </div>
             <div class="analytics-deployment__art" aria-hidden="true">
               <img src="/images/analytics/push-rhythm-character.63f0d8.webp" alt="">
@@ -249,35 +250,71 @@
               <span class="analytics-deployment__metric-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m12 12.675l-4.3 2.6q-.25.15-.5 0t-.25-.45v-8.6q0-.4.35-.6l4.225-2.55q.225-.15.475-.15t.475.15L16.7 5.625q.35.2.35.6v8.6q0 .3-.25.45t-.5 0zM12 11l3.825-2.3L12 6.4L8.175 8.7z"/></svg>
               </span>
-              <div class="analytics-deployment__metric-copy"><span>最近一次推送</span><strong>—</strong><small>暂无数据</small></div>
-              <em>暂无数据</em>
+              <div class="analytics-deployment__metric-copy">
+                <span>最近一次推送</span>
+                <strong>{{ pushMetrics.latestText }}</strong>
+                <small>{{ pushMetrics.latestSub }}</small>
+              </div>
             </li>
             <li class="analytics-deployment__metric analytics-deployment__metric--pink">
               <span class="analytics-deployment__metric-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 22q-.825 0-1.412-.587T3 20V6q0-.825.588-1.412T5 4h1V3q0-.425.288-.712T7 2t.713.288T8 3v1h8V3q0-.425.288-.712T17 2t.713.288T18 3v1h1q.825 0 1.413.588T21 6v14q0 .825-.587 1.413T19 22zm0-2h14V10H5z"/></svg>
               </span>
-              <div class="analytics-deployment__metric-copy"><span>最近间隔</span><strong>—</strong><small>暂无推送记录</small></div>
+              <div class="analytics-deployment__metric-copy">
+                <span>最近间隔</span>
+                <strong>{{ pushMetrics.gapText }}</strong>
+                <small>{{ pushMetrics.gapSub }}</small>
+              </div>
             </li>
             <li class="analytics-deployment__metric analytics-deployment__metric--violet">
               <span class="analytics-deployment__metric-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 20v-6h3v6zm5.5 0V9h3v11zm5.5 0V4h3v16z"/></svg>
               </span>
-              <div class="analytics-deployment__metric-copy"><span>平均节奏</span><strong>—</strong><small>暂无推送记录</small></div>
+              <div class="analytics-deployment__metric-copy">
+                <span>平均节奏</span>
+                <strong>{{ pushMetrics.avgText }}</strong>
+                <small>{{ pushMetrics.avgSub }}</small>
+              </div>
             </li>
             <li class="analytics-deployment__metric analytics-deployment__metric--pink">
               <span class="analytics-deployment__metric-icon">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 20q-.825 0-1.412-.587T4 18v-1q0-.825.588-1.412T6 15h12q.825 0 1.413.588T20 17v1q0 .825-.587 1.413T18 20zm5.5-7q-1.875 0-3.187-1.312T7 8.5t1.313-3.187T11.5 4t3.188 1.313T16 8.5t-1.312 3.188T11.5 13"/></svg>
               </span>
-              <div class="analytics-deployment__metric-copy"><span>连续推送</span><strong>—</strong><small>暂无推送记录</small></div>
+              <div class="analytics-deployment__metric-copy">
+                <span>连续推送</span>
+                <strong>{{ pushMetrics.streakText }}</strong>
+                <small>{{ pushMetrics.streakSub }}</small>
+              </div>
             </li>
           </ul>
-          <div class="analytics-deployment__message">
+          <div v-if="pushAvailable" class="analytics-deployment__chart">
+            <div class="analytics-deployment__chart-head">
+              <span>近 12 周提交密度</span>
+              <span>{{ push.total }} 次提交 · {{ push.branch }}</span>
+            </div>
+            <div class="analytics-deployment__bars"
+                 role="img"
+                 :aria-label="'近 12 周每周提交次数：' + pushWeeks.map(week => week.count).join('、')">
+              <div v-for="(week, index) in pushWeeks" :key="week.start" class="analytics-deployment__bar-col">
+                <div class="analytics-deployment__bar-track">
+                  <div class="analytics-deployment__bar"
+                       :class="{ 'is-zero': !week.count }"
+                       :style="{ height: pushBarHeight(week.count) }"
+                       :title="week.start + ' 起一周：' + week.count + ' 次提交'"></div>
+                </div>
+                <span class="analytics-deployment__bar-label">{{ pushWeekLabel(index) }}</span>
+              </div>
+            </div>
+            <p v-if="pushHint" class="analytics-deployment__stale">{{ pushHint }}</p>
+            <p v-else class="analytics-deployment__stamp">更新于 {{ push.fetchedAt }} · 服务端缓存 15 分钟</p>
+          </div>
+          <div v-else class="analytics-deployment__message">
             <span class="analytics-deployment__message-icon">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l1.6 6.4L20 10l-6.4 1.6L12 18l-1.6-6.4L4 10l6.4-1.6z"/></svg>
             </span>
             <div>
-              <strong>暂无推送记录</strong>
-              <span>本站未接入 GitHub 推送数据，因此不展示推送活动图。</span>
+              <strong>{{ pushEmptyTitle }}</strong>
+              <span>{{ pushEmptyText }}</span>
             </div>
             <svg class="analytics-deployment__message-plane" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 19.5q-.425 0-.713-.288T1.5 18.5l.025-2.8L13 12L1.525 8.3L1.5 5.5q0-.425.288-.712T2.5 4.5q.15 0 .3.05L21.5 11.3q.35.15.55.45t.2.65t-.2.65t-.55.45L2.8 19.45q-.15.05-.3.05"/></svg>
           </div>
@@ -625,6 +662,9 @@ export default {
       range: 30,
       ranges: [7, 30, 90],
       data: null,
+      pushRhythm: null,
+      pushLoading: true,
+      pushError: false,
       hoverIndex: -1,
       regionHover: '',
       mapSource: mapSource,
@@ -676,6 +716,68 @@ export default {
     pages() {
       if (!this.data || !Array.isArray(this.data.pages)) return []
       return this.data.pages.filter(page => page && page.path)
+    },
+    // 推送节奏：GitHub master 分支按周聚合的提交记录（服务端代理 + 15 分钟缓存）
+    push() {
+      return this.pushRhythm || {}
+    },
+    pushWeeks() {
+      return Array.isArray(this.push.weeks) ? this.push.weeks : []
+    },
+    pushAvailable() {
+      return !!this.push.available && this.pushWeeks.length > 0
+    },
+    pushStale() {
+      return !!this.push.stale || (this.pushError && !!this.pushRhythm)
+    },
+    pushStatusText() {
+      if (this.pushAvailable) return this.pushStale ? '缓存' : '已接入'
+      if (this.pushLoading) return '同步中'
+      if (this.push.stale) return '暂不可用'
+      return '未接入'
+    },
+    pushHint() {
+      if (this.push.stale) return this.push.message || 'GitHub 暂时无法访问，展示最近一次同步的数据'
+      if (this.pushError && this.pushRhythm) return '刷新失败，展示上一次同步的数据'
+      return ''
+    },
+    pushEmptyTitle() {
+      if (this.pushError) return '推送数据读取失败'
+      if (this.pushLoading) return '正在同步推送记录'
+      if (this.push.stale) return '推送数据暂不可用'
+      return '暂无推送记录'
+    },
+    pushEmptyText() {
+      if (this.pushError) return '请稍后刷新重试，已成功同步的数据不会丢失。'
+      if (this.pushLoading) return '正在通过服务端读取 GitHub master 分支的提交记录。'
+      if (this.push.stale) return this.push.message || 'GitHub 暂时无法访问，稍后会自动重试。'
+      return 'GitHub master 分支近 12 周没有提交记录，因此暂不展示活动密度图。'
+    },
+    pushMetrics() {
+      const latest = this.push.latest || null
+      const summary = this.push.summary || null
+      if (!latest) {
+        return {
+          latestText: '—', latestSub: '暂无数据',
+          gapText: '—', gapSub: '暂无推送记录',
+          avgText: '—', avgSub: '暂无推送记录',
+          streakText: '—', streakSub: '暂无推送记录'
+        }
+      }
+      const day = this.daysFromDate(latest.date)
+      const relative = day === null ? '' : (day <= 0 ? '今天' : day === 1 ? '昨天' : day + ' 天前')
+      return {
+        latestText: this.formatMonthDay(latest.date) + ' ' + String(latest.time || '').slice(11),
+        latestSub: (relative ? relative + ' · ' : '') + (latest.sha || ''),
+        gapText: summary && summary.lastGapDays !== null && summary.lastGapDays !== undefined
+          ? summary.lastGapDays + ' 天' : '—',
+        gapSub: summary && summary.lastGapDays !== null && summary.lastGapDays !== undefined
+          ? '与上一次提交的间隔' : '仅有一次提交',
+        avgText: summary ? summary.avgPerWeek + ' 次/周' : '—',
+        avgSub: '近 12 周共 ' + this.push.total + ' 次提交',
+        streakText: summary ? summary.streakDays + ' 天' : '—',
+        streakSub: summary && summary.lastDate ? '截至 ' + this.formatMonthDay(summary.lastDate) : '暂无推送记录'
+      }
     },
     activity() {
       return this.data && this.data.activity ? this.data.activity : null
@@ -863,6 +965,7 @@ export default {
     load(replay) {
       this.loading = true
       this.failed = false
+      this.loadPushRhythm()
       this.$http.get(this.$constant.baseURL + '/webInfo/getAnalytics', { range: this.range })
         .then(res => {
           this.data = res.data || null
@@ -883,6 +986,42 @@ export default {
       if (this.range === day) return
       this.range = day
       this.load(true)
+    },
+    // 推送节奏单独请求：失败时保留上一次成功数据，只做提示，不影响其它统计模块
+    loadPushRhythm() {
+      this.pushLoading = true
+      this.$http.get(this.$constant.baseURL + '/webInfo/getPushRhythm')
+        .then(res => {
+          this.pushRhythm = res.data || null
+          this.pushError = false
+          this.pushLoading = false
+        })
+        .catch(() => {
+          this.pushLoading = false
+          this.pushError = true
+        })
+    },
+    daysFromDate(value) {
+      if (!value) return null
+      const parts = String(value).split('-')
+      if (parts.length < 3) return null
+      const target = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+      const now = new Date()
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      return Math.round((today - target) / 86400000)
+    },
+    pushBarHeight(count) {
+      const max = Math.max.apply(null, this.pushWeeks.map(week => Number(week.count) || 0)) || 1
+      const value = Number(count) || 0
+      if (!value) return '2px'
+      return Math.max(6, Math.round(value / max * 100)) + '%'
+    },
+    pushWeekLabel(index) {
+      const week = this.pushWeeks[index]
+      if (!week) return ''
+      const last = this.pushWeeks.length - 1
+      if (index !== 0 && index !== last && index % 3 !== 0) return ''
+      return this.formatMonthDay(week.start)
     },
     onChartMove(event) {
       if (!this.chart.points.length) return
@@ -2051,7 +2190,8 @@ html.dark .analytics-panel {
 
 .analytics-deployment__metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* 该模块位于统计页主列，4 列会把数值挤成逐字换行，固定 2×2 更易读 */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .6rem;
   margin: 0;
   padding: 0 1.35rem 1rem;
@@ -2172,6 +2312,95 @@ html.dark .analytics-panel {
   margin-left: auto;
   color: color-mix(in oklab, var(--analytics-blue) 42%, transparent);
   flex: none;
+}
+
+/* 推送节奏：GitHub 提交密度（近 12 周） */
+.analytics-deployment__status.is-live {
+  color: var(--analytics-blue);
+  border-color: color-mix(in oklab, var(--analytics-blue) 36%, transparent);
+  background: color-mix(in oklab, var(--analytics-blue) 10%, transparent);
+}
+
+.analytics-deployment__status.is-stale {
+  color: #c98a2e;
+  border-color: color-mix(in oklab, #c98a2e 34%, transparent);
+  background: color-mix(in oklab, #c98a2e 10%, transparent);
+}
+
+.analytics-deployment__chart {
+  margin: 0 1.35rem 1.2rem;
+  padding: .85rem 1rem .7rem;
+  border: 1px solid var(--analytics-border);
+  border-radius: .8rem;
+  background: color-mix(in oklab, var(--muted) 12%, transparent);
+}
+
+.analytics-deployment__chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  color: var(--analytics-text-faint);
+  font-size: .58rem;
+}
+
+.analytics-deployment__bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: .35rem;
+  height: 7.2rem;
+  margin-top: .6rem;
+}
+
+.analytics-deployment__bar-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: .3rem;
+  min-width: 0;
+}
+
+.analytics-deployment__bar-track {
+  display: flex;
+  align-items: flex-end;
+  flex: 1;
+  min-height: 0;
+  border-radius: .3rem;
+  background: color-mix(in oklab, var(--analytics-border) 30%, transparent);
+  overflow: hidden;
+}
+
+.analytics-deployment__bar {
+  width: 100%;
+  border-radius: .3rem .3rem 0 0;
+  background: linear-gradient(180deg, #8fbaff, var(--analytics-blue));
+  transition: height .3s ease;
+}
+
+.analytics-deployment__bar.is-zero {
+  border-radius: .2rem;
+  background: color-mix(in oklab, var(--analytics-text-faint) 36%, transparent);
+}
+
+.analytics-deployment__bar-label {
+  min-height: .8em;
+  color: var(--analytics-text-faint);
+  font-size: .52rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.analytics-deployment__stamp,
+.analytics-deployment__stale {
+  margin: .5rem 0 0;
+  color: var(--analytics-text-faint);
+  font-size: .56rem;
+  line-height: 1.5;
+}
+
+.analytics-deployment__stale {
+  color: #c98a2e;
 }
 
 /* 访客活跃时间 */
@@ -3433,6 +3662,7 @@ html.dark .analytics-activity {
   .analytics-activity__footer,
   .analytics-deployment__metrics,
   .analytics-deployment__message,
+  .analytics-deployment__chart,
   .analytics-clients__snapshot,
   .analytics-comments__list,
   .analytics-comments__status {

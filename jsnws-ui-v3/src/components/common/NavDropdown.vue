@@ -141,6 +141,14 @@
       // to 支持带 hash 的站内地址，按完整路径比对避免重复跳转
       go(path) {
         this.close()
+        if (!path) {
+          return
+        }
+        // 外部地址（如站内朋友圈的旧链接）：直接新开，不走站内路由
+        if (/^https?:\/\//i.test(path)) {
+          window.open(path, '_blank', 'noopener')
+          return
+        }
         if (this.$route.fullPath !== path) {
           this.$router.push(path)
         }
@@ -171,13 +179,13 @@
     height: 36px;
     padding: 0 14px;
     border: none;
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     background: transparent;
     color: #ffffff;
-    font-size: 14px;
+    font-size: var(--text-sm);
     font-weight: 500;
     letter-spacing: 1px;
-    line-height: 1;
+    line-height: var(--leading-sm);
     cursor: pointer;
     transition: background 0.2s ease, color 0.2s ease;
   }
@@ -200,7 +208,8 @@
   }
 
   .trigger-main-icon {
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     color: inherit;
   }
 
@@ -212,7 +221,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     opacity: 0.92;
     transform: rotate(0deg);
     transform-origin: center center;
@@ -232,9 +242,9 @@
     width: 196px;
     padding: 8px;
     background: var(--panelBg);
-    /* 按参考图：单层 1px 近黑描边，无外发光/投影；保留 1px 边框宽度，尺寸不跳 */
+    /* 单层 1px 近黑描边，无外发光/投影；保留 1px 边框宽度，尺寸不跳 */
     border: 1px solid var(--panelBorder);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     box-shadow: none;
   }
 
@@ -258,7 +268,7 @@
     width: 12px;
     height: 12px;
     background: var(--panelBg);
-    /* 缺口同样用近黑描边，和面板外框连成一条线（参考图顶部小三角） */
+    /* 缺口同样用近黑描边，和面板外框连成一条线（顶部小三角） */
     border-top: 1px solid var(--panelBorder);
     border-left: 1px solid var(--panelBorder);
     transform: rotate(45deg);
@@ -271,9 +281,10 @@
     gap: 10px;
     height: 42px;
     padding: 0 10px;
-    border-radius: 9px;
+    border-radius: var(--radius-sm);
     color: var(--panelTextSecondary);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     letter-spacing: 0.5px;
     cursor: pointer;
     transition: background 0.18s ease, color 0.18s ease;
@@ -293,7 +304,8 @@
     border-radius: 7px;
     background: var(--panelIconBg);
     color: var(--panelTextSecondary);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   .nav-dropdown-item:hover .item-icon {
@@ -318,7 +330,7 @@
     width: 216px;
     padding: 12px;
     border: 1px solid color-mix(in srgb, var(--panelBorder) 18%, transparent);
-    border-radius: 20px;
+    border-radius: var(--radius-lg);
     box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14), 0 3px 10px rgba(15, 23, 42, 0.06);
   }
 
@@ -331,9 +343,10 @@
     gap: 12px;
     height: 46px;
     padding: 0 12px;
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     color: var(--panelText);
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 700;
     letter-spacing: 0.2px;
   }
@@ -360,14 +373,14 @@
     color: var(--panelText);
   }
 
-  /* 抽屉内的行内面板：同款大圆角卡片 */
+  /* 抽屉内的行内面板：大圆角卡片 */
   .nav-dropdown--article .nav-dropdown-panel.is-inline {
     top: 10px;
     padding: 12px;
   }
 
   /* 深色主题下投影加深，浅色面板阴影在深底上几乎不可见 */
-  :global(html.dark) .nav-dropdown--article .nav-dropdown-panel {
+  html.dark .nav-dropdown--article .nav-dropdown-panel {
     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.46), 0 3px 10px rgba(0, 0, 0, 0.3);
   }
 </style>

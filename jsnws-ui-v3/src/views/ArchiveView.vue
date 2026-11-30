@@ -2,17 +2,24 @@
   <div>
     <div class="archive-page my-animation-slide-bottom">
       <aside class="archive-aside">
-        <!-- 右栏已有参考站日历，左栏关闭同款日历卡，避免同页重复 -->
+        <!-- 右栏已有日历，左栏关闭日历卡，避免同页重复 -->
         <MyAside hide-calendar
                  @selectSort="selectSort"
                  @selectArticle="selectArticle"></MyAside>
       </aside>
 
       <main class="archive-main">
-        <section class="archive-card">
-          <h1 class="sr-only">归档</h1>
+        <!-- 页头卡：与分类页 cat-head-card 同一套外壳与字号 -->
+        <section class="archive-head-card">
+          <div class="page-head-row">
+            <span class="page-head-icon" aria-hidden="true"><ArchiveSolidIcon /></span>
+            <div class="archive-head-title">归档</div>
+          </div>
+          <p class="archive-head-sub">{{ archiveSubtitle }}</p>
+        </section>
 
-          <!-- 筛选摘要：仅在带 category / tag 参数时出现（与参考站一致） -->
+        <section class="archive-card">
+          <!-- 筛选摘要：仅在带 category / tag 参数时出现 -->
           <div v-if="categoryName || tagNames.length" class="archive-breadcrumb">
             <div class="crumb-left">
               <template v-if="categoryName">
@@ -77,13 +84,17 @@
                     <span class="row-dot"></span>
                   </div>
                   <div class="col-title">
-                    <span v-if="getSortName(article)" class="cat-chip">{{ getSortName(article) }}</span>
+                    <MetaChips v-if="getSortName(article)"
+                               :sort="getSortName(article)"
+                               :show-tags="false"
+                               size="sm" />
                     <span class="row-title">{{ article.articleTitle }}</span>
                   </div>
                   <div class="col-tags">
-                    <span class="row-tag"
-                          v-for="label in getLabelNames(article)"
-                          :key="label">#{{ label }}</span>
+                    <MetaChips v-if="getLabelNames(article).length"
+                               :labels="getLabelNames(article)"
+                               :show-sort="false"
+                               size="sm" />
                   </div>
                 </router-link>
               </div>
@@ -92,7 +103,7 @@
         </section>
       </main>
 
-      <!-- 右栏：按参考站归档页右栏实际模块复刻 -->
+      <!-- 右栏：归档页侧栏模块 -->
       <aside class="archive-side">
         <ArchiveSidebar :articles="articles"></ArchiveSidebar>
       </aside>
@@ -105,15 +116,19 @@
 <script>
   import MyAside from '../components/common/MyAside.vue'
   import ArchiveSidebar from '../components/common/ArchiveSidebar.vue'
+  import MetaChips from '../components/common/MetaChips.vue'
   import MyFooter from '../components/common/MyFooter.vue'
   import { fetchAllArticles } from '../utils/article'
+  import { ArchiveSolidIcon } from '../components/common/articleMenuIcons'
 
   export default {
     name: 'ArchiveView',
     components: {
       MyAside,
       ArchiveSidebar,
-      MyFooter
+      MetaChips,
+      MyFooter,
+      ArchiveSolidIcon
     },
     data() {
       return {
@@ -124,7 +139,7 @@
       }
     },
     computed: {
-      // 与参考站同形态：/archive?tag=标签名，重复参数时取并集
+      // 支持 /archive?tag=标签名，重复参数取并集
       tagNames() {
         const tag = this.$route.query.tag
         if (tag === undefined || tag === null || tag === '') {
@@ -170,10 +185,15 @@
         })
 
         return Array.from(years.values()).sort((a, b) => b.key.localeCompare(a.key))
+      },
+      // 页头副标题：按归档实际统计（筛选时显示当前筛选范围）
+      archiveSubtitle() {
+        const scope = this.categoryName || this.tagNames.length ? '当前筛选' : '全部文章'
+        return scope + ' · ' + this.filteredArticles.length + ' 篇文章 · ' + this.yearGroups.length + ' 个年份'
       }
     },
     watch: {
-      // 年份折叠状态跟随筛选结果：默认只展开第一个年份（与参考站一致）
+      // 年份折叠状态跟随筛选结果，默认只展开第一个年份
       yearGroups: {
         immediate: true,
         handler(groups) {
@@ -221,7 +241,7 @@
           [year]: !this.isYearOpen(year)
         }
       },
-      // 参考站条目只显示 MM-DD
+      // 条目日期只显示 MM-DD
       formatMonthDay(createTime) {
         const date = String(createTime || '').split(' ')[0]
         const parts = date.split('-')
@@ -241,8 +261,8 @@
 
 <style scoped>
   .archive-page {
-    /* 参考站非首页不显示横幅，内容从顶栏下方 5.5rem 处开始 */
-    /* 参考站栅格：92vw（上限 112rem），<768 单列；768–1279 左+主；≥1280 三栏 280/1fr/280 */
+    /* 非首页无横幅：内容从顶栏下方 --ui-page-top（76px）处开始 */
+    /* 栅格：92vw（上限 112rem），<768 单列；768–1279 左+主；≥1280 三栏 280/1fr/280 */
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--ui-page-gap);
@@ -252,7 +272,7 @@
     margin: 0 auto;
     padding: var(--ui-page-top) var(--ui-page-gutter) var(--ui-page-bottom);
     background: var(--ui-page-bg);
-    /* 参考站的文字层级：75% / 50% / 30% */
+    /* 文字层级：75% / 50% / 30% */
     --arch-75: rgba(0, 0, 0, 0.75);
     --arch-50: rgba(0, 0, 0, 0.5);
     --arch-30: rgba(0, 0, 0, 0.3);
@@ -288,6 +308,30 @@
   }
 
   /* 卡片：24px 上下 / 32px 左右内边距，16px 圆角，1px 描边，无阴影 */
+  .archive-head-card {
+    margin-bottom: var(--ui-page-gap);
+    padding: var(--ui-card-padding-y) var(--ui-card-padding-x);
+    border: var(--ui-card-border);
+    border-radius: var(--ui-card-radius);
+    background: var(--ui-card-bg);
+    box-shadow: var(--ui-card-shadow);
+  }
+
+  .archive-head-title {
+    margin-bottom: 8px;
+    font-size: var(--text-xl);
+    line-height: 32px;
+    font-weight: 700;
+    color: var(--ui-title-color);
+  }
+
+  .archive-head-sub {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 20px;
+    color: var(--arch-50);
+  }
+
   .archive-card {
     padding: var(--ui-card-padding-y) var(--ui-card-padding-x);
     border: var(--ui-card-border);
@@ -321,7 +365,8 @@
     display: flex;
     align-items: center;
     min-width: 0;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     line-height: 20px;
   }
 
@@ -355,7 +400,8 @@
 
   .crumb-count {
     flex: none;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     line-height: 16px;
     color: var(--arch-50);
   }
@@ -363,13 +409,15 @@
   .archive-state {
     padding: 40px 0;
     text-align: center;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--arch-50);
   }
 
   .state-tip {
     margin-top: 6px;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     opacity: 0.8;
   }
 
@@ -381,7 +429,7 @@
     height: 60px;
     padding: 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: transparent;
     font-family: inherit;
     text-align: left;
@@ -393,9 +441,11 @@
     background: var(--arch-hover);
   }
 
+  /* 年份列固定宽度：4 位年份必须单行，不再按百分比被挤到折行 */
   .col-year {
-    width: 10%;
-    flex: none;
+    flex: 0 0 84px;
+    width: auto;
+    padding-right: 8px;
     text-align: right;
   }
 
@@ -405,8 +455,8 @@
     align-items: center;
     justify-content: center;
     align-self: stretch;
-    width: 10%;
-    flex: none;
+    flex: 0 0 10%;
+    width: auto;
   }
 
   .col-summary {
@@ -414,15 +464,17 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    width: 80%;
+    flex: 1 1 auto;
+    width: auto;
     min-width: 0;
     padding-right: 4px;
   }
 
   .year-num {
-    font-size: 24px;
-    font-weight: 700;
+    font-size: var(--text-xl);
     line-height: 32px;
+    font-weight: 700;
+    white-space: nowrap;
     color: var(--arch-75);
     transition: color 0.2s ease;
   }
@@ -446,8 +498,9 @@
   }
 
   .year-count {
-    font-size: 16px;
+    font-size: var(--text-md);
     line-height: 24px;
+    white-space: nowrap;
     color: var(--arch-50);
   }
 
@@ -466,13 +519,14 @@
     display: flex;
     align-items: center;
     height: 40px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     color: var(--arch-75);
     text-decoration: none;
   }
 
   .row-date {
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     line-height: 20px;
     color: var(--arch-50);
     transition: color 0.2s ease;
@@ -512,25 +566,24 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    width: 65%;
+    flex: 1 1 auto;
+    width: auto;
     min-width: 0;
     padding-right: 32px;
   }
 
-  .cat-chip {
-    flex: none;
-    padding: 2px 6px;
-    border: 1px solid var(--arch-chip-border);
-    border-radius: 4px;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 16px;
-    color: var(--ui-accent);
+  /* 分类 chip 保底宽度优先于标题，长分类名只在自己超过 60% 时才省略 */
+  .col-title :deep(.meta-chips) {
+    flex: 0 0 auto;
+    max-width: 60%;
   }
 
   .row-title {
+    flex: 1 1 auto;
+    min-width: 0;
     overflow: hidden;
-    font-size: 16px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 700;
     line-height: 24px;
     color: var(--arch-75);
@@ -546,22 +599,32 @@
 
   .col-tags {
     display: flex;
+    align-items: center;
     gap: 4px;
-    width: 15%;
+    flex: 0 0 17%;
+    width: auto;
+    height: 22px;
     min-width: 0;
     overflow: hidden;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     line-height: 20px;
     color: var(--arch-30);
     white-space: nowrap;
   }
 
-  .row-tag {
+  /* 归档行高 40px、标签列仅 17%：只展示首个标签，其余在详情页查看，避免图标被裁成半截 */
+  .col-tags :deep(.meta-chips),
+  .col-tags :deep(.meta-chip-list) {
+    flex-wrap: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
   }
 
-  /* 768 起：左栏 + 主栏（参考站 md 断点） */
+  .col-tags :deep(.meta-chip-item:not(:first-child)) {
+    display: none;
+  }
+
+  /* 768 起：左栏 + 主栏 */
   @media (min-width: 768px) {
     .archive-page {
       grid-template-columns: var(--ui-aside-width) minmax(0, 1fr);
@@ -572,7 +635,7 @@
     }
   }
 
-  /* 1280 起：左 280 / 主栏自适应 / 右 280（参考站 xl 断点） */
+  /* 1280 起：左 280 / 主栏自适应 / 右 280 */
   @media (min-width: 1280px) {
     .archive-page {
       grid-template-columns: var(--ui-aside-width) minmax(0, 1fr) var(--ui-aside-width);
@@ -583,7 +646,7 @@
     }
   }
 
-  /* 参考站在 md 以下隐藏右侧标签列 */
+  /* 767 以下隐藏右侧栏 */
   @media (max-width: 767px) {
     .archive-card {
       padding: 18px 16px;
@@ -599,7 +662,9 @@
     }
 
     .row-title {
-      font-size: 15px;
+      font-size: var(--text-md);
+      line-height: var(--leading-md);
+      line-height: var(--leading-md);
     }
 
     .col-summary {

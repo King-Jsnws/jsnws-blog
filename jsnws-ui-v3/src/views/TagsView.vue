@@ -6,15 +6,18 @@
     </div>
 
     <div class="tag-page-container my-animation-slide-bottom">
-      <!-- 左侧：其它带侧栏页面同一套卡片栏；日历按参考站放在右栏 -->
+      <!-- 左侧：与其它带侧栏页面同一套卡片栏；日历在右栏 -->
       <aside class="tag-page-aside">
         <MyAside hide-calendar @selectSort="selectSort" @selectArticle="selectArticle"></MyAside>
       </aside>
 
       <main class="tag-page-main">
-        <!-- 标题卡：与参考站一致，仅标题 + 一行数量说明 -->
+        <!-- 标题卡：仅标题 + 一行数量说明 -->
         <header class="tag-head-card">
-          <h1 class="tag-head-title">标签</h1>
+          <div class="page-head-row">
+            <span class="page-head-icon" aria-hidden="true"><HashSolidIcon /></span>
+            <h1 class="tag-head-title">标签</h1>
+          </div>
           <p class="tag-head-sub">全部标签 · {{ tags.length }} 个标签</p>
         </header>
 
@@ -26,7 +29,10 @@
                     type="button"
                     class="tag-item"
                     @click="openTag(tag)">
-              <span class="tag-item-name"><span class="tag-item-hash">#</span>{{ tag.labelName }}</span>
+              <MetaChips :labels="[tag.labelName]"
+                         :show-sort="false"
+                         :navigate="false"
+                         size="sm" />
               <span class="tag-count-badge">{{ tag.countOfLabel || 0 }}</span>
             </button>
           </div>
@@ -37,7 +43,7 @@
         </section>
       </main>
 
-      <!-- 右栏：与归档页同一套，日历卡按参考站放这里 -->
+      <!-- 右栏：与归档页同一套，含日历卡 -->
       <aside class="tag-page-side">
         <ArchiveSidebar></ArchiveSidebar>
       </aside>
@@ -54,13 +60,17 @@
   import MyFooter from "../components/common/MyFooter.vue";
   import MyAside from "../components/common/MyAside.vue";
   import ArchiveSidebar from "../components/common/ArchiveSidebar.vue";
+  import MetaChips from "../components/common/MetaChips.vue";
+  import { HashSolidIcon } from "../components/common/articleMenuIcons";
 
   export default {
     components: {
       TwoPoem,
       MyFooter,
       MyAside,
-      ArchiveSidebar
+      ArchiveSidebar,
+      MetaChips,
+      HashSolidIcon
     },
     data() {
       return {
@@ -72,7 +82,7 @@
       sortInfo() {
         return this.$store.state.sortInfo || [];
       },
-      // 扁平化真实标签，按标签名升序（与参考站一致）
+      // 扁平化真实标签，按标签名升序
       tags() {
         const list = [];
         this.sortInfo.forEach((sort) => {
@@ -109,7 +119,7 @@
             this.loaded = true;
           });
       },
-      // 与参考站一致：跳到归档页并带 tag 参数（参数值用标签名，而非 id）
+      // 跳到归档页并带 tag 参数（值用标签名，而非 id）
       openTag(tag) {
         this.$router.push({
           path: "/archive",
@@ -129,7 +139,7 @@
 </script>
 
 <style scoped>
-  /* 与参考站同一套栅格：280px 侧栏 + 自适应主栏，16px 间距，最大 112rem */
+  /* 栅格：280px 侧栏 + 自适应主栏，16px 间距，最大 112rem */
   .tag-page-container {
     display: grid;
     grid-template-columns: var(--ui-aside-width) minmax(0, 1fr);
@@ -182,15 +192,16 @@
 
   .tag-head-title {
     margin: 0 0 8px;
-    font-size: 24px;
+    font-size: var(--text-xl);
     font-weight: 700;
-    line-height: 1.2;
-    color: var(--ui-accent);
+    line-height: var(--leading-xl);
+    color: var(--ui-title-color);
   }
 
   .tag-head-sub {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     line-height: 20px;
     color: rgba(0, 0, 0, 0.3);
   }
@@ -209,40 +220,38 @@
     box-shadow: var(--ui-card-shadow);
   }
 
-  /* 标签流：10px 间距，与参考站一致 */
+  /* 标签流：10px 间距 */
   .tag-list {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
   }
 
-  /* 标签项：高 32px、左右 12px、圆角 8px、字号 14px，透明底主色文字 */
+  /* 标签项：图标方块 + 纯文字，不画胶囊底 */
   .tag-item {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     height: 32px;
-    padding: 0 12px;
-    border: 1px solid rgba(120, 120, 120, 0.17);
+    padding: 0 4px;
+    border: none;
     border-radius: 8px;
     background: transparent;
     color: var(--ui-accent);
     font-family: inherit;
-    font-size: 14px;
-    line-height: 1;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     cursor: pointer;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  html.dark .tag-item {
-    border-color: rgba(224, 224, 224, 0.22);
+  /* 悬停：轻微底色 + 图标与文字转主色 */
+  .tag-item:hover {
+    background: color-mix(in srgb, var(--themeBackground) 8%, transparent);
   }
 
-  /* 悬停：放大 1.05、出现阴影、描边变主色 */
-  .tag-item:hover {
-    border-color: var(--ui-accent);
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-    transform: scale(1.05);
+  .tag-item:hover :deep(.meta-chip__text) {
+    color: var(--themeBackground);
   }
 
   .tag-item:focus-visible {
@@ -250,23 +259,15 @@
     outline-offset: 2px;
   }
 
-  .tag-item-name {
-    font-weight: 500;
-    white-space: nowrap;
-  }
-
-  .tag-item-hash {
-    opacity: 0.5;
-  }
-
   /* 计数徽章：最宽 24px 起、左右 6px、圆角 6px、12px 粗体、透明底 */
   .tag-count-badge {
     display: block;
     min-width: 24px;
     padding: 0 6px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: transparent;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 700;
     line-height: 16px;
     text-align: center;
@@ -276,7 +277,8 @@
   .tag-empty {
     margin: 0;
     padding: 16px 0;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     line-height: 20px;
     color: rgba(0, 0, 0, 0.3);
   }

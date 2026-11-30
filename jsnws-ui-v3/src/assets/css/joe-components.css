@@ -56,7 +56,7 @@
     display: inline-block;
     height: 35px;
     padding: 0 15px;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     color: #fff;
     line-height: 35px;
     transform: translateZ(0);
@@ -123,7 +123,7 @@
     position: relative;
     display: inline-block;
     height: 35px;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     color: #fff;
     line-height: 35px;
     transform: translateZ(0);
@@ -213,14 +213,16 @@
     margin-bottom: 3px;
     overflow: hidden;
     color: var(--theme);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 :is(.entry-content, .md-editor-preview) .joe_cloud__describe-type {
     overflow: hidden;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -295,14 +297,14 @@
     height: 12px;
     margin-right: 10px;
     overflow: hidden;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--classC);
 }
 
 :is(.entry-content, .md-editor-preview) .joe_progress__strip-percent {
     position: relative;
     height: 100%;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     transition: width 0.35s;
 }
 
@@ -313,7 +315,7 @@
     right: 0;
     bottom: 0;
     left: 0;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: #fff;
     opacity: 0;
     animation: joe-progress-active 3s ease-in-out infinite;
@@ -676,7 +678,8 @@
     padding: 0 15px;
     color: var(--minor);
     cursor: pointer;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     line-height: 40px;
     white-space: nowrap;
     transition: color 0.5s;
@@ -871,8 +874,8 @@ html.dark :is(.entry-content, .md-editor-preview) .aplayer .aplayer-list ol li.a
     border: 1px dashed var(--classA);
     border-radius: var(--radius-inner);
     color: var(--minor);
-    font-size: 13px;
-    line-height: 1.6;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
 }
 
 /* ---------- 评论后可见 joe-read-limited / joe-hide ---------- */
@@ -892,7 +895,7 @@ html.dark :is(.entry-content, .md-editor-preview) .aplayer .aplayer-list ol li.a
     display: inline-block;
     padding: 26px;
     border: 1px solid var(--classA);
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     background: rgb(255 255 255 / 76%);
     box-shadow: 13px 16px 8px -3px var(--shadow-code);
     color: var(--minor);
@@ -991,8 +994,8 @@ html.dark :is(.entry-content, .md-editor-preview) .joe_read_limited p {
     border-radius: var(--radius-inner);
     background: var(--theme);
     color: #ffffff;
-    font-size: 14px;
-    line-height: 1.4;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     text-decoration: none;
     transition: opacity 0.22s ease, transform 0.18s ease;
 }
@@ -1008,7 +1011,8 @@ html.dark :is(.entry-content, .md-editor-preview) .joe_read_limited p {
 }
 
 :is(.entry-content, .md-editor-preview) .joe_download i {
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
 }
 
 @media (prefers-reduced-motion: reduce) {

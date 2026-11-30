@@ -15,6 +15,8 @@ export default {
   jinrishici: "https://v1.jinrishici.com/all.json",
   //天气模块展示的城市
   weatherCity: "东莞市",
+  //天气查询用的英文城市名（wttr.in 对中文地名会解析到错误区域，如东莞市→Huangcun）
+  weatherCityEn: "Dongguan",
   //侧栏音乐模块（暂无内置曲目，接入数据后按 {name, artist, cover, url, lyrics} 填充）
   musicList: [],
   //前后端定义的密钥，AES使用16位

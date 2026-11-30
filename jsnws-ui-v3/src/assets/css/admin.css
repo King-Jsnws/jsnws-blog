@@ -500,7 +500,7 @@ html.dark .admin-shell {
   box-shadow: none;
 }
 
-/* 页面标题（替代旧版黄色横幅） */
+/* 后台页面标题 */
 .admin-content .admin-page-head {
   margin-bottom: 18px;
 }

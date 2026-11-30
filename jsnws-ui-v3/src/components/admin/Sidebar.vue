@@ -66,7 +66,12 @@
             icon: "Tickets",
             path: "/postList",
             title: "文章管理",
-            roles: [1, 3, 5]
+            roles: [1, 2, 3, 5]
+          }, {
+            icon: "PriceTag",
+            path: "/labelList",
+            title: "标签管理",
+            roles: [1, 2, 3, 5]
           }, {
             icon: "Document",
             path: "/changelogList",
@@ -140,7 +145,7 @@
             icon: "Setting",
             path: "/webEdit",
             title: "网站设置",
-            roles: [1, 5]
+            roles: [1]
           }, {
             icon: "Message",
             path: "/emailConfig",

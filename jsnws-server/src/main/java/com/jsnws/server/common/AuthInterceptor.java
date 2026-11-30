@@ -54,12 +54,17 @@ public class AuthInterceptor implements HandlerInterceptor {
             "/webInfo/listChangelog",
             "/webInfo/getVisitSummary",
             "/webInfo/getAnalytics",
+            "/webInfo/getPushRhythm",
             "/webInfo/recordVisit",
             // 服务状态（只读健康检查，不写库）
             "/webInfo/serverStatus",
             // 前台友链
             "/webInfo/listFriend",
             "/webInfo/friendClick",
+            // 朋友圈（友链文章更新，只读公开数据）
+            "/friendFeed/list",
+            "/friendFeed/random",
+            "/friendFeed/stats",
             // 前台文章
             "/article/listArticle",
             "/article/listSortArticle",
@@ -68,7 +73,6 @@ public class AuthInterceptor implements HandlerInterceptor {
             "/comment/getCommentCount",
             "/comment/listComment",
             "/comment/saveComment",
-            "/comment/likeComment",
             "/weiYan/listWeiYan",
             "/weiYan/listNews",
             // 前台番剧、音乐
@@ -136,7 +140,6 @@ public class AuthInterceptor implements HandlerInterceptor {
             "/webInfo/saveSort",
             "/webInfo/updateSort",
             "/webInfo/deleteSort",
-            "/webInfo/saveLabel",
             "/webInfo/updateLabel",
             "/webInfo/deleteLabel",
             "/sysConfig/saveOrUpdateConfig",
@@ -144,11 +147,12 @@ public class AuthInterceptor implements HandlerInterceptor {
             "/sysConfig/deleteConfig"
     ));
 
-    /** 3 级作者可调用：发文、改自己的文章、取上传 token（普通登录用户上传素材走默认登录校验） */
+    /** 3 级作者可调用：发文、改自己的文章、取上传 token、新建标签（普通登录用户上传素材走默认登录校验） */
     private static final Set<String> AUTHOR_PATHS = new HashSet<>(Arrays.asList(
             "/article/saveArticle",
             "/article/updateArticle",
-            "/qiniu/getUpToken"
+            "/qiniu/getUpToken",
+            "/webInfo/saveLabel"
     ));
 
     /**
@@ -218,7 +222,7 @@ public class AuthInterceptor implements HandlerInterceptor {
                 return true;
             }
             if (!canUseAdminPath(role, path)) {
-                return reject(response, "权限不足");
+                return rejectForbidden(response);
             }
             return true;
         }
@@ -248,16 +252,16 @@ public class AuthInterceptor implements HandlerInterceptor {
         }
 
         if (ADMIN_PATHS.contains(path) && role > UserRole.ADMIN) {
-            return reject(response, "权限不足");
+            return rejectForbidden(response);
         }
 
         if (AUTHOR_PATHS.contains(path) && role > UserRole.AUTHOR) {
-            return reject(response, "权限不足");
+            return rejectForbidden(response);
         }
 
         if (BOSS_PATHS.contains(path) || "/article/deleteArticle".equals(path)) {
             if (role != UserRole.BOSS) {
-                return reject(response, "权限不足");
+                return rejectForbidden(response);
             }
         }
 
@@ -290,11 +294,12 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
         if (role == UserRole.ADMIN) {
-            // 管理员：留言、评论、赞助、自己的文章统计（友链与娱乐接口不在 /admin 下，由 ADMIN_PATHS 控制）
+            // 管理员：留言、评论、赞助、自己的文章统计与文章编辑（友链与娱乐接口不在 /admin 下，由 ADMIN_PATHS 控制）
             return path.startsWith("/admin/comment/")
                     || path.startsWith("/admin/treeHole/")
                     || path.startsWith("/admin/sponsor/")
-                    || "/admin/article/user/list".equals(path);
+                    || "/admin/article/user/list".equals(path)
+                    || "/admin/article/getArticleById".equals(path);
         }
         if (role == UserRole.AUTHOR) {
             // 作者：仅自己的文章列表与详情

@@ -321,7 +321,7 @@
         <el-select v-model="article.labelId"
                    class="label-select"
                    filterable
-                   :allow-create="isBoss"
+                   :allow-create="canCreateLabel"
                    default-first-option
                    :reserve-keyword="false"
                    :disabled="!article.sortId"
@@ -397,21 +397,28 @@
       editorTheme() {
         return this.$store.state.theme === 'dark' ? 'dark' : 'light'
       },
-      // 仅主理人可在发文页直接新增标签（与后端 /webInfo/saveLabel 的权限保持一致）
+      // 主理人、管理员、作者可在发文页直接新增标签（与后端 /webInfo/saveLabel 的权限保持一致）
       isBoss() {
         return !!this.$store.state.currentAdmin.isBoss;
+      },
+      canCreateLabel() {
+        if (this.isBoss) {
+          return true;
+        }
+        const type = Number(this.$store.state.currentAdmin.userType);
+        return type === 2 || type === 3;
       },
       labelPlaceholder() {
         if (!this.article.sortId) {
           return '请先选择分类';
         }
-        return this.isBoss ? '请选择标签，或输入新标签后回车' : '请选择标签';
+        return this.canCreateLabel ? '请选择标签，或输入新标签后回车' : '请选择标签';
       },
       labelTip() {
         if (!this.article.sortId) {
           return '标签归属于分类，请先选择分类后再填写标签。';
         }
-        if (!this.isBoss) {
+        if (!this.canCreateLabel) {
           return '标签由主理人在「分类管理」中维护，这里只能选择当前分类已有的标签。';
         }
         return '只能填写 1 个标签，最多 20 个字符；输入新名称后按回车即可创建并选中。';
@@ -438,7 +445,7 @@
         labels: [],
         labelsTemp: [],
         labelCreating: false,
-        // 按参考站顺序分组：撤销重做 → 行内格式 → 块格式 → 任务/组件/媒体 → 颜色/时间/符号/表情 → 清空/下载/视图/发布
+        // 工具栏分组：撤销重做 → 行内格式 → 块格式 → 任务/组件/媒体 → 颜色/时间/符号/表情 → 清空/下载/视图/发布
         toolbars: [
           "revoke", "next", "-",
           "bold", "underline", "italic", "strike-through", "sub", "sup", "code-row", 2, "quote", "title", "ordered-list", "-",
@@ -873,10 +880,10 @@
           this.article.labelId = null;
           return;
         }
-        if (!this.isBoss) {
+        if (!this.canCreateLabel) {
           this.article.labelId = null;
           this.$message({
-            message: "标签由主理人维护，请选择已有标签！",
+            message: "当前角色不能新增标签，请选择已有标签！",
             type: "error"
           });
           return;
@@ -1107,10 +1114,10 @@
   }
 
   /* ==========================================================================
-     编辑器工具栏：复刻 joe2.0 的控件视觉语言
-     joe 侧依据：theme.less 灰阶变量（--classA~D / --minor / --routine）、
-     --radius-inner:4px、--theme 主色、0.35s 过渡、0 0 10px rgba(0,0,0,.15) 浮层阴影
-     只作用于本页编辑器，功能、按钮顺序与交互逻辑不变
+     编辑器工具栏：本页专属的控件视觉变量
+     灰阶变量（--classA~D / --minor / --routine）、
+     4px 内圆角、主色、0.35s 过渡、0 0 10px rgba(0,0,0,.15) 浮层阴影；
+     只影响样式，功能、按钮顺序与交互逻辑不变
      ========================================================================== */
   .editor-shell {
     --joe-theme: #fb6c28;

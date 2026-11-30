@@ -37,6 +37,9 @@ public class Article {
     private Sort sort;
     @TableField(exist = false)
     private Label label;
+    /** 详情返回时填充的作者昵称（非表字段） */
+    @TableField(exist = false)
+    private String username;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -80,4 +83,6 @@ public class Article {
     public void setSort(Sort sort) { this.sort = sort; }
     public Label getLabel() { return label; }
     public void setLabel(Label label) { this.label = label; }
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
 }

@@ -6,7 +6,6 @@
         <slot name="loader"></slot>
       </div>
     </transition>
-    <!-- 内容 -->
     <transition name="body">
       <div v-show="bodyVisible">
         <slot name="body"></slot>

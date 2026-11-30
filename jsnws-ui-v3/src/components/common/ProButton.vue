@@ -41,9 +41,10 @@
     position: relative;
     width: 66px;
     height: 33px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     color: var(--white);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     overflow: hidden;
   }
 
@@ -51,7 +52,7 @@
     width: 66px;
     height: 33px;
     line-height: 33px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     text-align: center;
     position: absolute;
   }
@@ -85,7 +86,8 @@
     background: var(--ui-accent-strong);
     box-shadow: var(--ui-btn-shadow);
     color: var(--ui-accent-contrast);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     transition: var(--ui-btn-transition);
   }
@@ -117,7 +119,7 @@
     box-shadow: var(--ui-btn-shadow-hover);
   }
 
-  /* 按压瞬时缩放，与参考站 active:scale-95 一致 */
+  /* 按压瞬时缩放反馈 */
   .myButton--ui:active {
     border-style: dashed;
     border-color: rgba(255, 255, 255, 0.55);

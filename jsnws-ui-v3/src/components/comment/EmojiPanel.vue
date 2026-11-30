@@ -73,11 +73,11 @@
     height: 30px;
     padding: 0 4px;
     border: 1px solid rgba(120, 120, 120, 0.18);
-    border-radius: 9px;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: #4b6b66;
-    font-size: 12px;
-    line-height: 1;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -118,7 +118,7 @@
     height: 28px;
     padding: 0;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: transparent;
     cursor: pointer;
     transition: background-color 0.22s ease, transform 0.18s ease;

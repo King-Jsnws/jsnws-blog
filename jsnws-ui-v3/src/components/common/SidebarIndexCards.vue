@@ -1,7 +1,7 @@
 <template>
   <!-- 分类 / 标签索引卡：各页面侧栏共用，数据直接取全站共享的 sortInfo -->
   <div v-if="categories.length || tags.length" class="sidebar-index">
-    <!-- 分类卡：结构同参考站 widget-layout，折叠高度 7.5rem，底部就地展开/收起 -->
+    <!-- 分类卡：折叠高度 7.5rem，底部就地展开/收起 -->
     <section v-if="categories.length"
              class="index-card onload-animation card-categories"
              data-id="categories"
@@ -53,7 +53,7 @@
       </div>
     </section>
 
-    <!-- 标签卡：结构同参考站——折叠高度 7.5rem，胶囊跳 /archive?tag=标签名（与全站统一），
+    <!-- 标签卡：折叠高度 7.5rem，胶囊跳 /archive?tag=标签名（与全站统一），
          「更多」是跳转 /tags 的链接，没有就地展开/收起 -->
     <section v-if="tags.length"
              class="index-card onload-animation card-tags"
@@ -69,7 +69,10 @@
                   type="button"
                   class="tag-chip"
                   @click="openLabel(label)">
-            {{ label.labelName }}
+            <MetaChips :labels="[label.labelName]"
+                       :show-sort="false"
+                       :navigate="false"
+                       size="sm" />
           </button>
         </div>
       </div>
@@ -90,8 +93,13 @@
 </template>
 
 <script>
+  import MetaChips from "./MetaChips.vue";
+
   export default {
     name: "SidebarIndexCards",
+    components: {
+      MetaChips
+    },
     data() {
       return {
         categoriesExpanded: false,
@@ -173,7 +181,7 @@
         this.categoriesMaxHeight = wrapper.scrollHeight + "px";
         this.categoriesExpanded = true;
       },
-      // 分类行与分类页卡片统一：跳归档页并按分类名过滤（参考站同为 ?category=名称）
+      // 分类行跳归档页并按分类名过滤，与分类页卡片行为一致
       categoryHref(sort) {
         return "/archive?category=" + encodeURIComponent(sort.sortName);
       },
@@ -194,7 +202,7 @@
     gap: 16px;
   }
 
-  /* 与参考站 card-base 一致的卡片层：底色 + 16px 圆角 + 1px 描边 + 1px 阴影 */
+  /* 卡片层：底色 + 16px 圆角 + 1px 描边 + 1px 阴影 */
   .index-card {
     min-width: 0;
     padding: 0 0 16px;
@@ -205,7 +213,7 @@
     --collapsedHeight: 7.5rem;
   }
 
-  /* 参考站 onload-animation：淡入上移，延迟由卡片的 animation-delay 决定 */
+  /* 入场动画：淡入上移，延迟由卡片的 animation-delay 决定 */
   .onload-animation {
     opacity: 0;
     animation: fade-in-up 0.12s ease-out forwards;
@@ -229,9 +237,9 @@
     align-items: center;
     justify-content: space-between;
     margin: 16px 16px 8px 32px;
-    font-size: 18px;
+    font-size: var(--text-lg);
     font-weight: 700;
-    line-height: 1.4;
+    line-height: var(--leading-lg);
     color: var(--fontColor);
   }
 
@@ -242,7 +250,7 @@
     left: -16px;
     width: 4px;
     height: 16px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--ui-accent);
   }
 
@@ -267,7 +275,7 @@
     height: 40px;
     padding: 0 0 0 8px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: none;
     color: var(--fontColor);
     font-family: inherit;
@@ -291,7 +299,8 @@
   .index-name {
     min-width: 0;
     overflow: hidden;
-    font-size: 16px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -308,9 +317,10 @@
     margin-left: 16px;
     padding: 0 8px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: none;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--ui-accent);
@@ -327,22 +337,24 @@
     display: inline-flex;
     align-items: center;
     height: 32px;
-    padding: 0 12px;
-    border: 1px solid var(--cardBorder);
+    padding: 0 4px;
+    border: none;
     border-radius: 8px;
-    background: var(--cardBg);
+    background: transparent;
     color: var(--ui-accent);
     font-family: inherit;
-    font-size: 14px;
-    line-height: 1.4;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     cursor: pointer;
-    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.2s ease;
   }
 
   .tag-chip:hover {
-    border-color: var(--ui-accent);
-    background: color-mix(in srgb, var(--ui-accent) 6%, var(--cardBg));
-    color: var(--ui-accent);
+    background: color-mix(in srgb, var(--themeBackground) 8%, transparent);
+  }
+
+  .tag-chip:hover :deep(.meta-chip__text) {
+    color: var(--themeBackground);
   }
 
   /* 底部按钮：左右 16px、底部 -8px；按钮 36px 高、8px 圆角，内容居中并左移 8px */
@@ -359,11 +371,12 @@
     height: 36px;
     padding: 0;
     border: 1px solid var(--cardBorder);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: none;
     color: var(--ui-accent);
     font-family: inherit;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     cursor: pointer;
     transition: border-color 0.15s ease, background-color 0.15s ease;
   }

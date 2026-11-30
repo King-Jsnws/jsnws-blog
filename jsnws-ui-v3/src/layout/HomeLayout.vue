@@ -6,14 +6,15 @@
     <transition name="el-fade-in-linear">
       <!-- 导航栏 -->
       <div v-show="toolbar.visible || ($common.mobile() || mobile)"
-           class="toolbar-content myBetween">
+           class="toolbar-content myBetween"
+           :class="{ 'is-over-image': headerOnImage }">
         <!-- 站点标识：后台「网站设置 → 站点 LOGO」独立配置，配置了就显示图片，否则回退文字站名 -->
         <div class="toolbar-title" @click="$router.push({path: '/'})">
           <img v-if="siteLogo && !logoError"
                :src="siteLogo"
                :alt="siteName"
                class="toolbar-logo"
-               :class="{ 'toolbar-logo--mobile': $common.mobile() || mobile }"
+               :class="{ 'toolbar-logo--mobile': isMobileLogo, 'toolbar-logo--lockup': isBrandLockup }"
                @error="logoError = true">
           <h2 v-else>{{ siteName }}</h2>
         </div>
@@ -48,9 +49,9 @@
               <!-- 追番 -->
               <li v-else-if="navKey === 'anime'" class="nav-pill-cell" @click="$router.push({path: '/anime'})">
                 <div class="nav-pill" :class="{ 'is-active': $route.path === '/anime' }">
-                  <svg class="anime-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <rect x="1.5" y="5" width="21" height="14" rx="2.5" fill="currentColor"></rect>
-                    <path d="M9.6 8.8 16 12l-6.4 3.2V8.8Z" fill="#1f1f1f"></path>
+                  <svg class="anime-nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                    <rect x="2" y="5" width="20" height="14" rx="3.2" stroke="currentColor" stroke-width="1.8"></rect>
+                    <path d="M10 8.9 15.8 12 10 15.1V8.9Z" fill="currentColor"></path>
                   </svg>
                   <span>追番</span>
                 </div>
@@ -59,6 +60,7 @@
               <!-- 动态：随笔 / 相册 / 留言 -->
               <li v-else-if="navKey === 'dynamic'" class="article-menu-cell">
                 <NavDropdown label="动态"
+                             variant="article"
                              :trigger-icon="icons.dynamic"
                              :items="dynamicMenuItems"
                              :active="dynamicActive"></NavDropdown>
@@ -67,6 +69,7 @@
               <!-- 关于：关于我 / 友链 / 打赏 / 站点统计 -->
               <li v-else-if="navKey === 'about'" class="article-menu-cell">
                 <NavDropdown label="关于"
+                             variant="article"
                              :trigger-icon="icons.info"
                              :items="aboutMenuItems"></NavDropdown>
               </li>
@@ -82,7 +85,7 @@
               </div>
             </li>
 
-            <!-- 未登录：圆形登录按钮（参考 poetize.cn，色值用项目蓝）；已登录：头像 + 下拉 -->
+            <!-- 未登录：圆形登录按钮（色值用项目蓝）；已登录：头像 + 下拉 -->
             <li v-if="$common.isEmpty($store.state.currentUser)" class="login-cell">
               <button type="button" class="login-circle"
                       @click="$router.push({path: '/user'})">登录</button>
@@ -105,7 +108,7 @@
                 <template #dropdown>
                   <div class="nav-user-card">
                     <div class="nav-user-head">
-                      <span class="identity-v-wrap">
+                      <span class="identity-v-wrap nav-user-avatar-wrap">
                         <el-avatar class="nav-user-avatar" :size="64" :src="userAvatar"></el-avatar>
                         <span class="identity-v-badge" v-if="userHasIdentity" title="认证身份">
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
@@ -221,6 +224,7 @@
             <!-- 动态：随笔 / 相册 / 留言 -->
             <li v-else-if="navKey === 'dynamic'" class="drawer-article-menu">
               <NavDropdown label="动态" inline
+                           variant="article"
                            :trigger-icon="icons.dynamic"
                            :items="dynamicMenuItems"
                            :active="dynamicActive"></NavDropdown>
@@ -229,6 +233,7 @@
             <!-- 关于：关于我 / 友链 / 打赏 -->
             <li v-else-if="navKey === 'about'" class="drawer-article-menu">
               <NavDropdown label="关于" inline
+                           variant="article"
                            :trigger-icon="icons.info"
                            :items="aboutMenuItems"></NavDropdown>
             </li>
@@ -282,9 +287,11 @@
   import { h } from 'vue'
   import { allowAdminEntry, clearAdminEntry } from '../utils/adminEntry'
   import { pageOpenState } from '../utils/pageOpen'
+  import { fetchWebInfo } from '../utils/siteInfo'
+  import { afterFirstPaint } from '../utils/afterPaint'
   import NavDropdown from '../components/common/NavDropdown.vue'
   import ThemeToggle from '../components/common/ThemeToggle.vue'
-  import { ArrowRight, Camera, ChatDotRound, DataAnalysis, EditPen, InfoFilled, List, Picture, Present, SwitchButton, User } from '@element-plus/icons-vue'
+  import { ArrowRight, Camera, InfoFilled, List, SwitchButton, User } from '@element-plus/icons-vue'
 
   // 下拉项与图标放在模块作用域，避免图标组件被 Vue 的响应式包装
   const NAV_ICONS = {
@@ -328,6 +335,30 @@
     }
   }
 
+  // 图谱：三个实心节点用连线串起来
+  const GraphSolidIcon = {
+    name: 'GraphSolidIcon',
+    render() {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: '1em',
+        height: '1em',
+        fill: 'none',
+        'aria-hidden': 'true'
+      }, [
+        h('path', {
+          d: 'M7 6.6h10M7 6.6l4.4 9.6M17 6.6l-4.4 9.6',
+          stroke: 'currentColor',
+          'stroke-width': 2,
+          'stroke-linecap': 'round'
+        }),
+        h('circle', {cx: 7, cy: 6.4, r: 2.7, fill: 'currentColor'}),
+        h('circle', {cx: 17, cy: 6.4, r: 2.7, fill: 'currentColor'}),
+        h('circle', {cx: 12, cy: 17.2, r: 2.7, fill: 'currentColor'})
+      ])
+    }
+  }
+
   const FolderSolidIcon = {
     name: 'FolderSolidIcon',
     render() {
@@ -366,14 +397,41 @@
     }
   }
 
-  // 文章：按参考图只保留 归档 / 分类 / 标签，图标用实心风格
+  // 文章列表：实心文档 + 两行白色列表线，与归档/分类/标签同一套实心风格
+  const DocumentSolidIcon = {
+    name: 'DocumentSolidIcon',
+    render() {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: '1em',
+        height: '1em',
+        fill: 'none',
+        'aria-hidden': 'true'
+      }, [
+        h('path', {
+          d: 'M6 3.6h8.6l4 4V20a1.4 1.4 0 0 1-1.4 1.4H6A1.4 1.4 0 0 1 4.6 20V5A1.4 1.4 0 0 1 6 3.6z',
+          fill: 'currentColor'
+        }),
+        h('path', {
+          d: 'M8.4 11h7.2M8.4 14.6h7.2M8.4 18.2h4.6',
+          stroke: 'var(--panelBg, #ffffff)',
+          'stroke-width': 1.7,
+          'stroke-linecap': 'round'
+        })
+      ])
+    }
+  }
+
+  // 文章下拉：文章列表（独立列表页）→ 图谱 → 归档 → 分类 → 标签
   const ARTICLE_MENU_ITEMS = [
+    {label: '文章列表', to: '/sort', icon: DocumentSolidIcon},
+    {label: '图谱', to: '/graph', icon: GraphSolidIcon},
     {label: '归档', to: '/archive', icon: ArchiveSolidIcon},
     {label: '分类', to: '/categories', icon: FolderSolidIcon},
     {label: '标签', to: '/tags', icon: HashSolidIcon}
   ]
 
-  // 关于下拉：博客日志用「时钟 + 逆时针箭头」的历史回溯图标
+  // 博客日志：实心表盘 + 白色指针 + 左上角回溯箭头
   const HistoryIcon = {
     name: 'HistoryIcon',
     render() {
@@ -382,20 +440,34 @@
         width: '1em',
         height: '1em',
         fill: 'none',
-        stroke: 'currentColor',
-        'stroke-width': 1.8,
-        'stroke-linecap': 'round',
-        'stroke-linejoin': 'round',
         'aria-hidden': 'true'
       }, [
-        h('path', {d: 'M3.6 12a8.4 8.4 0 1 0 2.5-6'}),
-        h('path', {d: 'M3.6 4.6v4h4'}),
-        h('path', {d: 'M12 8v4.2l2.8 1.7'})
+        h('circle', {cx: 12.6, cy: 12.8, r: 7.4, fill: 'currentColor'}),
+        h('path', {
+          d: 'M12.6 8.8v4.6l3.1 1.8',
+          stroke: 'var(--panelBg, #ffffff)',
+          'stroke-width': 1.8,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round'
+        }),
+        h('path', {
+          d: 'M3.6 3.6v4.8h4.8',
+          stroke: 'currentColor',
+          'stroke-width': 2,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round'
+        }),
+        h('path', {
+          d: 'M4.2 8.2a8.4 8.4 0 0 1 4.4-4.2',
+          stroke: 'currentColor',
+          'stroke-width': 2,
+          'stroke-linecap': 'round'
+        })
       ])
     }
   }
 
-  // 项目更新日志：卷轴 + 笔
+  // 项目更新日志：实心文档 + 折角与文本线
   const ScrollPenIcon = {
     name: 'ScrollPenIcon',
     render() {
@@ -404,16 +476,146 @@
         width: '1em',
         height: '1em',
         fill: 'none',
-        stroke: 'currentColor',
-        'stroke-width': 1.8,
-        'stroke-linecap': 'round',
-        'stroke-linejoin': 'round',
         'aria-hidden': 'true'
       }, [
-        h('path', {d: 'M6.4 3.8h8.2l3.6 3.8v12.6H6.4z'}),
-        h('path', {d: 'M14.6 3.8v3.8h3.6'}),
-        h('path', {d: 'm3.4 20.4.7-3 6.5-6.5 2.3 2.3-6.5 6.5z'}),
-        h('path', {d: 'm9.9 12.1 2.3 2.3'})
+        h('path', {
+          d: 'M6 3.4h8.4L19 7.9v12.7H6z',
+          fill: 'currentColor'
+        }),
+        h('path', {
+          d: 'M14.2 3.7v4.3h4.3',
+          stroke: 'var(--panelBg, #ffffff)',
+          'stroke-width': 1.6,
+          'stroke-linejoin': 'round'
+        }),
+        h('path', {
+          d: 'M8.9 12.1h7.2M8.9 15.3h5',
+          stroke: 'var(--panelBg, #ffffff)',
+          'stroke-width': 1.6,
+          'stroke-linecap': 'round'
+        })
+      ])
+    }
+  }
+
+  // 随笔：实心钢笔
+  const PenSolidIcon = {
+    name: 'PenSolidIcon',
+    render() {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: '1em',
+        height: '1em',
+        fill: 'none',
+        'aria-hidden': 'true'
+      }, [
+        h('path', {
+          d: 'M4 20.2 5.2 16 15.9 5.3a2.3 2.3 0 0 1 3.3 0l.5.5a2.3 2.3 0 0 1 0 3.3L9 19.9 4 20.2Z',
+          fill: 'currentColor'
+        }),
+        h('path', {
+          d: 'm14.8 6.4 2.8 2.8',
+          stroke: 'var(--panelBg, #ffffff)',
+          'stroke-width': 1.6,
+          'stroke-linecap': 'round'
+        })
+      ])
+    }
+  }
+
+  // 相册：实心相框 + 白色太阳与山形
+  const ImageSolidIcon = {
+    name: 'ImageSolidIcon',
+    render() {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: '1em',
+        height: '1em',
+        fill: 'none',
+        'aria-hidden': 'true'
+      }, [
+        h('rect', {x: 3.2, y: 4.4, width: 17.6, height: 15.2, rx: 3.2, fill: 'currentColor'}),
+        h('circle', {cx: 8.6, cy: 9.4, r: 1.7, fill: 'var(--panelBg, #ffffff)'}),
+        h('path', {
+          d: 'M4.6 18.8 9.4 13.2l2.9 3.4 2.4-2.7 4.1 4.9Z',
+          fill: 'var(--panelBg, #ffffff)'
+        })
+      ])
+    }
+  }
+
+  // 留言：实心气泡 + 白色文本线
+  const ChatSolidIcon = {
+    name: 'ChatSolidIcon',
+    render() {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: '1em',
+        height: '1em',
+        fill: 'none',
+        'aria-hidden': 'true'
+      }, [
+        h('path', {
+          d: 'M4.4 5.8a2.4 2.4 0 0 1 2.4-2.4h10.4a2.4 2.4 0 0 1 2.4 2.4v7.4a2.4 2.4 0 0 1-2.4 2.4h-6.7l-3.9 3.2a.7.7 0 0 1-1.1-.55V15.5h-.1a2.4 2.4 0 0 1-2.4-2.4V5.8Z',
+          fill: 'currentColor'
+        }),
+        h('path', {
+          d: 'M8 7.6h8M8 10.8h5.6',
+          stroke: 'var(--panelBg, #ffffff)',
+          'stroke-width': 1.7,
+          'stroke-linecap': 'round'
+        })
+      ])
+    }
+  }
+
+  // 打赏：实心礼盒 + 白色缎带
+  const GiftSolidIcon = {
+    name: 'GiftSolidIcon',
+    render() {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: '1em',
+        height: '1em',
+        fill: 'none',
+        'aria-hidden': 'true'
+      }, [
+        h('rect', {x: 3.4, y: 8.2, width: 17.2, height: 3.8, rx: 1.2, fill: 'currentColor'}),
+        h('path', {
+          d: 'M5 12.6h14v6.4a1.6 1.6 0 0 1-1.6 1.6H6.6A1.6 1.6 0 0 1 5 19z',
+          fill: 'currentColor'
+        }),
+        h('path', {
+          d: 'M12 8.2v12.4',
+          stroke: 'var(--panelBg, #ffffff)',
+          'stroke-width': 1.8
+        }),
+        h('path', {
+          d: 'M12 8.2c-3.4 0-4.6-1-4.6-2.4S8.6 3.4 9.6 4.2c1 .8 2.4 2.5 2.4 4Z',
+          fill: 'currentColor'
+        }),
+        h('path', {
+          d: 'M12 8.2c3.4 0 4.6-1 4.6-2.4s-1.2-2.4-2.2-1.6c-1 .8-2.4 2.5-2.4 4Z',
+          fill: 'currentColor'
+        })
+      ])
+    }
+  }
+
+  // 站点统计：三根实心柱状
+  const ChartSolidIcon = {
+    name: 'ChartSolidIcon',
+    render() {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: '1em',
+        height: '1em',
+        fill: 'none',
+        'aria-hidden': 'true'
+      }, [
+        h('rect', {x: 3.6, y: 13.4, width: 4, height: 7, rx: 1.2, fill: 'currentColor'}),
+        h('rect', {x: 10, y: 9, width: 4, height: 11.4, rx: 1.2, fill: 'currentColor'}),
+        h('rect', {x: 16.4, y: 4.6, width: 4, height: 15.8, rx: 1.2, fill: 'currentColor'})
       ])
     }
   }
@@ -455,17 +657,19 @@
 
   const ABOUT_MENU_ITEMS = [
     {label: '关于我', to: '/about', icon: UserSolidIcon},
+    // 朋友圈为站内页面，数据来自友链 RSS/Atom 抓取（/friendFeed/**）
+    {label: '朋友圈', to: '/moments', icon: ImageSolidIcon},
     {label: '友链', to: '/favorite', icon: UsersSolidIcon},
-    {label: '打赏', to: '/sponsor', icon: Present},
-    {label: '站点统计', to: '/analytics', icon: DataAnalysis},
+    {label: '打赏', to: '/sponsor', icon: GiftSolidIcon},
+    {label: '站点统计', to: '/analytics', icon: ChartSolidIcon},
     {label: '项目更新日志', to: '/changelog', icon: ScrollPenIcon},
     {label: '博客日志', to: '/blog-log', icon: HistoryIcon}
   ]
 
   const DYNAMIC_MENU_ITEMS = [
-    {label: '随笔', to: '/jotting', icon: EditPen},
-    {label: '相册', to: '/travel', icon: Picture},
-    {label: '留言', to: '/message', icon: ChatDotRound}
+    {label: '随笔', to: '/jotting', icon: PenSolidIcon},
+    {label: '相册', to: '/travel', icon: ImageSolidIcon},
+    {label: '留言', to: '/message', icon: ChatSolidIcon}
   ]
 
   export default {
@@ -482,6 +686,8 @@
         scrollTop: 0,
         toolbarDrawer: false,
         mobile: false,
+        // 头部是否压在背景图（首页大图 / 诗句横幅 / 登录封面）上：是则加暗色蒙层并改用白字
+        headerOnImage: false,
         // 站点 LOGO 加载失败时回退文字站名，避免出现破图
         logoError: false,
         resizeHandler: null,
@@ -497,8 +703,8 @@
         mousedown()
       }
       window.addEventListener('scroll', this.onScrollPage)
-      // 记录首次进入的页面访问
-      this.reportVisit()
+      this.$nextTick(() => this.updateHeaderOnImage())
+      // 记录首次进入的页面访问（首帧后由 created 里的 afterFirstPaint 触发）
       // 定时刷新当前时间，使灰度在设定时间点自动生效
       this.grayTimer = setInterval(() => {
         this.grayNow = Date.now()
@@ -517,6 +723,7 @@
       // 前台路由切换时上报一次访问（站点统计的页面排行、设备与来源依赖该数据）
       '$route.path'() {
         this.reportVisit()
+        this.$nextTick(() => this.updateHeaderOnImage())
       },
       // 站点 LOGO 地址变更后重新尝试加载图片
       siteLogo() {
@@ -569,9 +776,13 @@
       }
       this.$store.commit('changeToolbarStatus', toolbarStatus)
       this.getWebInfo()
-      this.getBossInfo()
       this.getSysConfig()
       this.getSortInfo()
+      // 非首屏必需：站长信息与访问上报让位给首帧，先保证导航与底色尽快可用
+      afterFirstPaint(() => {
+        this.getBossInfo()
+        this.reportVisit()
+      })
 
       this.mobile = document.body.clientWidth < 1100
 
@@ -582,6 +793,7 @@
         } else {
           this.mobile = false
         }
+        this.updateHeaderOnImage()
       }
       window.addEventListener('resize', this.resizeHandler)
     },
@@ -731,15 +943,28 @@
         return this.$common.isEmpty(title) ? '博客' : title
       },
       // 站点 LOGO：优先用后台「网站设置 → 站点 LOGO」（web_info.logo），与头像 avatar 分开存储；
-      // 未配置时回退到内置 C 版品牌图标，按当前主题取深/浅两版；图片加载失败仍由 logoError 回退文字站名
+      // 未配置时：桌面用横版 LOGO（顶栏始终压在深色遮罩图上，固定取浅色墨的一版），
+      // 移动端保持图标版并按当前主题取深/浅两版；图片加载失败仍由 logoError 回退文字站名
       siteLogo() {
         const info = this.$store.state.webInfo || {}
         if (!this.$common.isEmpty(info.logo)) {
           return String(info.logo).trim()
         }
+        if (!this.isMobileLogo) {
+          return '/images/brand/jsnws-lockup-dark.svg'
+        }
         return this.$store.state.theme === 'dark'
           ? '/images/brand/jsnws-icon-dark.svg'
           : '/images/brand/jsnws-icon-light.svg'
+      },
+      // 与导航折叠同一判断：移动端用图标、桌面端用横版
+      isMobileLogo() {
+        return this.$common.mobile() || this.mobile
+      },
+      // 当前是否展示内置横版（用于关掉浅色主题的白色描边滤镜）
+      isBrandLockup() {
+        const info = this.$store.state.webInfo || {}
+        return this.$common.isEmpty(info.logo) && !this.isMobileLogo
       },
       // 卡片里代表站长（站点主人）：取站长账号（sys_user 中 bossUserId 对应用户）的名称，
       // 站点信息表 web_info 没有这个字段；缺失时兜底站点名称，绝不回落到登录用户名
@@ -795,6 +1020,15 @@
         return ref ? (ref.$el || ref) : null
       },
 
+      // 导航头像的完整容器（含 V 角标）：淡入淡出作用于整个容器，飞行结束后不留方块与角标
+      getNavAvatarWrap() {
+        const trigger = this.getNavAvatarEl()
+        if (!trigger) {
+          return null
+        }
+        return (trigger.closest && trigger.closest('.identity-v-wrap')) || trigger
+      },
+
       clearAvatarTimer() {
         if (this._avatarTimer) {
           window.clearTimeout(this._avatarTimer)
@@ -804,19 +1038,19 @@
 
       // 导航头像淡出/淡入：时长与飞行保持一致，避免重影或空档
       fadeNavAvatar(opacity, duration, easing) {
-        const trigger = this.getNavAvatarEl()
-        if (!trigger) {
+        const wrap = this.getNavAvatarWrap()
+        if (!wrap) {
           return
         }
-        trigger.style.transition = `opacity ${duration}s ${easing}`
-        trigger.style.opacity = opacity
+        wrap.style.transition = `opacity ${duration}s ${easing}`
+        wrap.style.opacity = opacity
       },
 
       clearNavAvatarTransition(delay) {
         window.setTimeout(() => {
-          const trigger = this.getNavAvatarEl()
-          if (trigger) {
-            trigger.style.transition = ''
+          const wrap = this.getNavAvatarWrap()
+          if (wrap) {
+            wrap.style.transition = ''
           }
         }, delay)
       },
@@ -840,8 +1074,9 @@
         })
       },
 
+      // 卡片头像与角标作为一个整体显隐：只藏头像会让角标提前停在卡片位置
       setCardAvatarVisible(visible = true) {
-        const target = document.querySelector('.nav-user-popper .nav-user-avatar')
+        const target = document.querySelector('.nav-user-popper .nav-user-head .identity-v-wrap')
         if (target) {
           target.style.visibility = visible ? 'visible' : ''
         }
@@ -862,6 +1097,7 @@
         }
         return {
           target,
+          wrap: target.closest('.identity-v-wrap') || target,
           scale: from.width / to.width,
           dx: (from.left + from.width / 2) - (to.left + to.width / 2),
           dy: (from.top + from.height / 2) - (to.top + to.height / 2)
@@ -876,14 +1112,14 @@
         if (!flight) {
           return false
         }
-        const {target, scale, dx, dy} = flight
+        const {target, wrap, scale, dx, dy} = flight
 
         // 起点：卡片头像先叠在导航头像处；导航头像用同一缓动淡出，避免两张头像同时在场
         this.clearAvatarTimer()
         target.style.transition = 'none'
         target.style.transformOrigin = 'center center'
         // 先在导航头像位置显形（此时它与导航头像完全重合），再飞向卡片位置
-        target.style.visibility = 'visible'
+        wrap.style.visibility = 'visible'
         target.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`
         this.fadeNavAvatar('0', 0.18, 'cubic-bezier(0.22, 0.61, 0.36, 1)')
         target.getBoundingClientRect()
@@ -910,9 +1146,10 @@
         const trigger = this.getNavAvatarEl()
         const cardRect = this._cardAvatarRect
         if (this.isReducedMotion() || !trigger || !cardRect) {
-          if (trigger) {
-            trigger.style.transition = ''
-            trigger.style.opacity = ''
+          const wrap = this.getNavAvatarWrap()
+          if (wrap) {
+            wrap.style.transition = ''
+            wrap.style.opacity = ''
           }
           return
         }
@@ -979,11 +1216,12 @@
           })
       },
       getWebInfo() {
-        this.$http.get(this.$constant.baseURL + '/webInfo/getWebInfo')
-          .then((res) => {
-            if (!this.$common.isEmpty(res.data)) {
-              this.$store.commit('loadWebInfo', res.data)
-              localStorage.setItem('defaultStoreType', res.data.defaultStoreType)
+        // 与路由守卫共用同一份请求：守卫已取过时这里直接复用结果，不再重复请求
+        fetchWebInfo()
+          .then((data) => {
+            if (!this.$common.isEmpty(data)) {
+              this.$store.commit('loadWebInfo', data)
+              localStorage.setItem('defaultStoreType', data.defaultStoreType)
             }
           })
           .catch((error) => {
@@ -1022,6 +1260,15 @@
       buildCssPicture() {
         let root = document.querySelector(':root')
         let webStaticResourcePrefix = this.$store.state.sysConfig['webStaticResourcePrefix']
+        // 前缀未配置时不拼 url(assets/...) ：否则会相对前端域名请求，必然 404（如 toolbar.jpg），
+        // 改为移除变量，让各处 CSS 的 var(--toolbar, 本地兜底图) 生效。
+        // 真正的静态资源需后端把文件放到 upload-base-dir（./resource）并配置正确前缀。
+        if (this.$common.isEmpty(webStaticResourcePrefix)) {
+          ['--commentURL', '--springBg', '--admireImage', '--toTop', '--backgroundPicture', '--toolbar'].forEach((name) => {
+            root.style.removeProperty(name)
+          })
+          return
+        }
         root.style.setProperty('--commentURL', 'url(' + webStaticResourcePrefix + 'assets/commentURL.png)')
         root.style.setProperty('--springBg', 'url(' + webStaticResourcePrefix + 'assets/springBg.png)')
         root.style.setProperty('--admireImage', 'url(' + webStaticResourcePrefix + 'assets/admireImage.jpg)')
@@ -1054,6 +1301,24 @@
       },
       onScrollPage() {
         this.scrollTop = document.documentElement.scrollTop || document.body.scrollTop
+        this.updateHeaderOnImage()
+      },
+      // 只在页面顶部、且头部下方确实压着背景图时启用蒙层；滚动后头部下方是正文卡片，不需要变白
+      updateHeaderOnImage() {
+        if (window.scrollY > 8) {
+          this.headerOnImage = false
+          return
+        }
+        const images = document.querySelectorAll('.background-image-index, .poem-image, .login-bg, .message-background')
+        let overImage = false
+        for (const image of images) {
+          const rect = image.getBoundingClientRect()
+          if (rect.width > 0 && rect.height > 0 && rect.top <= 60 && rect.bottom > 0) {
+            overImage = true
+            break
+          }
+        }
+        this.headerOnImage = overImage
       },
       changeMouseAnimation() {
         this.mouseAnimation = !this.mouseAnimation
@@ -1072,7 +1337,7 @@
   .toolbar-content {
     width: 100%;
     height: 60px;
-    color: var(--white);
+    color: var(--fontColor);
     /* 固定位置，不随滚动条滚动 */
     position: fixed;
     z-index: 100;
@@ -1081,21 +1346,54 @@
     transition: color 0.3s ease-in-out;
   }
 
-  /* 独立背景层：与移动抽屉同一张 --toolbar 图，cover 居中，叠主题遮罩保证白字对比度 */
-  .toolbar-content::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(var(--heroMask), var(--heroMask)),
-                var(--toolbar) center center / cover no-repeat;
-    z-index: 0;
-    pointer-events: none;
-  }
-
   /* 内容层压在背景层之上 */
   .toolbar-content > * {
     position: relative;
     z-index: 1;
+  }
+
+  /* 头部压在背景图（首页大图 / 诗句横幅 / 登录封面）上：顶部渐变蒙层 + 白字，保证导航可读。
+     窄屏已有玻璃底，不重复处理。 */
+  @media screen and (min-width: 768px) {
+    .toolbar-content.is-over-image {
+      color: var(--white);
+    }
+
+    .toolbar-content.is-over-image::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 120px;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.32) 52%, rgba(0, 0, 0, 0) 100%);
+    }
+
+    .toolbar-content.is-over-image .toolbar-title,
+    .toolbar-content.is-over-image .toolbar-title h2,
+    .toolbar-content.is-over-image .toolbar-mobile-menu,
+    .toolbar-content.is-over-image .nav-pill {
+      color: var(--white);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+    }
+
+    .toolbar-content.is-over-image .scroll-menu :deep(.nav-dropdown-trigger) {
+      color: var(--white);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+    }
+
+    .toolbar-content.is-over-image .nav-pill:hover,
+    .toolbar-content.is-over-image .scroll-menu :deep(.nav-dropdown-trigger:hover),
+    .toolbar-content.is-over-image .scroll-menu :deep(.nav-dropdown-trigger.is-open) {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .toolbar-content.is-over-image .nav-pill.is-active,
+    .toolbar-content.is-over-image .scroll-menu :deep(.nav-dropdown-trigger.is-active) {
+      color: var(--white);
+      background: rgba(255, 255, 255, 0.22);
+    }
   }
 
   .toolbar-title {
@@ -1103,11 +1401,11 @@
     cursor: pointer;
     display: flex;
     align-items: center;
-    /* 用文字投影代替底色，保证白字压在亮色内容上仍可读 */
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 8px rgba(0, 0, 0, 0.3);
+    font-family: var(--font-display);
+    text-shadow: none;
   }
 
-  /* 顶部站点 LOGO：高度固定、宽度等比，contain 保证不裁切不拉伸；flex 不参与压缩 */
+  /* 顶栏没有背景图，LOGO 直接压在页面底色上，只留轻微投影 */
   .toolbar-logo {
     display: block;
     height: 32px;
@@ -1118,18 +1416,8 @@
     object-fit: contain;
     object-position: center;
     overflow: visible;
-    border-radius: 8px;
-    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
-  }
-
-  /* 顶栏是半透明遮罩，首页横幅又是深色图：浅色主题的深色图标下半部会和深底糊在一起，
-     看起来像被裁掉；加一圈浅色描边把整枚图形勾出来（移动端有白色药丸底，不参与） */
-  @media screen and (min-width: 768px) {
-    html:not(.dark) .toolbar-logo {
-      filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.95))
-              drop-shadow(0 0 2px rgba(255, 255, 255, 0.6))
-              drop-shadow(0 1px 4px rgba(0, 0, 0, 0.4));
-    }
+    border-radius: var(--radius-sm);
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18));
   }
 
   /* 移动端（与导航折叠同一判断）LOGO 高度降为 26px，宽度 auto 等比不变形 */
@@ -1137,11 +1425,18 @@
     height: 26px;
   }
 
+  /* 内置横版本身是浅色墨，压在深色遮罩上不需要白色描边，只留一层轻微投影 */
+  @media screen and (min-width: 768px) {
+    html:not(.dark) .toolbar-logo--lockup {
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
+    }
+  }
+
   .toolbar-mobile-menu {
     font-size: 30px;
     margin-right: 15px;
     cursor: pointer;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 8px rgba(0, 0, 0, 0.3);
+    color: inherit;
   }
 
   .scroll-menu {
@@ -1149,25 +1444,27 @@
     display: flex;
     justify-content: flex-end;
     padding: 0;
-    /* 导航全透明，白字靠投影提高可读性 */
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 8px rgba(0, 0, 0, 0.3);
+    /* 顶栏透明，文字颜色跟随主题字体色 */
+    text-shadow: none;
   }
 
   .scroll-menu li {
     list-style: none;
     margin: 0 12px;
-    font-size: 17px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     height: 60px;
     line-height: 60px;
     position: relative;
     cursor: pointer;
   }
 
-  /* 追番图标：深底圆角矩形 + 白色播放三角，跟随文字颜色 */
+  /* 追番图标：描边电视框 + 实心播放三角，颜色全部跟随文字，避免浅色主题下糊成黑块 */
   .anime-nav-icon {
     width: 18px;
     height: 18px;
     display: block;
+    overflow: visible;
   }
 
   /* 后台入口图标：显示器轮廓，尺寸与 14px 文字等高，flex 居中即与文字居中对齐 */
@@ -1197,46 +1494,67 @@
     line-height: normal;
   }
 
-  /* 导航项统一规格：透明底 + 12px 圆角 + 14px 横向内边距，白字；悬停/激活用白色透明底区分 */
+  /* 导航项统一规格：透明底 + 12px 圆角 + 14px 横向内边距，文字跟随主题；悬停/激活用主题色透明底区分 */
   .nav-pill {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     height: 36px;
     padding: 0 14px;
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     background: transparent;
-    color: #ffffff;
-    font-size: 14px;
+    color: var(--fontColor);
+    font-size: var(--text-sm);
     font-weight: 500;
     letter-spacing: 1px;
-    line-height: 1;
+    line-height: var(--leading-sm);
     cursor: pointer;
     transition: background 0.2s ease, color 0.2s ease;
   }
 
   .nav-pill i,
   .nav-pill svg {
-    font-size: 15px;
-    color: #ffffff;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
+    color: inherit;
   }
 
   .nav-pill:hover {
-    background: rgba(255, 255, 255, 0.16);
+    background: color-mix(in srgb, var(--fontColor) 8%, transparent);
   }
 
   .nav-pill.is-active {
-    background: rgba(255, 255, 255, 0.26);
-    color: #ffffff;
+    background: color-mix(in srgb, var(--fontColor) 14%, transparent);
+    color: var(--fontColor);
   }
 
   .nav-pill.is-active i,
   .nav-pill.is-active svg {
-    color: #ffffff;
+    color: inherit;
   }
 
   .nav-pill.is-active:hover {
-    background: rgba(255, 255, 255, 0.34);
+    background: color-mix(in srgb, var(--fontColor) 18%, transparent);
+  }
+
+  /* 头部下拉触发器同样跟随主题文字色（抽屉内的行内菜单不受影响） */
+  .scroll-menu :deep(.nav-dropdown-trigger) {
+    color: var(--fontColor);
+  }
+
+  .scroll-menu :deep(.nav-dropdown-trigger:hover),
+  .scroll-menu :deep(.nav-dropdown-trigger.is-open) {
+    background: color-mix(in srgb, var(--fontColor) 8%, transparent);
+  }
+
+  .scroll-menu :deep(.nav-dropdown-trigger.is-active) {
+    color: var(--fontColor);
+    background: color-mix(in srgb, var(--fontColor) 14%, transparent);
+  }
+
+  .scroll-menu :deep(.nav-dropdown-trigger.is-active:hover),
+  .scroll-menu :deep(.nav-dropdown-trigger.is-active.is-open) {
+    background: color-mix(in srgb, var(--fontColor) 18%, transparent);
   }
 
   /* 与相邻菜单项间距 16px（poetize 实测）：相邻 li 自带 12px 右间距，这里补 4px */
@@ -1255,9 +1573,9 @@
     border-radius: 50%;
     background: var(--themeBackground);
     color: #ffffff;
-    font-size: 15px;
+    font-size: var(--text-md);
     font-weight: 400;
-    line-height: 1;
+    line-height: var(--leading-md);
     cursor: pointer;
     transition: background 0.2s ease, box-shadow 0.2s ease;
   }
@@ -1312,12 +1630,12 @@
     line-height: normal;
   }
 
-  /* 头像悬停卡片：按参考图 —— 宽 300 / 圆角 12 / 头像探出卡片顶部 / 条目 46 高 */
+  /* 头像悬停卡片：宽 300 / 圆角 12 / 头像探出卡片顶部 / 条目 46 高 */
   .nav-user-card {
     width: 300px;
     padding: 0 0 12px;
     background: var(--panelBg);
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     /* 只淡入，不做位移/缩放，避免干扰共享元素飞行的起止位置测量 */
     animation: navUserCardFade 0.16s ease-out both;
   }
@@ -1340,21 +1658,28 @@
     padding: 40px 0 8px;
   }
 
+  .nav-user-avatar-wrap {
+    /* 与导航头像同构：容器尺寸等于头像，V 角标才能按 26% / 右下 2% 落在同一几何位置 */
+    width: 64px;
+    height: 64px;
+    /* 抵消 head 的 40px 上内边距，让 64px 头像仍从卡片顶部探出 32px，总高不变 */
+    margin-top: -72px;
+  }
+
   .nav-user-avatar {
-    position: absolute;
-    top: -32px;
-    left: 50%;
-    margin-left: -32px;
+    position: static;
+    width: 64px;
+    height: 64px;
     background: var(--panelBg);
     box-shadow: 0 0 0 3px var(--panelBg), 0 0 0 4px rgba(31, 31, 31, 0.08);
   }
 
   .nav-user-name {
-    margin-top: 0;
+    margin-top: 8px;
     max-width: 220px;
-    font-size: 18px;
+    font-size: var(--text-lg);
     font-weight: 600;
-    line-height: 1.4;
+    line-height: var(--leading-lg);
     color: var(--panelText);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1367,7 +1692,8 @@
     gap: 12px;
     height: 46px;
     padding: 0 22px;
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     color: var(--panelTextSecondary);
     cursor: pointer;
     transition: background 0.2s ease, color 0.2s ease;
@@ -1379,7 +1705,8 @@
   }
 
   .nav-user-icon {
-    font-size: 18px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     color: var(--panelTextSecondary);
     transition: color 0.2s ease;
   }
@@ -1390,7 +1717,8 @@
 
   .nav-user-arrow {
     margin-left: auto;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--greyFont);
   }
 
@@ -1435,7 +1763,8 @@
     flex-wrap: wrap;
     justify-content: space-around;
     cursor: pointer;
-    font-size: 20px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
   }
 
   .my-setting i {
@@ -1520,7 +1849,7 @@
   .nav-user-popper.el-popper {
     padding: 0;
     border: none;
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     background: var(--panelBg);
     box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
   }
@@ -1554,9 +1883,9 @@
     transform: none !important;
   }
 
-  /* 共享元素飞行开始前先藏住卡片头像：否则卡片挂载的第一帧会和导航头像同时出现（开局重影） */
+  /* 共享元素飞行开始前先藏住卡片头像（含角标）：否则卡片挂载的第一帧会和导航头像同时出现（开局重影） */
   @media (prefers-reduced-motion: no-preference) {
-    .nav-user-popper .nav-user-avatar {
+    .nav-user-popper .nav-user-head .identity-v-wrap {
       visibility: hidden;
     }
   }

@@ -3,6 +3,7 @@ import { canEnterAdmin, clearAdminEntry } from '../utils/adminEntry'
 import { pageOpenState, isHistoryPop } from '../utils/pageOpen'
 import store from '../store'
 import constant from '../utils/constant'
+import { fetchWebInfo, readMaintenanceFlag } from '../utils/siteInfo'
 
 // 公开站点外壳
 const HomeLayout = () => import('../layout/HomeLayout.vue')
@@ -33,6 +34,11 @@ const routes = [
         path: '/archive',
         name: 'archive',
         component: () => import('../views/ArchiveView.vue')
+      },
+      {
+        path: '/sort',
+        name: 'sort',
+        component: () => import('../views/SortView.vue')
       },
       {
         path: '/graph',
@@ -78,6 +84,11 @@ const routes = [
         path: '/about',
         name: 'about',
         component: () => import('../views/AboutView.vue')
+      },
+      {
+        path: '/moments',
+        name: 'moments',
+        component: () => import('../views/MomentsView.vue')
       },
       {
         path: '/analytics',
@@ -136,6 +147,11 @@ const routes = [
         path: '/postEdit',
         name: 'postEdit',
         component: () => import('../views/admin/PostEditView.vue')
+      },
+      {
+        path: '/labelList',
+        name: 'labelList',
+        component: () => import('../views/admin/LabelListView.vue')
       },
       {
         path: '/sortList',
@@ -230,7 +246,7 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(process.env.BASE_URL),
   routes,
-  // 与旧项目一致：每次切换回到顶部
+  // 每次切换回到顶部
   scrollBehavior(to, from, savedPosition) {
     return savedPosition || { left: 0, top: 0 }
   }
@@ -240,8 +256,9 @@ const router = createRouter({
 const ADMIN_ROLE_PATHS = {
   '/welcome': [1, 2, 3, 5],
   '/main': [1],
-  '/postList': [1, 3, 5],
-  '/postEdit': [1, 3, 5],
+  '/postList': [1, 2, 3, 5],
+  '/postEdit': [1, 2, 3, 5],
+  '/labelList': [1, 2, 3, 5],
   '/sortList': [1, 5],
   '/resourceList': [1, 2, 5],
   '/commentList': [1, 2, 5],
@@ -254,7 +271,7 @@ const ADMIN_ROLE_PATHS = {
   '/musicList': [1, 2, 5],
   '/photoList': [1, 2, 5],
   '/userList': [1],
-  '/webEdit': [1, 5],
+  '/webEdit': [1],
   '/emailConfig': [1],
   '/configList': [1],
   '/navManage': [1]
@@ -287,31 +304,11 @@ function adminRoleLevel() {
   return type >= 2 && type <= 4 ? type : 4
 }
 
-// 旧版 /sort 已下架：sortId 能映射到分类名就进归档筛选态，映射不到就回归档总览
-function legacySortCategory(raw) {
-  const sortId = parseInt(Array.isArray(raw) ? raw[0] : raw, 10)
-  if (!Number.isFinite(sortId)) {
-    return Promise.resolve('')
-  }
-  const pick = (list) => {
-    const hit = (list || []).find(item => Number(item.id) === sortId)
-    return hit && hit.sortName ? hit.sortName : ''
-  }
-  const cached = pick(store.state.sortInfo)
-  if (cached) {
-    return Promise.resolve(cached)
-  }
-  // 本地缓存里没有（首次访问/过期）时现取一次分类数据
-  return fetch(constant.baseURL + '/webInfo/getSortInfo')
-    .then(res => res.json())
-    .then(json => pick(json && json.data))
-    .catch(() => '')
-}
-
-// 后台鉴权逻辑与旧项目保持一致（维护模式规则见下方守卫）
+// 后台鉴权：维护模式规则见下方守卫
 // ===== 维护模式 =====
-// 站点状态来自 web_info.status；5 秒缓存，避免每次路由切换都请求接口
-let maintenanceCache = { value: null, at: 0 }
+// 站点状态来自 web_info.status。守卫优先用本地缓存同步判断，不再为每次导航先等接口；
+// 首次访问没有缓存时最多等 250ms 做首判，避免维护站点先渲染正常内容再跳转。
+const MAINTENANCE_DECISION_MS = 250
 
 function readJson(key) {
   try {
@@ -331,22 +328,68 @@ function isBossUser() {
     (Number(user.id) === Number(constant.userId) && Number(user.userType) === 1)
 }
 
-function isMaintenanceOn() {
-  const now = Date.now()
-  if (maintenanceCache.value !== null && now - maintenanceCache.at < 5000) {
-    return Promise.resolve(maintenanceCache.value)
+// 站点已处于维护态时，异步刷新后把仍在正常页面上的访客补送到维护页
+function redirectToMaintenanceIfNeeded() {
+  if (isBossUser()) {
+    return
   }
-  return fetch(constant.baseURL + '/webInfo/getWebInfo')
-    .then(res => res.json())
-    .then(json => {
-      const on = Boolean(json && json.data) && json.data.status === false
-      maintenanceCache = { value: on, at: Date.now() }
-      return on
-    })
-    .catch(() => {
-      // 接口异常时回退本地缓存，避免把访客误挡在维护页
-      return Boolean(store.state.webInfo) && store.state.webInfo.status === false
-    })
+  const current = router.currentRoute.value
+  if (!current) {
+    return
+  }
+  if (current.path === '/maintenance' || current.path === '/user' || current.path === '/verify') {
+    return
+  }
+  if (current.matched.some(record => record.meta.adminArea)) {
+    return
+  }
+  router.replace({ path: '/maintenance' })
+}
+
+/**
+ * 最多等 MAINTENANCE_DECISION_MS 拿到最新站点状态：
+ * - fallbackOn=true（本地缓存明确维护中）：超时仍按维护处理，正常内容不会被渲染出来
+ * - fallbackOn=false（首次访问无缓存）：超时先放行，接口晚到且确实维护时再补跳
+ */
+function decideMaintenance(next, fallbackOn) {
+  let done = false
+  const finish = (on) => {
+    if (done) {
+      return
+    }
+    done = true
+    clearTimeout(timer)
+    if (on && !isBossUser()) {
+      next({ path: '/maintenance' })
+    } else {
+      next()
+    }
+  }
+  const timer = setTimeout(() => {
+    if (done) {
+      return
+    }
+    done = true
+    if (fallbackOn && !isBossUser()) {
+      next({ path: '/maintenance' })
+      // 缓存可能刚被关闭：继续刷新，下一次导航即可恢复正常
+      fetchWebInfo().catch(() => {})
+    } else {
+      next()
+      // 首判超时后接口才回来：确实维护中则补跳，避免访客停留在正常页面
+      fetchWebInfo()
+        .then((data) => {
+          if (data && data.status === false) {
+            redirectToMaintenanceIfNeeded()
+          }
+        })
+        .catch(() => {})
+    }
+  }, MAINTENANCE_DECISION_MS)
+
+  fetchWebInfo()
+    .then((data) => finish(Boolean(data) && data.status === false))
+    .catch(() => finish(fallbackOn))
 }
 
 router.beforeEach((to, from, next) => {
@@ -360,13 +403,7 @@ router.beforeEach((to, from, next) => {
     document.head.appendChild(heroPreload)
   }
 
-  // 老收藏链接不 404：/sort?sortId=1 → /archive?category=分类名
-  if (to.path.replace(/\/+$/, '') === '/sort') {
-    legacySortCategory(to.query.sortId).then((category) => {
-      next({path: '/archive', query: category ? {category} : {}})
-    })
-    return
-  }
+  // 老收藏链接不 404：/sort 仍是文章列表页，sortId/labelId 由页面自身识别
 
   // 页面打开动画：同页锚点/查询变化、浏览器回退与前进都不重播，避免闪一下
   const samePage = Boolean(from.name) && to.path === from.path
@@ -380,13 +417,22 @@ router.beforeEach((to, from, next) => {
       next()
       return
     }
-    isMaintenanceOn().then((on) => {
-      if (on) {
-        next()
-      } else {
-        next({ path: '/' })
-      }
-    })
+    fetchWebInfo()
+      .then((data) => {
+        if (Boolean(data) && data.status === false) {
+          next()
+        } else {
+          next({ path: '/' })
+        }
+      })
+      .catch(() => {
+        // 接口异常时回退本地缓存，避免把维护中的站点彻底锁死
+        if (readMaintenanceFlag() === true) {
+          next()
+        } else {
+          next({ path: '/' })
+        }
+      })
     return
   }
 
@@ -421,13 +467,21 @@ router.beforeEach((to, from, next) => {
   }
 
   // 前台访客页面：维护状态下只允许站长继续访问
-  isMaintenanceOn().then((on) => {
-    if (on && !isBossUser()) {
-      next({ path: '/maintenance' })
-    } else {
-      next()
-    }
-  })
+  const cachedMaintenance = readMaintenanceFlag()
+  if (cachedMaintenance === false) {
+    // 本地明确正常：立即放行渲染，接口在后台刷新（若刚开启维护则补跳）
+    next()
+    fetchWebInfo()
+      .then((data) => {
+        if (data && data.status === false) {
+          redirectToMaintenanceIfNeeded()
+        }
+      })
+      .catch(() => {})
+    return
+  }
+  // 缓存明确维护中，或首次访问没有缓存：最多等 250ms 确认，不阻塞首帧
+  decideMaintenance(next, cachedMaintenance === true)
 })
 
 // 一旦离开后台/后台登录页进入前台，立即作废本次进入标记

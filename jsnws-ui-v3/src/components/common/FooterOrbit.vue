@@ -1,5 +1,5 @@
 <template>
-  <!-- 页脚运行时长徽章里的地球：参考站 footer-orbit 同款（地球自转 + 月球环绕），尺寸沿用原图标槽位 -->
+  <!-- 页脚运行时长徽章里的地球：canvas 绘制自转 + 月球环绕，尺寸沿用原图标槽位 -->
   <span class="footer-orbit" aria-hidden="true">
     <img v-show="!ready && !failed"
          class="footer-orbit-poster"
@@ -144,7 +144,7 @@
           if (!ctx) {
             return;
           }
-          // 绘制坐标系固定 72×72；缓冲按设备像素比放大，DPR≥2 时与参考站一样是 144×144
+          // 绘制坐标系固定 72×72；缓冲区按设备像素比放大，避免高分屏发糊
           const dpr = Math.max(2, Math.min(window.devicePixelRatio || 1, 3));
           canvas.width = Math.round(72 * dpr);
           canvas.height = Math.round(72 * dpr);
@@ -280,13 +280,13 @@
 
 <style scoped>
   .footer-orbit {
-    /* 绝对定位在徽章左侧，64×64 不撑高徽章，与参考站页脚地球的悬浮方式一致 */
+    /* 绝对定位在徽章左侧：64×64，不撑高徽章 */
     position: absolute;
     top: 50%;
     left: 20px;
     display: inline-flex;
     flex-shrink: 0;
-    /* 参考站该 canvas 的 CSS 实际显示尺寸就是 64×64（144×144 是 2 倍像素缓冲） */
+    /* CSS 显示 64×64，canvas 内部缓冲为 2 倍像素 */
     width: 64px;
     height: 64px;
     transform: translateY(-50%);

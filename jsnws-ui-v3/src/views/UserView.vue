@@ -213,7 +213,7 @@
         </div>
         <div v-else-if="dialogTitle === '修改头像'">
           <UploadPicture :prefix="'userAvatar'" @addPicture="addPicture" :maxSize="1"
-                         :maxNumber="1"></UploadPicture>
+                         :maxNumber="1" :registerResource="true"></UploadPicture>
         </div>
         <div v-else-if="dialogTitle === '找回密码'">
           <div class="dialog-radio">
@@ -838,7 +838,7 @@
     width: 860px;
     max-width: calc(100% - 32px);
     min-height: 520px;
-    border-radius: 20px;
+    border-radius: var(--radius-lg);
     overflow: hidden;
     background: rgba(255, 255, 255, 0.12);
     border: 1px solid rgba(255, 255, 255, 0.35);
@@ -877,16 +877,17 @@
 
   .auth-title {
     margin: 0;
-    font-size: 1.7rem;
+    font-size: var(--text-xl);
+    line-height: var(--leading-xl);
     color: var(--fontColor);
     letter-spacing: 1px;
   }
 
   .auth-subtitle {
     margin: 10px 0 28px;
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
     color: var(--maxGreyFont);
-    line-height: 1.6;
+    line-height: var(--leading-sm);
   }
 
   .auth-input {
@@ -911,7 +912,7 @@
   }
 
   .auth-form :deep(.el-input__wrapper) {
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     padding: 4px 14px;
     background: var(--glassInputBg);
   }
@@ -940,7 +941,8 @@
     border-radius: var(--ui-btn-radius);
     box-shadow: var(--ui-btn-shadow);
     color: var(--ui-accent);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     background: var(--ui-btn-bg);
     transition: var(--ui-btn-transition);
@@ -971,7 +973,8 @@
     gap: 4px 8px;
     margin-top: 20px;
     text-align: center;
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: #6b7280;
   }
 
@@ -987,7 +990,8 @@
   }
 
   .auth-link-forgot {
-    font-size: 0.85rem;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   .auth-link {
@@ -1007,7 +1011,8 @@
     border: 1px solid transparent;
     border-radius: var(--ui-btn-radius);
     box-shadow: var(--ui-btn-shadow);
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 500;
     letter-spacing: normal;
     color: #fff;
@@ -1024,7 +1029,7 @@
     box-shadow: var(--ui-btn-shadow-hover);
   }
 
-  /* 按压瞬时缩放，与参考站 active:scale-95 一致 */
+  /* 按压瞬时缩放反馈 */
   .auth-submit:active {
     border-style: dashed;
     border-color: rgba(255, 255, 255, 0.55);
@@ -1121,7 +1126,7 @@
     max-width: 100%;
     margin: 0 auto;
     padding: 48px 46px;
-    border-radius: 20px;
+    border-radius: var(--radius-lg);
     border: 1px solid var(--cardBorder);
     background: var(--glassBg);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
@@ -1148,17 +1153,17 @@
 
   .user-title {
     margin: 14px 0 0;
-    font-size: 1.7rem;
+    font-size: var(--text-xl);
     font-weight: 700;
-    line-height: 1.3;
+    line-height: var(--leading-xl);
     letter-spacing: 1px;
-    color: var(--fontColor);
+    color: var(--ui-title-color);
   }
 
   .user-subtitle {
     margin: 8px 0 0;
-    font-size: 0.85rem;
-    line-height: 1.6;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--maxGreyFont);
   }
 
@@ -1186,9 +1191,9 @@
   }
 
   .user-label {
-    font-size: 0.9rem;
+    font-size: var(--text-sm);
     font-weight: 600;
-    line-height: 1.5;
+    line-height: var(--leading-sm);
     color: var(--maxGreyFont);
   }
 
@@ -1197,8 +1202,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    font-size: 0.9rem;
-    line-height: 1.6;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--fontColor);
     overflow-wrap: anywhere;
   }
@@ -1248,7 +1253,7 @@
       rgb(54, 72, 88) 100%);
   }
 
-  /* AI 站长用户名：淡紫扁平色（取自参考图），不做扫光，仅 5 级角色 */
+  /* AI 站长用户名：淡紫扁平色，不做扫光，仅 5 级角色 */
   .user-name-ai {
     color: #5c49c7;
   }
@@ -1275,11 +1280,12 @@
     gap: 3px;
     padding: 1px 8px;
     border: 1px solid rgba(90, 106, 122, 0.46);
-    border-radius: 5px;
+    border-radius: var(--radius-pill);
     overflow: hidden;
     background: rgba(90, 106, 122, 0.14);
     color: rgb(54, 72, 88);
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 18px;
     user-select: none;
@@ -1291,7 +1297,7 @@
     filter: drop-shadow(0 0 1.92px rgba(54, 72, 88, 0.2));
   }
 
-  /* 作者徽章：沿用优秀友链档（tier-3）蓝色配色，固定宽度与主理人徽章对齐 */
+  /* 作者徽章：沿用优秀友链档（tier-3）蓝色配色，内边距随文字自适应 */
   .user-author-badge {
     --badge-sheen: rgb(150, 211, 255);
     position: relative;
@@ -1299,14 +1305,14 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    width: 66px;
-    padding: 1px 0;
+    padding: 1px 8px;
     border: 1px solid color-mix(in srgb, var(--themeBackground) 46%, transparent);
-    border-radius: 5px;
+    border-radius: var(--radius-pill);
     overflow: hidden;
     background: color-mix(in srgb, var(--themeBackground) 14%, transparent);
     color: rgb(23, 139, 192);
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 18px;
     white-space: nowrap;
@@ -1328,11 +1334,12 @@
     gap: 3px;
     padding: 1px 8px;
     border: 1px solid rgba(232, 173, 37, 0.46);
-    border-radius: 5px;
+    border-radius: var(--radius-pill);
     overflow: hidden;
     background: rgba(232, 173, 37, 0.14);
     color: rgb(150, 112, 20);
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 18px;
     user-select: none;
@@ -1344,17 +1351,18 @@
     filter: drop-shadow(0 0 1.92px rgba(150, 112, 20, 0.2));
   }
 
-  /* AI 站长徽章：淡紫底 + 紫字 + 全圆角胶囊 + 浅紫细描边（色值取自参考图），扁平不扫光 */
+  /* AI 站长徽章：淡紫底 + 紫字 + 全圆角胶囊 + 浅紫细描边，扁平不扫光 */
   .user-ai-badge {
     display: inline-flex;
     align-items: center;
     gap: 3px;
     padding: 1px 9px;
     border: 1px solid #c3b9ff;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: #e5e2ff;
     color: #5c49c7;
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 18px;
     white-space: nowrap;
@@ -1376,7 +1384,7 @@
     color: #cfc7ff;
   }
 
-  /* 站点名称徽章：复用留言页同款主理人色系徽章（含白色高光扫光） */
+  /* 站点名称徽章：主理人色系，含白色高光扫光 */
   .user-site-badge {
     --badge-sheen: rgba(255, 255, 255, 0.62);
     position: relative;
@@ -1385,14 +1393,17 @@
     gap: 3px;
     padding: 1px 8px;
     border: 1px solid rgba(230, 0, 18, 0.46);
-    border-radius: 5px;
+    border-radius: var(--radius-pill);
     overflow: hidden;
     background: rgba(230, 0, 18, 0.12);
     color: rgb(230, 0, 18);
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 18px;
     max-width: 180px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     user-select: none;
     box-shadow: 0 1px 3px rgba(230, 0, 18, 0.12);
   }
@@ -1403,7 +1414,7 @@
     filter: drop-shadow(0 0 1.92px rgba(230, 0, 18, 0.25));
   }
 
-  /* 主理人徽章：与评论区主理人徽章同款红色配色，尺寸节奏对齐个人中心其他角色徽章 */
+  /* 主理人徽章：红色配色，尺寸与其他角色徽章一致 */
   .user-boss-badge {
     --badge-sheen: rgba(255, 255, 255, 0.62);
     position: relative;
@@ -1412,11 +1423,12 @@
     gap: 3px;
     padding: 1px 8px;
     border: 1px solid rgba(230, 0, 18, 0.52);
-    border-radius: 5px;
+    border-radius: var(--radius-pill);
     overflow: hidden;
     background: rgba(230, 0, 18, 0.18);
     color: rgb(230, 0, 18);
-    font-size: 11px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 600;
     line-height: 18px;
     user-select: none;
@@ -1429,7 +1441,7 @@
     filter: drop-shadow(0 0 1.92px rgba(230, 0, 18, 0.25));
   }
 
-  /* 管理员 / 作者 / 正式会员徽章流光：与主理人名字同款 115deg 遮罩扫光（mask-size 238%、mask-position 100%→0%、3s 线性循环），颜色由 --badge-sheen 提供 */
+  /* 管理员 / 作者 / 正式会员徽章流光：115deg 遮罩扫光，颜色由 --badge-sheen 提供 */
   /* 站点名称与主理人徽章共用同一套扫光，保证两枚徽章同时起扫 */
   .user-member-badge::after,
   .user-author-badge::after,
@@ -1558,7 +1570,7 @@
       rgb(230, 232, 234) 100%);
   }
 
-  /* 深色站点名称徽章：与留言页同款深色主理人色系 */
+  /* 深色站点名称徽章：深色主理人色系 */
   html.dark .user-site-badge {
     border-color: rgba(255, 59, 74, 0.46);
     background: rgba(255, 59, 74, 0.14);
@@ -1584,7 +1596,7 @@
 
   /* 输入框：与登录卡片同一规格 */
   .user-form :deep(.el-input__wrapper) {
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     padding: 4px 14px;
     background: var(--glassInputBg);
     box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.35) inset;
@@ -1597,7 +1609,8 @@
 
   .user-form :deep(.el-input__inner) {
     height: 40px;
-    font-size: 0.9rem;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--fontColor);
   }
 
@@ -1609,13 +1622,13 @@
   .user-form :deep(.el-textarea__inner) {
     min-height: 96px !important;
     padding: 10px 14px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: var(--glassInputBg);
     box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.35) inset;
     color: var(--fontColor);
     font-family: inherit;
-    font-size: 0.9rem;
-    line-height: 1.6;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     transition: box-shadow 0.2s ease;
   }
 
@@ -1644,7 +1657,8 @@
 
   .user-form :deep(.el-radio__label) {
     padding-left: 6px;
-    font-size: 0.9rem;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--fontColor);
   }
 
@@ -1662,10 +1676,10 @@
     align-items: center;
     height: 26px;
     padding: 0 10px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     border: 1px solid rgba(64, 158, 255, 0.35);
-    font-size: 0.8rem;
-    line-height: 1;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--themeBackground);
     background: rgba(64, 158, 255, 0.08);
     cursor: pointer;
@@ -1699,7 +1713,8 @@
     border: 1px solid transparent;
     border-radius: var(--ui-btn-radius);
     box-shadow: var(--ui-btn-shadow);
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 500;
     letter-spacing: normal;
     color: #fff;
@@ -1739,7 +1754,8 @@
 
   .dialog-label {
     margin: 16px 0 8px;
-    font-size: 0.9rem;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 600;
     color: var(--fontColor);
   }
@@ -1805,7 +1821,8 @@
     height: 44px;
     padding: 12px 20px;
     border-radius: var(--ui-btn-radius);
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 500;
     box-shadow: var(--ui-btn-shadow);
     transition: var(--ui-btn-transition);
@@ -1926,7 +1943,7 @@
 
     .user-info {
       padding: 30px 20px;
-      border-radius: 16px;
+      border-radius: var(--radius-lg);
     }
 
     .user-header {
@@ -1935,7 +1952,9 @@
     }
 
     .user-title {
-      font-size: 1.5rem;
+      font-size: var(--text-xl);
+      line-height: var(--leading-xl);
+      line-height: var(--leading-xl);
     }
 
     .user-form {

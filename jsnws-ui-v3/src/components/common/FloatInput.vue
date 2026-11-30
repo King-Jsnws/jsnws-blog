@@ -17,9 +17,11 @@
 
 <script>
   /**
-   * 浮动标签输入框：登录页、注册页、找回密码弹窗共用
-   * 标签静止时作为占位文字停在输入框内；聚焦或有内容时上浮缩小并压在上边框上。
-   * 边框不用背景色遮挡，而是用 clip-path 在上边框「标签宽度」区间真正挖空，标签背后保持透明。
+   * 浮动标签输入框：登录页、注册页、找回密码弹窗、留言/评论输入胶囊共用
+   * 标签静止时作为占位文字停在输入框内；聚焦或有内容时上浮缩小并骑在上边框线上。
+   * 实心输入框（fill）：标签骑在上边框线上，标签本体透明，只在上边框的标签区间
+   * 用一条与边框同高、颜色取输入框底色的细条切断边框，因此不产生色块、也不挖空露底。
+   * 透明胶囊（留言/评论）：标签背景保持透明，用 clip-path 按标签宽度挖开 1px 边框。
    * 聚焦态由 CSS :focus-within 驱动，键盘 Tab 聚焦同样生效。
    */
   export default {
@@ -39,8 +41,8 @@
         type: String,
         required: true
       },
-      // 输入框自身有实心底色（白底胶囊 / 玻璃底）时为 true：
-      // 骑线标签会被底色上沿横切，需要在同区间把底色一并挖空，见 .has-fill 样式
+      // 输入框自身有实心底色（白底 / 玻璃底）时为 true：
+      // 这类输入框的标签骑线，并在字形背后用同色细条切断边框，见 .has-fill 样式
       fill: {
         type: Boolean,
         default: false
@@ -111,11 +113,10 @@
     --float-label-active-color: var(--fontColor);
     --float-accent-color: var(--floatAccent);
     --float-label-size: 0.9rem;
+    /* 上浮标签始终透明；骑线时可给一层与页面底色一致的极细描边，避免字形和边框糊在一起 */
+    --float-label-halo: transparent;
     /* 缺口高度只需盖住 1px 上边框，再留 2px 余量 */
     --float-notch-height: 3px;
-    /* 底色挖空深度：标签盒下沿在 field 顶边下约 7.4px（0.9rem/1.2 行高缩放 0.8 后），
-       取 8px 刚好盖过字形最低点，又不至于在白底胶囊里露出一条多余的切口 */
-    --float-notch-depth: 8px;
     /* 缺口比标签盒左右各多 2px，先于字形张开 */
     --float-notch-start: calc(var(--float-notch-left) - 2px);
   }
@@ -153,50 +154,13 @@
   /* 上浮后：在上边框的标签区间挖空，标签背后完全透明（不是铺一块底色）。
      用 clip-path 而不是 mask-composite：mask 的多层合成在部分浏览器/内核里不生效，
      会退化成「整条边框不透明」，表现为标签飞上去但缺口没开。 */
-  .float-field:focus-within .float-border,
-  .float-field.is-filled .float-border {
+  .float-field:not(.has-fill):focus-within .float-border,
+  .float-field:not(.has-fill).is-filled .float-border {
     clip-path: polygon(
       0 0,
       var(--float-notch-start) 0,
       var(--float-notch-start) var(--float-notch-height),
       calc(var(--float-notch-start) + var(--float-notch-width)) var(--float-notch-height),
-      calc(var(--float-notch-start) + var(--float-notch-width)) 0,
-      100% 0,
-      100% 100%,
-      0 100%
-    );
-  }
-
-  /* 实心底输入框（白底胶囊 / 玻璃底）骑线时，底色的上沿会从标签字形中间横穿，
-     表现为半截字踩在卡片色上、半截踩在输入框底色上的一道接缝。
-     在与边框缺口完全相同的 x 区间里把底色也向下挖开，深度盖过标签盒底部与下伸部，
-     标签整块落在卡片底色上，接缝消失。未开缺口时多边形宽度为 0，不改变静止观感。 */
-  /* 直接子级 input：留言页这类用插槽塞进来的原生输入框（底色画在 input 自己身上）；
-     el-input 的 .el-input__inner 不带底色，只裁外层 wrapper，避免多裁一层文字 */
-  .float-field.has-fill > :deep(input),
-  .float-field.has-fill :deep(.el-input__wrapper) {
-    clip-path: polygon(
-      0 0,
-      var(--float-notch-start) 0,
-      var(--float-notch-start) 0,
-      var(--float-notch-start) 0,
-      var(--float-notch-start) 0,
-      100% 0,
-      100% 100%,
-      0 100%
-    );
-    transition: clip-path 0.18s ease;
-  }
-
-  .float-field.has-fill:focus-within > :deep(input),
-  .float-field.has-fill.is-filled > :deep(input),
-  .float-field.has-fill:focus-within :deep(.el-input__wrapper),
-  .float-field.has-fill.is-filled :deep(.el-input__wrapper) {
-    clip-path: polygon(
-      0 0,
-      var(--float-notch-start) 0,
-      var(--float-notch-start) var(--float-notch-depth),
-      calc(var(--float-notch-start) + var(--float-notch-width)) var(--float-notch-depth),
       calc(var(--float-notch-start) + var(--float-notch-width)) 0,
       100% 0,
       100% 100%,
@@ -226,6 +190,11 @@
     z-index: 2;
     transform-origin: left center;
     background: transparent;
+    text-shadow:
+      1px 0 0 var(--float-label-halo),
+      -1px 0 0 var(--float-label-halo),
+      0 1px 0 var(--float-label-halo),
+      0 -1px 0 var(--float-label-halo);
     transition: top 0.18s ease, transform 0.18s ease, color 0.18s ease;
   }
 
@@ -241,6 +210,26 @@
 
   .float-field:focus-within .float-label {
     color: var(--float-accent-color);
+  }
+
+  /* 实心输入框（登录 / 注册 / 找回密码）：骑线标签的上半截落在表单面板上、
+     下半截落在输入框内，两处底色不同（面板 --glassBg vs 输入框 --glassInputBg），
+     所以不能给整块标签铺底色，否则面板一侧会露出色块。
+     改为标签本体保持透明，只用一条与边框同高、颜色取输入框底色的细条压在边框上，
+     在字形背后把 1px 边框切断：视觉上是边框到标签处自然断开，且不产生任何色块。
+     细条宽高按标签缩放前的尺寸给：高 2px 缩放后约 1.6px，刚好盖住 1px 边框；
+     left/right 为 0，连同左右各 6px 的 padding 一起断开，字形不贴断口边缘。 */
+  .float-field.has-fill:focus-within .float-label::after,
+  .float-field.has-fill.is-filled .float-label::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(50% - 1px);
+    height: 2px;
+    background: var(--float-label-bg, var(--glassInputBg, #ffffff));
+    pointer-events: none;
+    z-index: -1;
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -107,7 +107,6 @@
 </template>
 
 <script>
-  // 旧项目使用异步组件加载，Vue 3 改为静态导入
   import UploadPicture from "../../components/common/UploadPicture.vue";
 
   export default {

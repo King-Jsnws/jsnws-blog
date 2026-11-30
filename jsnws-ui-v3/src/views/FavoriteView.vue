@@ -6,7 +6,6 @@
     </div>
 
     <div class="favorite-container">
-      <!-- 内容 -->
       <div class="favorite-content">
         <!-- 友链 -->
         <div class="my-animation-slide-bottom">

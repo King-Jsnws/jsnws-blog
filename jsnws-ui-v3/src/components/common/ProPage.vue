@@ -120,7 +120,8 @@
     text-align: center;
     border-radius: 50%;
     color: var(--fontColor);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     cursor: pointer;
   }
 

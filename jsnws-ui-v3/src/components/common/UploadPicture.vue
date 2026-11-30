@@ -48,8 +48,13 @@
 
 <script>
   import upload from '../../utils/ajaxUpload';
+  import { ElUpload } from 'element-plus';
+  import 'element-plus/es/components/upload/style/css.mjs';
 
   export default {
+    components: {
+      ElUpload
+    },
     props: {
       isAdmin: {
         type: Boolean,
@@ -218,7 +223,7 @@
     width: 100%;
     padding: 18px 12px;
     border: 1px dashed var(--cardBorder);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: var(--subtleBg);
     transition: border-color .2s, background-color .2s;
   }
@@ -233,7 +238,8 @@
   }
 
   .upload-admin :deep(.el-upload__text) {
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: #4c6fff;
   }
 
@@ -246,14 +252,16 @@
     border-radius: 50%;
     background: var(--el-color-primary-light-9);
     color: #4c6fff;
-    font-size: 16px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     line-height: 22px;
     text-align: center;
   }
 
   .upload-admin :deep(.el-upload__tip) {
     margin-top: 6px;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--greyFont);
   }
 
@@ -262,7 +270,7 @@
   }
 
   .upload-admin :deep(.el-upload-list--picture .el-upload-list__item) {
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
   }
 
   .upload-admin .upload-submit {

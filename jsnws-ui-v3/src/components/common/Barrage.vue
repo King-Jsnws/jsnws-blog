@@ -78,22 +78,22 @@
     height: 40px;
     padding: 0 18px 0 5px;
     border: 1px solid var(--barrage-border);
-    border-radius: 20px;
+    border-radius: var(--radius-lg);
     background: var(--barrage-bg);
     backdrop-filter: blur(6px) saturate(120%);
     -webkit-backdrop-filter: blur(6px) saturate(120%);
     box-shadow: var(--barrage-shadow);
     color: var(--barrage-text);
-    font-size: 15px;
+    font-size: var(--text-md);
     font-weight: 600;
-    line-height: 1;
+    line-height: var(--leading-md);
     white-space: nowrap;
     animation-name: barrage-move;
     animation-timing-function: linear;
     animation-fill-mode: both;
   }
 
-  /* 头像：24px 圆形，外圈 2px 取自参考图的绿色描边 */
+  /* 头像：24px 圆形，外圈 2px 绿色描边 */
   .barrage-avatar {
     flex: 0 0 auto;
     box-sizing: border-box;
@@ -104,7 +104,7 @@
     object-fit: cover;
   }
 
-  /* 无头像时与参考图一致：绿色圆 + 白色「匿」字 */
+  /* 无头像时：绿色圆 + 白色「匿」字 */
   .barrage-avatar-fallback {
     display: flex;
     align-items: center;
@@ -112,9 +112,9 @@
     border: none;
     background: var(--barrage-accent);
     color: #fff;
-    font-size: 11px;
+    font-size: var(--text-xs);
     font-weight: 700;
-    line-height: 1;
+    line-height: var(--leading-xs);
   }
 
   /* 昵称：比正文小一号、更浅，与内容形成层级；过长时省略，不撑出屏幕 */
@@ -124,7 +124,8 @@
     max-width: 9em;
     overflow: hidden;
     color: var(--barrage-name);
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     text-overflow: ellipsis;
   }
@@ -143,7 +144,8 @@
       padding: 0 14px 0 4px;
       gap: 7px;
       border-radius: 17px;
-      font-size: 13px;
+      font-size: var(--text-sm);
+      line-height: var(--leading-sm);
     }
 
     .barrage-avatar {
@@ -158,7 +160,9 @@
 
     .barrage-name {
       max-width: 6em;
-      font-size: 12px;
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
+      line-height: var(--leading-xs);
     }
   }
 

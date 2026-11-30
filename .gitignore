@@ -25,6 +25,15 @@ resource/
 /perf/
 *.tar.gz
 
+# 本地资料快照与预览产物（不随仓库发布）
+/rainzt-moments-clone/
+/moments-preview/
+/perf-evidence/
+/.trae/
+/jsnws-ui-v3/ref-*.html
+/jsnws-ui-v3/ref-*.txt
+/jsnws-ui-v3/public/images/brand/lockup-preview.png
+
 # 本地数据库备份（仅忽略仓库根目录，保留 resources/sql 下的建表脚本）
 /*.sql
 

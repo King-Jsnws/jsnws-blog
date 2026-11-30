@@ -38,7 +38,7 @@
     width: 100%;
     max-width: 460px;
     padding: 40px 32px;
-    border-radius: 16px;
+    border-radius: var(--radius-lg);
     background: #ffffff;
     text-align: center;
     box-shadow: 0 18px 46px rgba(31, 45, 61, 0.12);
@@ -46,27 +46,31 @@
 
   .maintenance-badge {
     margin: 0 0 14px;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     letter-spacing: 3px;
     color: #a0a6b4;
   }
 
   .maintenance-title {
     margin: 0 0 12px;
-    font-size: 24px;
+    font-size: var(--text-xl);
+    line-height: var(--leading-xl);
     font-weight: 600;
     word-break: break-all;
   }
 
   .maintenance-text {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     color: #606266;
   }
 
   .maintenance-tip {
     margin: 22px 0 0;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: #909399;
   }
 

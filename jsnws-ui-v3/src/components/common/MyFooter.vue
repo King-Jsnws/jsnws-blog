@@ -13,7 +13,7 @@
       <!-- 徽章：建站运行时长，起点取站点信息里的 createTime，按秒实时更新；取不到时整块隐藏 -->
       <div class="footer-extra">
         <div class="footer-badge" v-if="hasSiteStart">
-          <!-- 参考站同款地球：canvas 渲染地球自转 + 月球环绕，按参考站实际显示尺寸 64×64 -->
+          <!-- 页脚地球：canvas 渲染自转 + 月球环绕，显示尺寸 64×64 -->
           <FooterOrbit></FooterOrbit>
           <span class="badge-text">本站已运行 {{ uptime.days }} 天 {{ uptime.hours }} 小时 {{ uptime.minutes }} 分 {{ uptime.seconds }} 秒</span>
           <svg class="badge-sparkle" viewBox="0 0 24 24" aria-hidden="true">
@@ -98,6 +98,8 @@
 
 <script>
   import FooterOrbit from "./FooterOrbit.vue";
+  import { sharedGet } from "../../utils/sharedGet";
+  import { afterFirstPaint } from "../../utils/afterPaint";
 
   export default {
     components: {
@@ -167,7 +169,10 @@
     created() {
       this.refreshUptime()
       this.uptimeTimer = setInterval(this.refreshUptime, 1000)
-      this.getHistoryInfo()
+      // 页脚的访客汇总不在首屏：首帧后再取，与站点信息卡共用同一份请求
+      afterFirstPaint(() => {
+        this.getHistoryInfo()
+      })
     },
     beforeUnmount() {
       clearInterval(this.uptimeTimer)
@@ -189,7 +194,7 @@
       },
       // 统计接口公开可读；失败时保持空位，不显示假数据
       getHistoryInfo() {
-        this.$http.get(this.$constant.baseURL + '/webInfo/getVisitSummary').then((res) => {
+        sharedGet(this.$http, this.$constant.baseURL + '/webInfo/getVisitSummary').then((res) => {
           if (!this.$common.isEmpty(res.data)) {
             this.historyInfo = res.data
           }
@@ -265,7 +270,6 @@
   .footer-avatar {
     flex-shrink: 0;
     margin-right: 32px;
-    box-shadow: 5px 11px 30px 20px rgba(255, 255, 255, 0.1);
     transition: transform 0.3s ease;
   }
 
@@ -275,8 +279,8 @@
 
   .footer-desc {
     width: 90%;
-    font-size: 14px;
-    line-height: 1.8;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--maxGreyFont);
     text-align: left;
     white-space: pre-line;
@@ -309,10 +313,10 @@
     min-height: 68px;
     padding: 6px 18px 6px 94px;
     border: 1px solid var(--borderColor);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--cardBg);
-    font-size: 13px;
-    line-height: 1.6;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--maxGreyFont);
   }
 
@@ -335,7 +339,8 @@
     justify-content: center;
     width: 100%;
     margin-top: 14px;
-    font-size: 13px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--maxGreyFont);
   }
 
@@ -403,8 +408,8 @@
     align-items: center;
     justify-content: center;
     width: 100%;
-    font-size: 12px;
-    line-height: 1.9;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     text-align: center;
     color: var(--maxGreyFont);
   }
@@ -429,9 +434,9 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 14px;
+    font-size: var(--text-sm);
     font-weight: 500;
-    line-height: 1.4;
+    line-height: var(--leading-sm);
     cursor: default;
   }
 
@@ -459,7 +464,8 @@
 
   .footer-powered {
     margin-top: 4px;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     letter-spacing: 0.4px;
     color: var(--maxGreyFont);
     opacity: 0.75;
@@ -471,7 +477,8 @@
     align-items: center;
     justify-content: center;
     margin-top: 22px;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
   }
 
   .icp + .icp {
@@ -484,7 +491,8 @@
     gap: 5px;
     white-space: nowrap;
     color: var(--maxGreyFont);
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     text-decoration: none;
     transition: all 0.3s;
   }
@@ -537,11 +545,14 @@
       box-sizing: border-box;
       min-height: 68px;
       padding: 5px 12px 5px 94px;
-      font-size: 12px;
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
     }
 
     .footer-stats {
-      font-size: 12px;
+      font-size: var(--text-xs);
+      line-height: var(--leading-xs);
+      line-height: var(--leading-xs);
     }
 
     .stat-item {

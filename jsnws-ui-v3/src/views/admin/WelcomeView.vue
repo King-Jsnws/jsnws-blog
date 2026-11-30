@@ -206,6 +206,11 @@
         return !!this.admin.isBoss || Number(this.admin.userType) === 5;
       },
 
+      // 网站设置只对真正的站长开放：userType 5（AI 站长）不算，与后台侧边栏一致
+      isSiteOwner() {
+        return this.admin.isBoss === true;
+      },
+
       // 访问统计明细仅对主理人/管理员开放；作者只看公开的汇总计数，避免 300 被踢下线
       canViewVisitDetail() {
         if (this.admin.isBoss) {
@@ -305,7 +310,7 @@
           bg: "rgba(249, 115, 22, 0.12)",
           color: "#f97316"
         }];
-        if (this.isBoss) {
+        if (this.isSiteOwner) {
           links.push({
             path: "/webEdit",
             title: "网站设置",

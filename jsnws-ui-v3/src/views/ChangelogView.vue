@@ -115,6 +115,7 @@
   import MyAside from "../components/common/MyAside.vue";
   import ArchiveSidebar from "../components/common/ArchiveSidebar.vue";
   import fallbackChangelog from "../assets/data/changelog.json";
+  import { sharedGet } from "../utils/sharedGet";
 
   export default {
     name: "ChangelogView",
@@ -147,7 +148,7 @@
     },
     methods: {
       getChangelog() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/listChangelog")
+        sharedGet(this.$http, this.$constant.baseURL + "/webInfo/listChangelog")
           .then((res) => {
             const list = Array.isArray(res.data) ? res.data : [];
             this.entryList = this.normalizeList(list);
@@ -183,7 +184,8 @@
       },
       versionLabel(entry) {
         const version = String(entry.version || "");
-        return /^v/i.test(version) ? version.toUpperCase() : "V" + version;
+        // 版本号按 V大.次.末 存储，统一大写 V 后原样展示
+        return /^v/i.test(version) ? version.toUpperCase() : version;
       },
       dotDate(date) {
         return String(date || "").replace(/-/g, ".");
@@ -254,7 +256,7 @@
     }
   }
 
-  /* ---------- 公告页：与参考站 /changelog/ 同一套结构与实测尺寸 ---------- */
+  /* ---------- 公告页 ---------- */
   .notice-page {
     --notice-ink: var(--fontColor);
     --notice-muted: var(--greyFont);
@@ -309,7 +311,8 @@
     border-radius: .5rem;
     color: var(--themeBackground);
     background: color-mix(in oklab, var(--themeBackground) 13%, transparent);
-    font-size: .76rem;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 850;
   }
 
@@ -324,9 +327,9 @@
     color: #fff;
     background: linear-gradient(135deg, #00b7ff, #007aff);
     box-shadow: 0 .42rem 1rem #00b7ff4d, inset 0 1px #ffffff61;
-    font-size: .7rem;
+    font-size: var(--text-xs);
     font-weight: 950;
-    line-height: 1;
+    line-height: var(--leading-xs);
     letter-spacing: 0;
   }
 
@@ -352,8 +355,8 @@
   .notice-hero h1 {
     margin: 0;
     color: var(--notice-ink);
-    font-size: 1.35rem;
-    line-height: 1.35;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     font-weight: 900;
     letter-spacing: 0;
   }
@@ -361,8 +364,8 @@
   .notice-hero p {
     margin: .65rem 0 0;
     color: var(--notice-muted);
-    font-size: .88rem;
-    line-height: 1.72;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   .notice-version {
@@ -374,7 +377,8 @@
     border-radius: .65rem;
     color: var(--notice-muted);
     background: color-mix(in oklab, var(--themeBackground) 9%, transparent);
-    font-size: .76rem;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 800;
   }
 
@@ -393,7 +397,8 @@
     gap: .38rem;
     margin: 0 0 .55rem;
     color: var(--notice-soft);
-    font-size: .76rem;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 900;
   }
 
@@ -406,7 +411,8 @@
     border-radius: .5rem;
     color: var(--notice-muted);
     text-decoration: none;
-    font-size: .82rem;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 850;
     transition: background .2s, color .2s, transform .2s;
   }
@@ -420,7 +426,7 @@
   .notice-nav i {
     width: .42rem;
     height: .42rem;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--themeBackground);
     flex: none;
   }
@@ -463,8 +469,8 @@
     align-items: center;
     gap: .38rem;
     color: var(--notice-ink);
-    font-size: .83rem;
-    line-height: 1.35;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
   }
 
   .history-new-badge {
@@ -474,8 +480,9 @@
     min-height: 1.35rem;
     padding: .18rem .5rem;
     border: 2px solid color-mix(in oklab, var(--cardBg) 92%, transparent);
-    border-radius: 999px;
-    font-size: .66rem;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     transform: rotate(4deg);
   }
 
@@ -485,8 +492,8 @@
 
   .history-entry span {
     color: var(--notice-muted);
-    font-size: .75rem;
-    line-height: 1.48;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
   }
 
   .notice-content {
@@ -520,10 +527,11 @@
     align-items: center;
     min-height: 1.75rem;
     padding: .32rem .55rem;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     color: var(--themeBackground);
     background: color-mix(in oklab, var(--themeBackground) 12%, transparent);
-    font-size: .75rem;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 900;
   }
 
@@ -547,15 +555,16 @@
   .notice-main .section-head h2 {
     margin: 0;
     color: var(--notice-ink);
-    font-size: 1.05rem;
-    line-height: 1.42;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
     font-weight: 900;
     letter-spacing: 0;
   }
 
   .notice-main .section-index {
     color: var(--themeBackground);
-    font-size: .78rem;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 900;
   }
 
@@ -592,7 +601,8 @@
     border-radius: .55rem;
     background: color-mix(in oklab, var(--themeBackground) 12%, transparent);
     color: var(--themeBackground);
-    font-size: .75rem;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     font-weight: 900;
   }
 
@@ -612,7 +622,8 @@
 
   .notice-empty h2 {
     color: var(--notice-ink);
-    font-size: 1.05rem;
+    font-size: var(--text-md);
+    line-height: var(--leading-md);
   }
 
   .notice-empty p {

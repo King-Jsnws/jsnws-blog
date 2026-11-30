@@ -3,6 +3,8 @@ package com.jsnws.server.job;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.jsnws.server.entity.Friend;
+import com.jsnws.server.entity.FriendFeedItem;
+import com.jsnws.server.mapper.FriendFeedItemMapper;
 import com.jsnws.server.mapper.FriendMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,7 +30,9 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,7 +51,11 @@ public class FriendMonitorJob {
     private static final Logger log = LoggerFactory.getLogger(FriendMonitorJob.class);
     private static final Pattern IPV4 = Pattern.compile("^172\\.(\\d+)\\..*");
 
+    private static final Pattern HTML_TAG = Pattern.compile("<[^>]+>");
+    private static final Pattern WHITESPACE = Pattern.compile("\\s+");
+
     private final FriendMapper friendMapper;
+    private final FriendFeedItemMapper feedItemMapper;
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
             .followRedirects(HttpClient.Redirect.NORMAL)
@@ -65,8 +73,9 @@ public class FriendMonitorJob {
     @Value("${jsnws.friend-rss.timeout-ms:8000}")
     private long rssTimeoutMs;
 
-    public FriendMonitorJob(FriendMapper friendMapper) {
+    public FriendMonitorJob(FriendMapper friendMapper, FriendFeedItemMapper feedItemMapper) {
         this.friendMapper = friendMapper;
+        this.feedItemMapper = feedItemMapper;
     }
 
     @Scheduled(initialDelayString = "${jsnws.friend-probe.initial-delay-ms:60000}",
@@ -190,6 +199,7 @@ public class FriendMonitorJob {
         stat.put("ok", 0);
         stat.put("failed", 0);
         stat.put("skipped", 0);
+        stat.put("items", 0);
         for (Friend friend : friends) {
             String rssUrl = friend.getRssUrl();
             if (rssUrl == null || rssUrl.trim().isEmpty() || !isSafeHttpUrl(rssUrl)) {
@@ -197,18 +207,26 @@ public class FriendMonitorJob {
                 continue;
             }
             stat.put("checked", stat.get("checked") + 1);
-            if (refreshOneRss(friend)) {
+            int saved = refreshOneRss(friend);
+            if (saved >= 0) {
                 stat.put("ok", stat.get("ok") + 1);
+                stat.put("items", stat.get("items") + saved);
             } else {
                 stat.put("failed", stat.get("failed") + 1);
             }
         }
-        log.info("友链 RSS 完成：共 {} 条，成功 {}，失败 {}，跳过 {}", stat.get("checked"), stat.get("ok"),
-                stat.get("failed"), stat.get("skipped"));
+        log.info("友链 RSS 完成：共 {} 条，成功 {}，失败 {}，跳过 {}，入库条目 {}",
+                stat.get("checked"), stat.get("ok"), stat.get("failed"), stat.get("skipped"), stat.get("items"));
         return stat;
     }
 
-    private boolean refreshOneRss(Friend friend) {
+    /**
+     * 抓取单条友链 RSS/Atom 的全部条目并入库。
+     * 以 friend_id + guid 去重：已存在的条目更新标题/链接/摘要/时间，新条目插入。
+     *
+     * @return 本次成功解析的条目数；抓取或解析失败返回 -1（保留库里的旧数据）
+     */
+    private int refreshOneRss(Friend friend) {
         String rssUrl = friend.getRssUrl().trim();
         try {
             HttpRequest request = HttpRequest.newBuilder(URI.create(rssUrl))
@@ -219,7 +237,7 @@ public class FriendMonitorJob {
             HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
             if (response.statusCode() >= 400) {
                 log.warn("友链「{}」RSS 返回 {}，保留原值", friend.getTitle(), response.statusCode());
-                return false;
+                return -1;
             }
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
@@ -229,36 +247,135 @@ public class FriendMonitorJob {
             Document doc = factory.newDocumentBuilder().parse(new ByteArrayInputStream(response.body()));
             doc.getDocumentElement().normalize();
 
-            String title = null;
-            String dateText = null;
-            NodeList items = doc.getElementsByTagName("item");
-            if (items.getLength() > 0) {
-                Element item = (Element) items.item(0);
-                title = text(item, "title");
-                dateText = firstNonEmpty(text(item, "pubDate"), text(item, "date"), text(item, "updated"));
-            } else {
-                NodeList entries = doc.getElementsByTagName("entry");
-                if (entries.getLength() > 0) {
-                    Element entry = (Element) entries.item(0);
-                    title = text(entry, "title");
-                    dateText = firstNonEmpty(text(entry, "updated"), text(entry, "published"));
+            // RSS 用 item，Atom 用 entry，两者结构不同但都按同一套字段提取
+            NodeList nodes = doc.getElementsByTagName("item");
+            if (nodes.getLength() == 0) {
+                nodes = doc.getElementsByTagName("entry");
+            }
+            if (nodes.getLength() == 0) {
+                log.warn("友链「{}」RSS 未找到任何条目，保留原值", friend.getTitle());
+                return -1;
+            }
+
+            List<FriendFeedItem> parsed = new ArrayList<>();
+            Date newest = null;
+            String newestTitle = null;
+            for (int i = 0; i < nodes.getLength(); i++) {
+                Element node = (Element) nodes.item(i);
+                String link = extractLink(node);
+                if (link == null || link.isEmpty()) {
+                    continue;
+                }
+                String title = text(node, "title");
+                String guid = firstNonEmpty(text(node, "guid"), text(node, "id"), link);
+                if (guid == null) {
+                    continue;
+                }
+                String dateText = firstNonEmpty(text(node, "pubDate"), text(node, "published"),
+                        text(node, "updated"), text(node, "date"), text(node, "dc:date"));
+                Date publishedAt = parseRssDate(dateText);
+                if (publishedAt == null) {
+                    // 没有可用时间的条目无法排序，跳过而不是伪造当前时间
+                    continue;
+                }
+                String summary = cleanSummary(firstNonEmpty(text(node, "description"), text(node, "summary"),
+                        text(node, "content:encoded"), text(node, "content")));
+
+                FriendFeedItem item = new FriendFeedItem();
+                item.setFriendId(friend.getId());
+                item.setGuid(truncate(guid, 255));
+                item.setTitle(truncate(title == null || title.trim().isEmpty() ? "无标题" : title, 500));
+                item.setLink(truncate(link, 1000));
+                item.setSummary(summary);
+                item.setPublishedAt(publishedAt);
+                parsed.add(item);
+
+                if (newest == null || publishedAt.after(newest)) {
+                    newest = publishedAt;
+                    newestTitle = item.getTitle();
                 }
             }
-            Date publishedAt = parseRssDate(dateText);
-            if (publishedAt == null) {
-                log.warn("友链「{}」RSS 未解析到可用时间，保留原值", friend.getTitle());
-                return false;
+            if (parsed.isEmpty()) {
+                log.warn("友链「{}」RSS 没有可入库的有效条目，保留原值", friend.getTitle());
+                return -1;
             }
-            String safeTitle = title == null ? null : (title.length() > 200 ? title.substring(0, 200) : title);
+
+            // 一次性取回该友链已有条目，按 guid 比对后更新或新增，避免逐条查询
+            List<FriendFeedItem> existing = feedItemMapper.selectList(
+                    new QueryWrapper<FriendFeedItem>().eq("friend_id", friend.getId()));
+            Map<String, FriendFeedItem> existingByGuid = new HashMap<>();
+            for (FriendFeedItem old : existing) {
+                existingByGuid.put(old.getGuid(), old);
+            }
+            Date now = new Date();
+            for (FriendFeedItem item : parsed) {
+                FriendFeedItem old = existingByGuid.get(item.getGuid());
+                if (old == null) {
+                    item.setCreateTime(now);
+                    feedItemMapper.insert(item);
+                } else {
+                    old.setTitle(item.getTitle());
+                    old.setLink(item.getLink());
+                    old.setSummary(item.getSummary());
+                    old.setPublishedAt(item.getPublishedAt());
+                    feedItemMapper.updateById(old);
+                }
+            }
+
+            // 友链自己的「最近更新」仍取时间最新的一条，供友链列表展示
             friendMapper.update(null, new UpdateWrapper<Friend>()
                     .eq("id", friend.getId())
-                    .set("rss_updated_at", publishedAt)
-                    .set("rss_title", safeTitle));
-            return true;
+                    .set("rss_updated_at", newest)
+                    .set("rss_title", truncate(newestTitle, 200)));
+            return parsed.size();
         } catch (Exception e) {
             log.warn("友链「{}」RSS 抓取失败，保留原值：{}", friend.getTitle(), e.getMessage());
-            return false;
+            return -1;
         }
+    }
+
+    /** RSS 的 link 是文本节点，Atom 的 link 在 href 属性上，优先取 rel=alternate */
+    private String extractLink(Element node) {
+        String direct = text(node, "link");
+        if (direct != null) {
+            return direct;
+        }
+        NodeList links = node.getElementsByTagName("link");
+        String fallback = null;
+        for (int i = 0; i < links.getLength(); i++) {
+            Element link = (Element) links.item(i);
+            String href = link.getAttribute("href");
+            if (href == null || href.trim().isEmpty()) {
+                continue;
+            }
+            String rel = link.getAttribute("rel");
+            if (rel == null || rel.trim().isEmpty() || "alternate".equalsIgnoreCase(rel.trim())) {
+                return href.trim();
+            }
+            if (fallback == null) {
+                fallback = href.trim();
+            }
+        }
+        return fallback;
+    }
+
+    /** 去掉摘要里的 HTML 标签与常见实体，压缩空白后截断，供前端两行展示 */
+    private String cleanSummary(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return null;
+        }
+        String value = HTML_TAG.matcher(raw).replaceAll(" ");
+        value = value.replace("&nbsp;", " ").replace("&amp;", "&").replace("&lt;", "<")
+                .replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&#8217;", "'");
+        value = WHITESPACE.matcher(value).replaceAll(" ").trim();
+        return value.isEmpty() ? null : truncate(value, 500);
+    }
+
+    private String truncate(String value, int maxLength) {
+        if (value == null) {
+            return null;
+        }
+        return value.length() > maxLength ? value.substring(0, maxLength) : value;
     }
 
     private String text(Element parent, String tag) {
@@ -298,6 +415,11 @@ public class FriendMonitorJob {
         }
         try {
             return Date.from(LocalDateTime.parse(text, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+                    .atZone(ZoneId.of("Asia/Shanghai")).toInstant());
+        } catch (Exception ignored) {
+        }
+        try {
+            return Date.from(LocalDateTime.parse(text, DateTimeFormatter.ISO_LOCAL_DATE_TIME)
                     .atZone(ZoneId.of("Asia/Shanghai")).toInstant());
         } catch (Exception ignored) {
         }

@@ -139,42 +139,6 @@
       </div>
     </section>
 
-    <!-- 打赏 -->
-    <section class="settings-card">
-      <div class="settings-card-head">
-        <h2>打赏</h2>
-        <p>站点打赏入口使用的收款码，支持微信与支付宝。</p>
-      </div>
-
-      <el-form :model="webInfo" label-position="top" class="settings-form">
-        <div class="form-grid">
-          <el-form-item label="微信收款码">
-            <div class="media-row">
-              <el-input v-model="webInfo.wechatReward" placeholder="微信收款码图片地址，留空则不显示"></el-input>
-              <el-image v-if="webInfo.wechatReward" lazy class="media-thumb"
-                        :preview-src-list="[webInfo.wechatReward]"
-                        :src="webInfo.wechatReward"
-                        fit="cover"></el-image>
-            </div>
-          </el-form-item>
-
-          <el-form-item label="支付宝收款码">
-            <div class="media-row">
-              <el-input v-model="webInfo.alipay" placeholder="支付宝收款码图片地址，留空则不显示"></el-input>
-              <el-image v-if="webInfo.alipay" lazy class="media-thumb"
-                        :preview-src-list="[webInfo.alipay]"
-                        :src="webInfo.alipay"
-                        fit="cover"></el-image>
-            </div>
-          </el-form-item>
-        </div>
-      </el-form>
-
-      <div class="settings-actions">
-        <el-button type="primary" @click="saveReward()">保存打赏信息</el-button>
-      </div>
-    </section>
-
     <!-- 公告 -->
     <section class="settings-card">
       <div class="settings-card-head">
@@ -352,7 +316,6 @@
 </template>
 
 <script>
-  // 旧项目使用异步组件加载，Vue 3 改为静态导入
   import UploadPicture from "../../components/common/UploadPicture.vue";
 
   export default {
@@ -837,13 +800,6 @@
           randomCover: JSON.stringify(this.randomCover)
         }
         this.updateWebInfo(param);
-      },
-      saveReward() {
-        this.updateWebInfo({
-          id: this.webInfo.id,
-          wechatReward: this.webInfo.wechatReward,
-          alipay: this.webInfo.alipay
-        });
       },
       updateWebInfo(value) {
         this.$confirm('确认保存？', '提示', {

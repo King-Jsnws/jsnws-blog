@@ -59,7 +59,7 @@
         <div class="page-container-wrap my-animation-slide-bottom">
           <div class="page-container">
             <div class="aside-content" v-if="showAside">
-              <!-- 日历按参考站放在右栏，左栏关闭同款日历卡 -->
+              <!-- 日历在右栏，左栏关闭日历卡 -->
               <MyAside hide-calendar @selectSort="selectSort" @selectArticle="selectArticle"></MyAside>
             </div>
             <div class="recent-posts">
@@ -93,7 +93,7 @@
               </div>
             </div>
 
-            <!-- 右栏：与归档页同一套模块，日历卡按参考站放这里 -->
+            <!-- 右栏：与归档页同一套模块，含日历卡 -->
             <aside v-if="showAside" class="index-side">
               <ArchiveSidebar :articles="articles"></ArchiveSidebar>
             </aside>
@@ -175,6 +175,7 @@
   import MyFooter from "../components/common/MyFooter.vue";
   import MyAside from "../components/common/MyAside.vue";
   import ArchiveSidebar from "../components/common/ArchiveSidebar.vue";
+  import { afterFirstPaint } from "../utils/afterPaint";
 
   export default {
     components: {
@@ -218,8 +219,11 @@
     watch: {},
 
     created() {
+      // 首屏是背景与标题：诗句保留（直接决定首屏文字），文章分组等首帧后再取
       this.getGuShi();
-      this.getSortArticles();
+      afterFirstPaint(() => {
+        this.getSortArticles();
+      });
     },
 
     computed: {
@@ -423,18 +427,19 @@
   .playful {
     color: var(--white);
     font-size: 40px;
+    font-family: var(--font-display);
   }
 
   .printer {
     cursor: pointer;
     color: var(--white);
     background: var(--translucent);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     padding-left: 10px;
     padding-right: 10px;
   }
 
-  /* 首屏底部水波容器：贴底平铺，高度与参考站一致（移动端 10vh，桌面 15vh） */
+  /* 首屏底部水波：贴底平铺，移动端 10vh / 桌面 15vh */
   .banner-waves {
     position: absolute;
     left: 0;
@@ -550,14 +555,15 @@
     padding: 22px;
     border: 1px dashed var(--lightGray);
     color: var(--greyFont);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     display: flex;
     margin: 40px auto 40px;
   }
 
   .announcement i {
     color: var(--iconColor);
-    font-size: 22px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     margin: auto 0;
     animation: scale 0.8s ease-in-out infinite;
   }
@@ -625,7 +631,8 @@
     background: var(--ui-btn-bg);
     box-shadow: var(--ui-btn-shadow);
     color: var(--greyFont);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     line-height: 20px;
     width: 100px;
@@ -642,7 +649,7 @@
     color: var(--ui-accent);
   }
 
-  /* 按压瞬时缩放，与参考站 active:scale-95 一致 */
+  /* 按压瞬时缩放反馈 */
   .pagination:active {
     border-style: dashed;
     border-color: var(--ui-btn-border-hover);
@@ -652,14 +659,15 @@
 
   .push-title {
     font-weight: bold;
-    font-size: 20px;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
   }
 
   .push-el-image {
     width: 80%;
     min-height: 100px;
     max-height: 400px;
-    border-radius: 15px;
+    border-radius: var(--radius-lg);
     margin-top: 20px;
     margin-bottom: 30px;
   }
@@ -676,7 +684,8 @@
     box-shadow: var(--ui-btn-shadow);
     line-height: 20px;
     color: var(--white);
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 500;
     transition: var(--ui-btn-transition);
   }
@@ -688,7 +697,7 @@
     box-shadow: var(--ui-btn-shadow-hover);
   }
 
-  /* 按压瞬时缩放，与参考站 active:scale-95 一致 */
+  /* 按压瞬时缩放反馈 */
   .push-button:active {
     border-style: dashed;
     border-color: rgba(255, 255, 255, 0.55);

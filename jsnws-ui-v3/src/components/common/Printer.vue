@@ -41,8 +41,7 @@
     },
     created() {
       if (this.working) {
-        //this.work：引用函数
-        //this.work()：执行函数
+
         this.start(this.work);
       } else {
         this.content = this.printerInfo

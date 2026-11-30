@@ -27,9 +27,7 @@
           </svg>
         </div>
       </div>
-      <!-- 内容 -->
       <div class="recent-post-item-post">
-        <!-- 标题 -->
         <div class="post-title" :title="article.articleTitle">{{ article.articleTitle }}</div>
         <!-- 元信息：分类 + 标签 -->
         <div class="post-meta">
@@ -40,29 +38,8 @@
             </svg>
             <span>置顶</span>
           </div>
-          <div class="meta-group" v-if="article.sort">
-            <span class="meta-icon">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-                <path d="M6 15.325q.35-.175.725-.25T7.5 15H8V4h-.5q-.625 0-1.062.438T6 5.5zM10 15h8V4h-8zm-4 .325V4zM7.5 22q-1.45 0-2.475-1.025T4 18.5v-13q0-1.45 1.025-2.475T7.5 2H18q.825 0 1.413.587T20 4v12.525q0 .2-.162.363t-.588.362q-.35.175-.55.5t-.2.75t.2.763t.55.487t.55.413t.2.562v.25q0 .425-.288.725T19 22zm0-2h9.325q-.15-.35-.237-.712T16.5 18.5q0-.4.075-.775t.25-.725H7.5q-.65 0-1.075.438T6 18.5q0 .65.425 1.075T7.5 20"></path>
-              </svg>
-            </span>
-            <span class="meta-link"
-                  @click.stop="$router.push({path: '/archive', query: {category: article.sort && article.sort.sortName}})">{{ article.sort.sortName }}</span>
-          </div>
-          <div class="meta-group meta-tags" v-if="tagsOf(article).length > 0">
-            <span class="meta-icon">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-                <path d="m9 16l-.825 3.275q-.075.325-.325.525t-.6.2q-.475 0-.775-.375T6.3 18.8L7 16H4.275q-.5 0-.8-.387T3.3 14.75q.075-.35.35-.55t.625-.2H7.5l1-4H5.775q-.5 0-.8-.387T4.8 8.75q.075-.35.35-.55t.625-.2H9l.825-3.275Q9.9 4.4 10.15 4.2t.6-.2q.475 0 .775.375t.175.825L11 8h4l.825-3.275q.075-.325.325-.525t.6-.2q.475 0 .775.375t.175.825L17 8h2.725q.5 0 .8.387t.175.863q-.075.35-.35.55t-.625.2H16.5l-1 4h2.725q.5 0 .8.388t.175.862q-.075.35-.35.55t-.625.2H15l-.825 3.275q-.075.325-.325.525t-.6.2q-.475 0-.775-.375T12.3 18.8L13 16zm.5-2h4l1-4h-4z"></path>
-              </svg>
-            </span>
-            <span class="meta-tag-list">
-              <span class="meta-tag-item" v-for="(lb, i) in tagsOf(article)" :key="i">
-                <span class="meta-divider">/</span>
-                <span class="meta-link"
-                      @click.stop="$router.push({path: '/archive', query: {tag: lb.labelName}})">{{ lb.labelName }}</span>
-              </span>
-            </span>
-          </div>
+          <MetaChips :sort="article.sort"
+                     :labels="tagsOf(article)" />
         </div>
         <!-- 摘要 -->
         <div class="recent-post-desc">{{ article.articleContent }}</div>
@@ -101,7 +78,12 @@
 </template>
 
 <script>
+  import MetaChips from "./MetaChips.vue";
+
   export default {
+    components: {
+      MetaChips
+    },
     props: {
       articleList: {
         type: Array
@@ -138,15 +120,17 @@
   .recent-post-container {
     display: flex;
     flex-wrap: wrap;
-    margin: 0 -10px;
+    /* 用 gap 控制卡片间距，不再用负外边距把容器撑得比父级宽 */
+    gap: 20px;
   }
 
   .recent-post-item {
     display: flex;
     flex-direction: column;
-    width: calc(100% / 3 - 20px);
-    margin: 10px;
-    border-radius: 12px;
+    /* 三列：扣掉两条 20px 间距；border-box 让 1px 边框算在宽度内 */
+    box-sizing: border-box;
+    width: calc((100% - 40px) / 3);
+    border-radius: var(--radius-md);
     overflow: hidden;
     background: var(--background);
     border: 1px solid var(--maxLightGray);
@@ -195,9 +179,9 @@
   .post-title {
     position: relative;
     padding-left: 12px;
-    font-size: 17px;
+    font-size: var(--text-md);
     font-weight: 700;
-    line-height: 1.5;
+    line-height: var(--leading-md);
     color: var(--fontColor);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -213,18 +197,19 @@
     top: 4px;
     width: 4px;
     height: 17px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background: var(--themeBackground);
   }
 
-  /* 元信息：分类 + 标签（参考站样式：图标 + 灰色链接，标签间用 / 分隔） */
+  /* 元信息：分类 + 标签，图标 + 灰色链接，标签间用 / 分隔 */
   .post-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 16px;
     margin: 10px 0;
-    font-size: 14px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--greyFont);
   }
 
@@ -234,65 +219,18 @@
     align-items: center;
     gap: 4px;
     padding: 4px 8px;
-    border-radius: 6px;
-    font-size: 14px;
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     font-weight: 700;
     line-height: 20px;
     background: var(--maxLightGray);
     color: var(--themeBackgroundDeep);
   }
 
-  .meta-group {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  .meta-tag-list {
-    display: inline-flex;
-    align-items: center;
-    flex-wrap: wrap;
-    min-width: 0;
-  }
-
-  .meta-tag-item {
-    display: inline-flex;
-    align-items: center;
-    min-width: 0;
-  }
-
-  .meta-icon {
-    width: 28px;
-    height: 28px;
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 7px;
-    background: var(--maxLightGray);
-    color: var(--themeBackgroundDeep);
-  }
-
-  .meta-link {
-    font-weight: 500;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: color 0.3s;
-  }
-
-  .meta-link:hover {
-    color: var(--themeBackground);
-  }
-
-  .meta-divider {
-    color: var(--lightGray);
-    margin: 0 5px;
-  }
-
   .recent-post-desc {
-    font-size: 13px;
-    line-height: 1.6;
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
     color: var(--greyFontColor);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -309,7 +247,8 @@
     align-items: center;
     gap: 8px;
     margin-top: 14px;
-    font-size: 12px;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
     color: var(--greyFontColor);
   }
 
@@ -325,7 +264,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--maxLightGray);
     color: var(--greyFont);
   }
@@ -335,8 +274,8 @@
   }
 
   .error-text {
-    font-size: 20px;
-    line-height: 1.8;
+    font-size: var(--text-lg);
+    line-height: var(--leading-lg);
     letter-spacing: 4px;
     color: var(--white);
   }
@@ -344,18 +283,18 @@
   .hasVideo {
     padding: 0 20px;
     background: var(--maxMaxWhiteMask);
-    border-radius: 15px;
+    border-radius: var(--radius-lg);
   }
 
   @media screen and (max-width: 1400px) {
     .recent-post-item {
-      width: calc(100% / 2 - 20px);
+      width: calc((100% - 20px) / 2);
     }
   }
 
   @media screen and (max-width: 600px) {
     .recent-post-item {
-      width: calc(100% - 20px);
+      width: 100%;
     }
   }
 

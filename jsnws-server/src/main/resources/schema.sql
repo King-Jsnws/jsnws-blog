@@ -173,6 +173,17 @@ CREATE TABLE comment (
     KEY idx_floor (floor_comment_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='评论';
 
+-- 评论点赞（同一用户对同一评论只保留一条，取消点赞即删除）
+DROP TABLE IF EXISTS comment_like;
+CREATE TABLE comment_like (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    comment_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_comment_user (comment_id, user_id),
+    KEY idx_comment_id (comment_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='评论点赞';
+
 -- 树洞（留言板）
 DROP TABLE IF EXISTS tree_hole;
 CREATE TABLE tree_hole (
@@ -194,6 +205,17 @@ CREATE TABLE wei_yan (
     source VARCHAR(50) DEFAULT NULL COMMENT '来源（文章页时为文章 id）',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='随笔';
+
+-- 随笔点赞（同一用户对同一随笔只保留一条，取消点赞即删除）
+DROP TABLE IF EXISTS wei_yan_like;
+CREATE TABLE wei_yan_like (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    wei_yan_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_wei_yan_user (wei_yan_id, user_id),
+    KEY idx_wei_yan_id (wei_yan_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='随笔点赞';
 
 -- 爱情（family）
 DROP TABLE IF EXISTS family;
@@ -271,6 +293,21 @@ CREATE TABLE friend (
     avatar_saturation INT DEFAULT NULL COMMENT '头像主饱和度（0-100）',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='友链';
+
+-- 友链文章更新（朋友圈）：抓取互挂友链的 RSS/Atom 全部条目，按 friend_id + guid 去重
+DROP TABLE IF EXISTS friend_feed_item;
+CREATE TABLE friend_feed_item (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    friend_id BIGINT NOT NULL COMMENT '所属友链',
+    guid VARCHAR(255) NOT NULL COMMENT '条目唯一标识（guid/id，缺失时回退链接）',
+    title VARCHAR(500) DEFAULT NULL COMMENT '文章标题',
+    link VARCHAR(1000) NOT NULL COMMENT '文章地址',
+    summary TEXT COMMENT '纯文本摘要',
+    published_at DATETIME NOT NULL COMMENT '发布时间',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_friend_guid (friend_id, guid),
+    KEY idx_published_at (published_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='友链文章更新';
 
 -- 赞助记录（前台赞助页展示，后台手动登记）
 DROP TABLE IF EXISTS sponsor_record;
