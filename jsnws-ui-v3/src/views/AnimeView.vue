@@ -552,7 +552,7 @@
     height: 32px;
     border-radius: var(--radius-sm);
     background: var(--ui-accent-strong);
-    color: #fff;
+    color: var(--ui-accent-contrast);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -611,7 +611,7 @@
 
   .stat-primary {
     background: rgba(47, 127, 216, 0.12);
-    color: var(--ui-accent-strong);
+    color: var(--textBlue);
   }
 
   .stat-pink {
@@ -754,7 +754,7 @@
 
   .anime-tab-active,
   .anime-tab-active:hover {
-    color: var(--ui-accent-strong);
+    color: var(--textBlue);
     border-bottom-color: var(--ui-accent-strong);
   }
 
@@ -901,7 +901,7 @@
   .anime-hover-inner button {
     width: 100%;
     padding: 7px 12px;
-    /* 参考图：透明毛玻璃底 + 1px 细描边 + 蓝色文字，压在封面图上仍能分清边界 */
+    /* 透明毛玻璃底 + 1px 细描边 + 蓝色文字，压在封面图上仍能分清边界 */
     border: 1px solid rgba(255, 255, 255, 0.42);
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.08);
@@ -1019,7 +1019,7 @@
   .page-btn-active {
     background: var(--ui-accent-strong);
     border-color: var(--ui-accent-strong);
-    color: #fff;
+    color: var(--ui-accent-contrast);
   }
 
   .page-ellipsis {
@@ -1046,7 +1046,7 @@
     font-size: var(--text-md);
     line-height: var(--leading-md);
     font-weight: 700;
-    color: var(--ui-accent-strong);
+    color: var(--textBlue);
   }
 
   .page-info-sep {
@@ -1286,7 +1286,7 @@
     padding: 12px 24px;
     border-radius: var(--radius-md);
     background: var(--ui-accent-strong);
-    color: #fff;
+    color: var(--ui-accent-contrast);
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     font-weight: 600;

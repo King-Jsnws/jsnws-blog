@@ -127,12 +127,12 @@
 
     html body .toolbarDrawer .nav-pill.is-active {
         background: var(--hoverBg);
-        color: var(--themeBackground);
+        color: var(--textBlue);
     }
 
     html body .toolbarDrawer .nav-pill.is-active i,
     html body .toolbarDrawer .nav-pill.is-active svg {
-        color: var(--themeBackground);
+        color: var(--textBlue);
     }
 
     /* 抽屉内的下拉导航（文章 / 动态 / 关于）同样改为深色文字 */
@@ -146,7 +146,7 @@
     html body .toolbarDrawer .nav-dropdown-trigger.is-open,
     html body .toolbarDrawer .nav-dropdown-trigger.is-active {
         background: var(--hoverBg);
-        color: var(--themeBackground);
+        color: var(--textBlue);
     }
 
     html body .toolbarDrawer .nav-dropdown-panel {
@@ -156,7 +156,7 @@
 
     html body .toolbarDrawer .nav-dropdown-item:hover {
         background: var(--hoverBg);
-        color: var(--themeBackground);
+        color: var(--textBlue);
     }
 
     /* 内容页左右留白：统一到 8px，卡片铺满 374px。

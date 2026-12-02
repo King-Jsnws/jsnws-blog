@@ -285,7 +285,7 @@
   }
 
   .index-row:hover {
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   .index-row-inner {
@@ -323,7 +323,7 @@
     line-height: var(--leading-sm);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   /* 标签胶囊：32px 高、12px 内边距、8px 圆角，浅描边 + 卡片底色 + 主题色文字（按截图） */
@@ -341,7 +341,7 @@
     border: none;
     border-radius: 8px;
     background: transparent;
-    color: var(--ui-accent);
+    color: var(--textBlue);
     font-family: inherit;
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
@@ -354,7 +354,7 @@
   }
 
   .tag-chip:hover :deep(.meta-chip__text) {
-    color: var(--themeBackground);
+    color: var(--textBlue);
   }
 
   /* 底部按钮：左右 16px、底部 -8px；按钮 36px 高、8px 圆角，内容居中并左移 8px */
@@ -373,7 +373,7 @@
     border: 1px solid var(--cardBorder);
     border-radius: var(--radius-sm);
     background: none;
-    color: var(--ui-accent);
+    color: var(--textBlue);
     font-family: inherit;
     font-size: var(--text-sm);
     line-height: var(--leading-sm);

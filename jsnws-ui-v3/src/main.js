@@ -57,16 +57,14 @@ import 'element-plus/es/components/tooltip/style/css.mjs'
 import 'element-plus/theme-chalk/dark/css-vars.css'
 
 // 项目自定义样式放在 Element Plus 之后，保证覆盖顺序
+// 首屏只保留全站共用样式；后台、正文高亮、正文自定义标签与目录样式
+// 分别由 AdminLayout / ArticleView 等异步路由按需引入，避免挤进首屏 CSS。
 import './assets/css/animation.css'
 import './assets/css/index.css'
 import './assets/css/button.css'
-import './assets/css/admin.css'
-import './assets/css/tocbot.css'
 import './assets/css/color.css'
-import './assets/css/markdown-highlight.css'
-// 正文自定义标签（Web Components）的样式，作用域与正文排版一致
-import './assets/css/joe-components.css'
-import './assets/css/font-awesome.min.css'
+// FontAwesome 精简为内联 SVG mask：只保留站点实际使用的 17 个图标，不再加载字体文件
+import './assets/css/font-awesome-slim.css'
 // 评论区身份徽章与用户名配色：评论区与站点统计「最近评论」共用
 import './assets/css/comment-identity.css'
 // 移动端样式：规则限制在 ≤767px 媒体查询内，桌面端不受影响

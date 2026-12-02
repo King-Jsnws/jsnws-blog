@@ -1,161 +1,207 @@
 <template>
-  <div class="graph-page">
-    <canvas ref="canvas"
-            class="graph-canvas"
-            role="img"
-            aria-label="分类与文章关系图谱，可拖动平移、滚轮缩放，点击分类查看文章"
-            @pointerdown="onPointerDown"
-            @pointermove="onPointerMove"
-            @pointerup="onPointerUp"
-            @pointercancel="onPointerCancel"
-            @pointerleave="onPointerLeave"
-            @wheel.prevent="onWheel"
-            @dblclick="fitView"></canvas>
-
-    <div class="graph-status" v-if="loading">
-      <p>正在加载图谱数据…</p>
+  <div>
+    <!-- 两句诗：与归档 / 分类 / 文章列表页共用同一组件 -->
+    <div class="my-animation-slide-top">
+      <TwoPoem :isHitokoto="false"></TwoPoem>
     </div>
-
-    <div class="graph-status" v-else-if="error">
-      <p>{{ error }}</p>
-      <button type="button" class="graph-status__action" @click="loadData">重新加载</button>
-    </div>
-
-    <div class="graph-status" v-else-if="visibleCategories.length === 0">
-      <p>{{ emptyText }}</p>
-      <button v-if="hasFilters" type="button" class="graph-status__action" @click="resetFilters">清除筛选</button>
-    </div>
-
-    <transition name="graph-fade">
-      <aside v-if="detail" class="graph-detail" @pointerdown.stop @wheel.stop>
-        <div class="graph-detail__top">
-          <div class="graph-detail__head">
-            <span class="graph-detail__tier">分类</span>
-            <button type="button" class="graph-detail__close" aria-label="关闭详情" @click="closeDetail">
-              <el-icon><Close /></el-icon>
-            </button>
-          </div>
-          <a class="graph-detail__title"
-             :href="'/sort?sortId=' + detail.id"
-             @click.prevent="goCategory(detail.id)">
-            <strong>{{ detail.name }}</strong>
-          </a>
-          <p class="graph-detail__meta">
-            {{ detail.articles.length }} 篇文章
-            <span v-if="detail.description"> · {{ detail.description }}</span>
-          </p>
-        </div>
-        <div class="graph-detail__body">
-          <ul class="graph-detail__list">
-            <li v-for="article in detail.articles" :key="article.id">
-              <a :href="'/article/' + article.id" @click.prevent="openArticle(article)">
-                <span class="graph-detail__item-title">{{ article.title }}</span>
-                <span class="graph-detail__item-date">{{ article.date }}</span>
-              </a>
-            </li>
-          </ul>
-        </div>
-        <button type="button" class="graph-detail__more" @click="goCategory(detail.id)">
-          在文章列表中查看全部
-        </button>
+    <div class="graph-page my-animation-slide-bottom">
+      <!-- 左栏：与归档页共用站点侧栏；日历在右栏，这里关闭日历卡 -->
+      <aside class="graph-aside">
+        <MyAside hide-calendar
+                 @selectSort="selectSort"
+                 @selectArticle="selectArticle"></MyAside>
       </aside>
-    </transition>
 
-    <nav class="graph-dock" aria-label="图谱工具">
-      <button type="button"
-              class="graph-dock__btn"
-              :class="{ 'is-active': filterOpen }"
-              data-tip="筛选"
-              aria-label="筛选"
-              :aria-pressed="filterOpen ? 'true' : 'false'"
-              @click="toggleFilter">
-        <el-icon><Filter /></el-icon>
-      </button>
-      <button type="button" class="graph-dock__btn" data-tip="适应画布" aria-label="适应画布" @click="fitView">
-        <el-icon><FullScreen /></el-icon>
-      </button>
-      <button type="button"
-              class="graph-dock__btn"
-              :data-tip="running ? '暂停布局' : '继续布局'"
-              :aria-label="running ? '暂停布局' : '继续布局'"
-              :aria-pressed="running ? 'false' : 'true'"
-              @click="toggleRunning">
-        <el-icon v-if="running"><VideoPause /></el-icon>
-        <el-icon v-else><VideoPlay /></el-icon>
-      </button>
-      <button type="button" class="graph-dock__btn" data-tip="重置视图" aria-label="重置视图" @click="resetView">
-        <el-icon><Refresh /></el-icon>
-      </button>
-    </nav>
+      <main class="graph-main">
+        <!-- 页头卡：与归档页 head-card 同一套外壳与字号 -->
+        <section class="graph-head-card">
+          <div class="page-head-row">
+            <span class="page-head-icon" aria-hidden="true"><GraphSolidIcon /></span>
+            <div class="graph-head-title">图谱</div>
+          </div>
+          <p class="graph-head-sub">{{ graphSubtitle }}</p>
+        </section>
 
-    <transition name="graph-pop">
-      <div v-if="filterOpen" class="graph-panel" role="dialog" aria-label="图谱筛选" @pointerdown.stop @wheel.stop>
-        <span class="graph-panel__arrow" aria-hidden="true"></span>
-        <div class="graph-panel__body">
-          <section class="graph-panel__section">
-            <h2 class="graph-panel__section-title">筛选</h2>
-            <div class="graph-panel__fields">
-              <label class="graph-panel__search">
-                <input v-model.trim="keyword" type="search" placeholder="搜索分类或文章…" />
-              </label>
-              <label class="graph-panel__range">
-                <span>最少文章数</span>
-                <input v-model.number="minPosts" type="range" :min="1" :max="maxPosts" step="1" />
-                <output>{{ minPosts }}</output>
-              </label>
-              <div class="graph-panel__grid">
-                <label class="graph-panel__check">
-                  <input v-model="showCategories" type="checkbox" />
-                  <span class="graph-panel__box" aria-hidden="true"></span>
-                  <span class="graph-panel__check-label">分类</span>
-                  <span class="graph-panel__count">{{ visibleCategoryCount }}</span>
-                </label>
-                <label class="graph-panel__check">
-                  <input v-model="showArticles" type="checkbox" />
-                  <span class="graph-panel__box" aria-hidden="true"></span>
-                  <span class="graph-panel__check-label">文章</span>
-                  <span class="graph-panel__count">{{ visibleArticleCount }}</span>
-                </label>
-              </div>
+        <!-- 图谱卡：画布与浮动工具都收进卡片，外壳与归档内容卡一致 -->
+        <section class="graph-card">
+          <div ref="canvasWrap" class="graph-stage">
+            <canvas ref="canvas"
+                    class="graph-canvas"
+                    role="img"
+                    aria-label="分类与文章关系图谱，可拖动平移、滚轮缩放，点击分类查看文章"
+                    @pointerdown="onPointerDown"
+                    @pointermove="onPointerMove"
+                    @pointerup="onPointerUp"
+                    @pointercancel="onPointerCancel"
+                    @pointerleave="onPointerLeave"
+                    @wheel.prevent="onWheel"
+                    @dblclick="fitView"></canvas>
+
+            <div class="graph-status" v-if="loading">
+              <p>正在加载图谱数据…</p>
             </div>
-          </section>
 
-          <section class="graph-panel__section">
-            <h2 class="graph-panel__section-title">分类选择</h2>
-            <div class="graph-panel__fields">
-              <div class="graph-panel__grid graph-panel__grid--categories">
-                <label v-for="cat in categories"
-                       :key="cat.id"
-                       class="graph-panel__check"
-                       :data-color-index="cat.colorIndex">
-                  <input type="checkbox"
-                         :checked="!hiddenSorts.includes(cat.id)"
-                         @change="toggleSort(cat.id)" />
-                  <span class="graph-panel__box" aria-hidden="true"></span>
-                  <span class="graph-panel__dot" aria-hidden="true"></span>
-                  <span class="graph-panel__check-label">{{ cat.name }}</span>
-                  <span class="graph-panel__count">{{ cat.articles.length }}</span>
-                </label>
-              </div>
+            <div class="graph-status" v-else-if="error">
+              <p>{{ error }}</p>
+              <button type="button" class="graph-status__action" @click="loadData">重新加载</button>
             </div>
-          </section>
-        </div>
-        <div class="graph-panel__foot">
-          <button type="button" @click="resetFilters">重置筛选</button>
-        </div>
-      </div>
-    </transition>
 
-    <div v-if="tooltip" class="graph-tooltip" :style="{ left: tooltip.x + 'px', top: tooltip.y + 'px' }">
-      <strong>{{ tooltip.title }}</strong>
-      <span>{{ tooltip.meta }}</span>
+            <div class="graph-status" v-else-if="visibleCategories.length === 0">
+              <p>{{ emptyText }}</p>
+              <button v-if="hasFilters" type="button" class="graph-status__action" @click="resetFilters">清除筛选</button>
+            </div>
+
+            <transition name="graph-fade">
+              <aside v-if="detail"
+                     class="graph-detail"
+                     :style="{ '--detail-x': detailPos.x + 'px', '--detail-y': detailPos.y + 'px' }"
+                     @pointerdown.stop
+                     @wheel.stop>
+                <div class="graph-detail__top">
+                  <div class="graph-detail__head">
+                    <span class="graph-detail__tier">分类</span>
+                    <button type="button" class="graph-detail__close" aria-label="关闭详情" @click="closeDetail">
+                      <el-icon><Close /></el-icon>
+                    </button>
+                  </div>
+                  <a class="graph-detail__title"
+                     :href="'/sort?sortId=' + detail.id"
+                     @click.prevent="goCategory(detail.id)">
+                    <strong>{{ detail.name }}</strong>
+                  </a>
+                  <p class="graph-detail__meta">
+                    {{ detail.articles.length }} 篇文章
+                    <span v-if="detail.description"> · {{ detail.description }}</span>
+                  </p>
+                </div>
+                <div class="graph-detail__body">
+                  <ul class="graph-detail__list">
+                    <li v-for="article in detail.articles" :key="article.id">
+                      <a :href="'/article/' + article.id" @click.prevent="openArticle(article)">
+                        <span class="graph-detail__item-date">{{ formatMonthDay(article.date) }}</span>
+                        <span class="graph-detail__item-axis"><span class="graph-detail__item-dot"></span></span>
+                        <span class="graph-detail__item-title">{{ article.title }}</span>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+                <button type="button" class="graph-detail__more" @click="goCategory(detail.id)">
+                  在文章列表中查看全部
+                </button>
+              </aside>
+            </transition>
+
+            <nav class="graph-dock" aria-label="图谱工具">
+              <button type="button"
+                      class="graph-dock__btn"
+                      :class="{ 'is-active': filterOpen }"
+                      data-tip="筛选"
+                      aria-label="筛选"
+                      :aria-pressed="filterOpen ? 'true' : 'false'"
+                      @click="toggleFilter">
+                <el-icon><Filter /></el-icon>
+              </button>
+              <button type="button" class="graph-dock__btn" data-tip="适应画布" aria-label="适应画布" @click="fitView">
+                <el-icon><FullScreen /></el-icon>
+              </button>
+              <button type="button"
+                      class="graph-dock__btn"
+                      :data-tip="running ? '暂停布局' : '继续布局'"
+                      :aria-label="running ? '暂停布局' : '继续布局'"
+                      :aria-pressed="running ? 'false' : 'true'"
+                      @click="toggleRunning">
+                <el-icon v-if="running"><VideoPause /></el-icon>
+                <el-icon v-else><VideoPlay /></el-icon>
+              </button>
+              <button type="button" class="graph-dock__btn" data-tip="重置视图" aria-label="重置视图" @click="resetView">
+                <el-icon><Refresh /></el-icon>
+              </button>
+            </nav>
+
+            <transition name="graph-pop">
+              <div v-if="filterOpen" class="graph-panel" role="dialog" aria-label="图谱筛选" @pointerdown.stop @wheel.stop>
+                <span class="graph-panel__arrow" aria-hidden="true"></span>
+                <div class="graph-panel__body">
+                  <section class="graph-panel__section">
+                    <h2 class="graph-panel__section-title">筛选</h2>
+                    <div class="graph-panel__fields">
+                      <label class="graph-panel__search">
+                        <input v-model.trim="keyword" type="search" placeholder="搜索分类或文章…" />
+                      </label>
+                      <label class="graph-panel__range">
+                        <span>最少文章数</span>
+                        <input v-model.number="minPosts" type="range" :min="1" :max="maxPosts" step="1" />
+                        <output>{{ minPosts }}</output>
+                      </label>
+                      <div class="graph-panel__grid">
+                        <label class="graph-panel__check">
+                          <input v-model="showCategories" type="checkbox" />
+                          <span class="graph-panel__box" aria-hidden="true"></span>
+                          <span class="graph-panel__check-label">分类</span>
+                          <span class="graph-panel__count">{{ visibleCategoryCount }}</span>
+                        </label>
+                        <label class="graph-panel__check">
+                          <input v-model="showArticles" type="checkbox" />
+                          <span class="graph-panel__box" aria-hidden="true"></span>
+                          <span class="graph-panel__check-label">文章</span>
+                          <span class="graph-panel__count">{{ visibleArticleCount }}</span>
+                        </label>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section class="graph-panel__section">
+                    <h2 class="graph-panel__section-title">分类选择</h2>
+                    <div class="graph-panel__fields">
+                      <div class="graph-panel__grid graph-panel__grid--categories">
+                        <label v-for="cat in categories"
+                               :key="cat.id"
+                               class="graph-panel__check"
+                               :data-color-index="cat.colorIndex">
+                          <input type="checkbox"
+                                 :checked="!hiddenSorts.includes(cat.id)"
+                                 @change="toggleSort(cat.id)" />
+                          <span class="graph-panel__box" aria-hidden="true"></span>
+                          <span class="graph-panel__dot" aria-hidden="true"></span>
+                          <span class="graph-panel__check-label">{{ cat.name }}</span>
+                          <span class="graph-panel__count">{{ cat.articles.length }}</span>
+                        </label>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+                <div class="graph-panel__foot">
+                  <button type="button" @click="resetFilters">重置筛选</button>
+                </div>
+              </div>
+            </transition>
+
+            <div v-if="tooltip" class="graph-tooltip" :style="{ left: tooltip.x + 'px', top: tooltip.y + 'px' }">
+              <strong>{{ tooltip.title }}</strong>
+              <span>{{ tooltip.meta }}</span>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- 右栏：与归档页同一套模块，含日历卡 -->
+      <aside class="graph-side">
+        <ArchiveSidebar :articles="articles"></ArchiveSidebar>
+      </aside>
     </div>
+
+    <MyFooter></MyFooter>
   </div>
 </template>
 
 <script>
   import { Close, Filter, FullScreen, Refresh, VideoPause, VideoPlay } from '@element-plus/icons-vue'
   import { fetchAllArticles } from '../utils/article'
+  import MyAside from '../components/common/MyAside.vue'
+  import ArchiveSidebar from '../components/common/ArchiveSidebar.vue'
+  import MyFooter from '../components/common/MyFooter.vue'
+  import TwoPoem from '../components/common/TwoPoem.vue'
+  import { GraphSolidIcon } from '../components/common/articleMenuIcons'
 
   // 分类配色：浅色 / 深色两套，按分类顺序循环取用
   const COLORS_LIGHT = ['#d84f4b', '#3f7cac', '#4f9d8f', '#d39b2a', '#8a68a6', '#b86b43', '#668f3f', '#8a7470']
@@ -171,7 +217,12 @@
       FullScreen,
       Refresh,
       VideoPause,
-      VideoPlay
+      VideoPlay,
+      MyAside,
+      ArchiveSidebar,
+      MyFooter,
+      TwoPoem,
+      GraphSolidIcon
     },
     data() {
       return {
@@ -189,6 +240,8 @@
         selectedSortId: null,
         hoveredId: null,
         tooltip: null,
+        // 详情卡在舞台内的落点：点击分类后就近展开，并限制在当前可见区域内
+        detailPos: { x: 16, y: 76 },
         camera: { x: 0, y: 0, k: 1 },
         canvasWidth: 0,
         canvasHeight: 0,
@@ -293,6 +346,11 @@
         }
         return '没有符合当前筛选条件的节点'
       },
+      // 页头副标题：与归档页一致，按当前筛选范围统计分类与文章数量
+      graphSubtitle() {
+        const scope = this.hasFilters ? '当前筛选' : '全部'
+        return scope + ' · ' + this.visibleCategories.length + ' 个分类 · ' + this.visibleArticleCount + ' 篇文章'
+      },
       filterSignature() {
         return [this.keywordText, this.minPosts, this.showCategories, this.showArticles,
           this.hiddenSorts.slice().sort((a, b) => a - b).join(',')].join('|')
@@ -320,15 +378,9 @@
       this.fontFamily = getComputedStyle(this.canvas).fontFamily || 'sans-serif'
       document.addEventListener('pointerdown', this.onDocumentPointerDown)
       window.addEventListener('keydown', this.onKeydown)
-      document.body.classList.add('graph-page-open')
-      this.previousOverflow = {
-        html: document.documentElement.style.overflow,
-        body: document.body.style.overflow
-      }
-      document.documentElement.style.overflow = 'hidden'
-      document.body.style.overflow = 'hidden'
+      // 画布高度由卡片内的 .graph-stage 决定，页面本身仍按文档流滚动
       this.resizeObserver = new ResizeObserver(() => this.onResize())
-      this.resizeObserver.observe(this.$el)
+      this.resizeObserver.observe(this.$refs.canvasWrap || this.$el)
       this.$nextTick(() => this.onResize())
     },
     beforeUnmount() {
@@ -338,9 +390,6 @@
       }
       document.removeEventListener('pointerdown', this.onDocumentPointerDown)
       window.removeEventListener('keydown', this.onKeydown)
-      document.body.classList.remove('graph-page-open')
-      document.documentElement.style.overflow = this.previousOverflow ? this.previousOverflow.html : ''
-      document.body.style.overflow = this.previousOverflow ? this.previousOverflow.body : ''
     },
     methods: {
       loadData() {
@@ -386,7 +435,8 @@
         if (!this.canvas) {
           return
         }
-        const rect = this.$el.getBoundingClientRect()
+        const stage = this.$refs.canvasWrap || this.canvas.parentElement
+        const rect = stage.getBoundingClientRect()
         const width = Math.max(1, Math.round(rect.width))
         const height = Math.max(1, Math.round(rect.height))
         const dpr = window.devicePixelRatio || 1
@@ -665,7 +715,7 @@
           return
         }
         const ctx = this.ctx
-        const styles = getComputedStyle(this.$el)
+        const styles = getComputedStyle(this.$refs.canvasWrap || this.canvas)
         const background = styles.getPropertyValue('--graph-canvas-bg').trim() || '#ffffff'
         const gridColor = styles.getPropertyValue('--graph-grid').trim() || '#52525b'
         const metaColor = styles.getPropertyValue('--graph-meta').trim() || '#737373'
@@ -903,7 +953,7 @@
           }
           return
         }
-        const rect = this.$el.getBoundingClientRect()
+        const rect = this.canvas.getBoundingClientRect()
         const x = Math.min(event.clientX - rect.left + 16, this.canvasWidth - 210)
         const y = Math.min(event.clientY - rect.top + 16, this.canvasHeight - 64)
         if (this.hoveredId !== node.id) {
@@ -942,6 +992,7 @@
           return
         }
         if (node.kind === 'category') {
+          this.placeDetail(event)
           this.selectedSortId = node.sortId
           this.filterOpen = false
           this.draw()
@@ -978,6 +1029,21 @@
         }
         this.tooltip = null
         this.draw()
+      },
+      // 详情卡就近弹出：纵向跟随点击点，并夹在当前可见区域内；横向固定左侧，避开右侧工具条
+      placeDetail(event) {
+        const stage = this.$refs.canvasWrap
+        if (!stage || !event) {
+          return
+        }
+        const rect = stage.getBoundingClientRect()
+        const panelHeight = 360
+        const pad = 16
+        const visibleTop = Math.max(0, -rect.top) + pad
+        const visibleBottom = Math.min(rect.height, window.innerHeight - rect.top) - pad
+        let y = event.clientY - rect.top + 16
+        y = Math.min(Math.max(y, visibleTop), Math.max(visibleTop, visibleBottom - panelHeight))
+        this.detailPos = { x: pad, y }
       },
       toggleFilter() {
         this.filterOpen = !this.filterOpen
@@ -1016,6 +1082,21 @@
       goCategory(sortId) {
         this.$router.push({ path: '/sort', query: { sortId: String(sortId) } })
       },
+      // 详情行日期只显示 MM-DD，与归档页文章行一致
+      formatMonthDay(createTime) {
+        const date = String(createTime || '').split(' ')[0]
+        const parts = date.split('-')
+        return parts.length >= 3 ? `${parts[1]}-${parts[2]}` : date
+      },
+      // 左栏分类 / 搜索：沿用归档页的跳转口径
+      selectSort(sort) {
+        this.$router.push({path: '/archive', query: {category: sort.sortName}})
+      },
+      selectArticle(articleSearch) {
+        if (!this.$common.isEmpty(articleSearch)) {
+          this.$router.push({path: '/'})
+        }
+      },
       onDocumentPointerDown(event) {
         if (!this.filterOpen) {
           return
@@ -1047,7 +1128,22 @@
 
 <style scoped>
   .graph-page {
-    --graph-canvas-bg: #ffffff;
+    /* 栅格：<768 单栏；768–1279 左 280 + 主栏；≥1280 三栏 280/1fr/280 */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ui-page-gap);
+    align-items: start;
+    width: var(--ui-page-inline);
+    max-width: var(--ui-page-width);
+    margin: 0 auto;
+    padding: var(--ui-page-top-banner) var(--ui-page-gutter) var(--ui-page-bottom);
+    background: var(--ui-page-bg);
+    /* 文字层级：75% / 50% / 30%，与归档页一致 */
+    --graph-75: rgba(0, 0, 0, 0.75);
+    --graph-50: rgba(0, 0, 0, 0.5);
+    --graph-30: rgba(0, 0, 0, 0.3);
+    --graph-line: rgba(0, 0, 0, 0.1);
+    --graph-canvas-bg: var(--ui-card-bg);
     --graph-grid: #52525b;
     --graph-meta: #737373;
     --graph-text: #1a1a1a;
@@ -1055,24 +1151,22 @@
     --graph-panel-soft: rgba(255, 255, 255, 0.94);
     --graph-dock: #ebebeb;
     --graph-border: #d9d9d9;
-    --graph-chip: #0e9384;
+    --graph-chip: var(--ui-accent);
     --graph-tooltip-bg: rgba(24, 24, 27, 0.94);
     --graph-tooltip-border: rgba(255, 255, 255, 0.16);
     --graph-tooltip-text: #fafafa;
     --graph-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
-
-    position: fixed;
-    inset: 60px 0 0;
-    z-index: 20;
-    overflow: hidden;
-    background: var(--graph-canvas-bg);
     color: var(--graph-text);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
   }
 
   html.dark .graph-page {
-    --graph-canvas-bg: #141414;
+    --graph-75: rgba(255, 255, 255, 0.75);
+    --graph-50: rgba(255, 255, 255, 0.5);
+    --graph-30: rgba(255, 255, 255, 0.3);
+    --graph-line: rgba(255, 255, 255, 0.12);
+    --graph-canvas-bg: var(--ui-card-bg);
     --graph-grid: #d4d4d8;
     --graph-meta: #a6a6a6;
     --graph-text: #e5e5e5;
@@ -1080,11 +1174,72 @@
     --graph-panel-soft: rgba(26, 26, 26, 0.94);
     --graph-dock: #303030;
     --graph-border: #404040;
-    --graph-chip: #56d4c2;
+    --graph-chip: var(--ui-accent);
     --graph-tooltip-bg: rgba(24, 24, 27, 0.94);
     --graph-tooltip-border: rgba(255, 255, 255, 0.16);
     --graph-tooltip-text: #fafafa;
     --graph-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  .graph-aside {
+    display: none;
+    /* 与归档页 aside 一致：显式单列 1fr，避免子项按 max-content 撑破 280px 栏宽压到主栏 */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    align-content: start;
+    min-width: 0;
+  }
+
+  .graph-side {
+    display: none;
+    min-width: 0;
+  }
+
+  .graph-main {
+    min-width: 0;
+  }
+
+  /* 页头卡：与归档页 archive-head-card 同一套外壳与字号 */
+  .graph-head-card {
+    margin-bottom: var(--ui-page-gap);
+    padding: var(--ui-card-padding-y) var(--ui-card-padding-x);
+    border: var(--ui-card-border);
+    border-radius: var(--ui-card-radius);
+    background: var(--ui-card-bg);
+    box-shadow: var(--ui-card-shadow);
+  }
+
+  .graph-head-title {
+    margin-bottom: 8px;
+    font-size: var(--text-xl);
+    line-height: 32px;
+    font-weight: 700;
+    color: var(--ui-title-color);
+  }
+
+  .graph-head-sub {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: 20px;
+    color: var(--graph-50);
+  }
+
+  /* 内容卡：内边距与外壳照归档 archive-card */
+  .graph-card {
+    padding: 24px 32px;
+    border: var(--ui-card-border);
+    border-radius: var(--ui-card-radius);
+    background: var(--ui-card-bg);
+    box-shadow: var(--ui-card-shadow);
+  }
+
+  /* 画布舞台：承载画布与所有浮动控件，高度固定，页面正常滚动 */
+  .graph-stage {
+    position: relative;
+    height: clamp(440px, 62vh, 720px);
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--graph-canvas-bg);
   }
 
   .graph-canvas {
@@ -1135,13 +1290,13 @@
 
   .graph-detail {
     position: absolute;
-    top: 76px;
-    left: 16px;
+    top: var(--detail-y, 76px);
+    left: var(--detail-x, 16px);
     z-index: 28;
     display: flex;
     flex-direction: column;
     width: min(352px, calc(100% - 32px));
-    max-height: calc(100% - 172px);
+    max-height: min(420px, calc(100dvh - 180px));
     border: 1px solid var(--graph-border);
     border-radius: var(--radius-md);
     background: var(--graph-panel-soft);
@@ -1215,60 +1370,95 @@
 
   .graph-detail__body {
     min-height: 0;
-    padding: 0 14px 2px;
+    padding: 2px 14px 8px;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
 
   .graph-detail__list {
     margin: 0;
-    padding: 4px 0 8px;
+    padding: 0;
     list-style: none;
   }
 
-  .graph-detail__list li + li {
-    margin-top: 3px;
-  }
-
+  /* 文章行：40px 高，日期 | 虚线轴 + 圆点 | 标题，与归档页 archive-row 一致 */
   .graph-detail__list a {
     display: flex;
-    align-items: flex-start;
-    gap: 7px;
-    color: var(--graph-meta);
-    font-size: 13px;
-    line-height: 1.5;
+    align-items: center;
+    height: 40px;
+    border-radius: var(--radius-sm);
+    color: var(--graph-75);
     text-decoration: none;
   }
 
-  .graph-detail__list a::before {
+  .graph-detail__item-date {
+    flex: 0 0 52px;
+    padding-right: 8px;
+    color: var(--graph-50);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    transition: color 0.2s ease;
+  }
+
+  .graph-detail__list a:hover .graph-detail__item-date {
+    color: var(--textBlue);
+  }
+
+  /* 时间轴虚线：2px dashed，贯穿整行 */
+  .graph-detail__item-axis {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    flex: 0 0 20px;
+  }
+
+  .graph-detail__item-axis::before {
     content: "";
-    flex: none;
-    width: 5px;
-    height: 5px;
-    margin-top: 7px;
-    border-radius: 50%;
-    background: var(--graph-meta);
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    border-left: 2px dashed var(--graph-line);
+    transform: translateX(-1px);
   }
 
-  .graph-detail__list a:hover {
-    color: var(--graph-text);
+  /* 文章节点：4px 主色圆点，外圈垫出留白，悬停拉长成胶囊 */
+  .graph-detail__item-dot {
+    position: relative;
+    z-index: 1;
+    width: 4px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--ui-accent);
+    box-shadow: 0 0 0 4px var(--graph-panel);
+    transition: height 0.2s ease, border-radius 0.2s ease;
   }
 
-  .graph-detail__list a:hover::before {
-    background: var(--graph-chip);
+  .graph-detail__list a:hover .graph-detail__item-dot {
+    height: 18px;
   }
 
   .graph-detail__item-title {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
+    margin-left: 8px;
+    overflow: hidden;
+    color: var(--graph-75);
+    font-size: var(--text-md);
+    font-weight: 700;
+    line-height: 24px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.2s ease, transform 0.2s ease;
   }
 
-  .graph-detail__item-date {
-    flex: none;
-    color: var(--graph-meta);
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-    opacity: 0.8;
+  .graph-detail__list a:hover .graph-detail__item-title {
+    color: var(--textBlue);
+    transform: translateX(4px);
   }
 
   .graph-detail__more {
@@ -1290,7 +1480,7 @@
 
   .graph-dock {
     position: absolute;
-    top: 50%;
+    top: 16px;
     right: 16px;
     z-index: 30;
     display: flex;
@@ -1300,7 +1490,6 @@
     border-radius: var(--radius-pill);
     background: var(--graph-dock);
     box-shadow: 0 5.6px 20px rgba(0, 0, 0, 0.16);
-    transform: translateY(-50%);
   }
 
   .graph-dock__btn {
@@ -1654,12 +1843,36 @@
     transform: translateX(8px);
   }
 
-  @media screen and (max-width: 767px) {
+  /* 768 起：左栏 + 主栏；画布保持固定高度，不随侧栏高度拉伸 */
+  @media (min-width: 768px) {
     .graph-page {
-      width: auto !important;
-      max-width: none !important;
-      margin: 0 !important;
-      padding: 0 !important;
+      grid-template-columns: var(--ui-aside-width) minmax(0, 1fr);
+    }
+
+    .graph-aside {
+      display: grid;
+    }
+  }
+
+  /* 1280 起：左 280 / 主栏自适应 / 右 280 */
+  @media (min-width: 1280px) {
+    .graph-page {
+      grid-template-columns: var(--ui-aside-width) minmax(0, 1fr) var(--ui-aside-width);
+    }
+
+    .graph-side {
+      display: grid;
+    }
+  }
+
+  /* 767 以下：卡片收紧内边距，画布高度随视口收缩 */
+  @media (max-width: 767px) {
+    .graph-card {
+      padding: 18px 16px;
+    }
+
+    .graph-stage {
+      height: clamp(380px, 58vh, 560px);
     }
   }
 
@@ -1767,11 +1980,5 @@
     .graph-pop-leave-active {
       transition: none;
     }
-  }
-</style>
-
-<style>
-  body.graph-page-open .toolButton {
-    display: none !important;
   }
 </style>

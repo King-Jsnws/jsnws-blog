@@ -7,8 +7,10 @@
     --ui-accent: #53a3f2;
     --ui-accent-strong: #53a3f2;
     --ui-accent-strong-hover: #4f84ba;
-    /* 实心强调块上的文字：浅色保持白字（对比度 2.66:1，按现状保留） */
-    --ui-accent-contrast: #ffffff;
+    /* 实心蓝底上的文字：深墨字 #081724 / #53a3f2 ≈ 6.9:1，hover 深一档 ≈ 4.6:1；白字仅 2.66:1 */
+    --ui-accent-contrast: #081724;
+    /* 主按钮 hover 虚线描边：跟深墨字同一色相，避免白描边在蓝底上过亮 */
+    --ui-accent-contrast-border: rgba(8, 23, 36, 0.45);
     --ui-btn-bg: var(--cardBg);
     --ui-btn-border: color-mix(in srgb, var(--ui-accent) 50%, transparent);
     --ui-btn-border-hover: color-mix(in srgb, var(--ui-accent) 80%, transparent);
@@ -29,8 +31,9 @@ html.dark {
     --ui-accent-strong: #63b3ff;
     /* 深色下 hover 不再压深，靠虚线描边与阴影抬升区分 */
     --ui-accent-strong-hover: #63b3ff;
-    /* 亮蓝实心块上白字只有 2.23:1，沿用站点既有的深色字处理（#0b1b2b / #63b3ff = 7.72:1） */
-    --ui-accent-contrast: #0b1b2b;
+    /* 亮蓝实心块上白字只有 2.23:1，改用深墨字（#081724 / #63b3ff ≈ 8.1:1） */
+    --ui-accent-contrast: #081724;
+    --ui-accent-contrast-border: rgba(8, 23, 36, 0.45);
     --ui-btn-border: rgba(99, 179, 255, 0.42);
     --ui-btn-border-hover: rgba(99, 179, 255, 0.78);
     --ui-btn-shadow:
@@ -54,7 +57,7 @@ html.dark {
     border-radius: var(--ui-btn-radius);
     background-color: var(--ui-btn-bg);
     box-shadow: var(--ui-btn-shadow);
-    color: var(--ui-accent);
+    color: var(--textBlue);
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     font-weight: 500;
@@ -71,7 +74,7 @@ html.dark {
 .ui-btn:focus-visible {
     border-color: var(--ui-btn-border-hover);
     box-shadow: var(--ui-btn-shadow-hover);
-    color: var(--ui-accent);
+    color: var(--textBlue);
 }
 
 .ui-btn:focus-visible {
@@ -113,7 +116,7 @@ html.dark {
 .ui-btn--primary:focus-visible,
 .ui-btn--primary:active {
     border-style: dashed;
-    border-color: rgba(255, 255, 255, 0.55);
+    border-color: var(--ui-accent-contrast-border);
     background-color: var(--ui-accent-strong-hover);
     color: var(--ui-accent-contrast);
 }
@@ -180,7 +183,7 @@ html.dark {
     border-radius: var(--ui-btn-radius);
     background-color: var(--ui-btn-bg);
     box-shadow: var(--ui-btn-shadow);
-    color: var(--ui-accent);
+    color: var(--textBlue);
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     font-weight: 500;
@@ -200,7 +203,7 @@ html.dark {
     border-color: var(--ui-btn-border-hover);
     background-color: var(--ui-btn-bg);
     box-shadow: var(--ui-btn-shadow-hover);
-    color: var(--ui-accent);
+    color: var(--textBlue);
 }
 
 .el-button.ui-btn:focus-visible {
@@ -225,7 +228,7 @@ html.dark {
 .el-button.ui-btn--primary:focus-visible,
 .el-button.ui-btn--primary:active {
     border-style: dashed;
-    border-color: rgba(255, 255, 255, 0.55);
+    border-color: var(--ui-accent-contrast-border);
     background-color: var(--ui-accent-strong-hover);
     color: var(--ui-accent-contrast);
 }
@@ -260,7 +263,7 @@ html.dark {
     border-color: var(--ui-btn-border);
     background-color: var(--ui-btn-bg);
     box-shadow: none;
-    color: var(--ui-accent);
+    color: var(--textBlue);
     opacity: 0.55;
     scale: 1;
 }

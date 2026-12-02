@@ -23,7 +23,8 @@
             <p class="auth-subtitle">登录 {{ webName }}，继续未读完的故事</p>
             <FloatInput input-id="login-account"
                         v-model="account"
-                        label="账号 / 邮箱 / 手机号"
+                        label="账号"
+                        placeholder="账号 / 邮箱 / 手机号"
                         maxlength="30"
                         fill
                         @keyup.enter="login()"/>
@@ -50,10 +51,10 @@
             <h1 class="auth-title">加入我们</h1>
             <p class="auth-subtitle">注册一个账号，开始记录与分享</p>
             <FloatInput input-id="reg-username" v-model="username" label="账号" maxlength="30" fill/>
-            <FloatInput input-id="reg-nickname" v-model="nickname" label="昵称（展示用）" maxlength="30" fill/>
+            <FloatInput input-id="reg-nickname" v-model="nickname" label="昵称" placeholder="昵称（展示用）" maxlength="30" fill/>
             <FloatInput input-id="reg-email" v-model="email" label="邮箱" type="email" fill/>
             <div class="auth-code">
-              <FloatInput input-id="reg-code" v-model="code" label="邮箱验证码" maxlength="6"
+              <FloatInput input-id="reg-code" v-model="code" label="验证码" placeholder="邮箱验证码" maxlength="6"
                           fill
                           @keyup.enter="regist()"/>
               <el-button class="auth-code-btn"
@@ -921,6 +922,11 @@
     height: 40px;
   }
 
+  /* 独立占位文案沿用浮动标签静止态的配色，避免原生 placeholder 偏浅 */
+  .auth-form :deep(.float-field.has-placeholder:not(:focus-within):not(.is-filled) .el-input__inner::placeholder) {
+    color: var(--float-label-color);
+  }
+
   .auth-code {
     display: flex;
     align-items: center;
@@ -940,7 +946,7 @@
     border: 1px dashed var(--ui-btn-border);
     border-radius: var(--ui-btn-radius);
     box-shadow: var(--ui-btn-shadow);
-    color: var(--ui-accent);
+    color: var(--textBlue);
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     font-weight: 500;
@@ -950,7 +956,7 @@
 
   .auth-code-btn:hover,
   .auth-code-btn:focus-visible {
-    color: var(--ui-accent);
+    color: var(--textBlue);
     border-style: dashed;
     border-color: var(--ui-btn-border-hover);
     background: var(--ui-btn-bg);
@@ -995,7 +1001,7 @@
   }
 
   .auth-link {
-    color: var(--themeBackground);
+    color: var(--textBlue);
     cursor: pointer;
     user-select: none;
   }
@@ -1015,16 +1021,16 @@
     line-height: var(--leading-md);
     font-weight: 500;
     letter-spacing: normal;
-    color: #fff;
+    color: var(--ui-accent-contrast);
     background: var(--ui-accent-strong);
     transition: var(--ui-btn-transition);
   }
 
   .auth-submit:hover,
   .auth-submit:focus-visible {
-    color: #fff;
+    color: var(--ui-accent-contrast);
     border-style: dashed;
-    border-color: rgba(255, 255, 255, 0.55);
+    border-color: var(--ui-accent-contrast-border);
     background: var(--ui-accent-strong-hover);
     box-shadow: var(--ui-btn-shadow-hover);
   }
@@ -1032,7 +1038,7 @@
   /* 按压瞬时缩放反馈 */
   .auth-submit:active {
     border-style: dashed;
-    border-color: rgba(255, 255, 255, 0.55);
+    border-color: var(--ui-accent-contrast-border);
     box-shadow: var(--ui-btn-shadow-hover);
     scale: 0.95;
   }
@@ -1668,7 +1674,7 @@
   }
 
   .user-form :deep(.el-radio__input.is-checked + .el-radio__label) {
-    color: var(--themeBackground);
+    color: var(--textBlue);
   }
 
   .changeInfo {
@@ -1680,7 +1686,7 @@
     border: 1px solid rgba(64, 158, 255, 0.35);
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     background: rgba(64, 158, 255, 0.08);
     cursor: pointer;
     user-select: none;
@@ -1688,7 +1694,7 @@
   }
 
   .changeInfo:hover {
-    color: var(--themeBackground);
+    color: var(--textBlue);
     border-color: var(--themeBackground);
     background: rgba(64, 158, 255, 0.16);
   }
@@ -1717,15 +1723,15 @@
     line-height: var(--leading-md);
     font-weight: 500;
     letter-spacing: normal;
-    color: #fff;
+    color: var(--ui-accent-contrast);
     background: var(--ui-accent-strong);
     transition: var(--ui-btn-transition);
   }
 
   .user-submit:hover {
-    color: #fff;
+    color: var(--ui-accent-contrast);
     border-style: dashed;
-    border-color: rgba(255, 255, 255, 0.55);
+    border-color: var(--ui-accent-contrast-border);
     background: var(--ui-accent-strong-hover);
     box-shadow: var(--ui-btn-shadow-hover);
     transform: none;
@@ -1733,14 +1739,14 @@
 
   .user-submit:active {
     border-style: dashed;
-    border-color: rgba(255, 255, 255, 0.55);
+    border-color: var(--ui-accent-contrast-border);
     box-shadow: var(--ui-btn-shadow-hover);
     scale: 0.95;
   }
 
   .user-submit.is-disabled,
   .user-submit.is-disabled:hover {
-    color: #fff;
+    color: var(--ui-accent-contrast);
     opacity: 0.55;
     box-shadow: none;
     transform: none;
@@ -1797,7 +1803,7 @@
   }
 
   .dialog-radio :deep(.el-radio__input.is-checked + .el-radio__label) {
-    color: var(--themeBackground);
+    color: var(--textBlue);
   }
 
   /* 禁用项文字同样置灰，避免主题色覆盖后看起来仍可选 */
@@ -1829,13 +1835,13 @@
   }
 
   .dialog-btn-secondary {
-    color: var(--ui-accent);
+    color: var(--textBlue);
     border: 1px dashed var(--ui-btn-border);
     background: var(--ui-btn-bg);
   }
 
   .dialog-btn-secondary:hover:not(.is-disabled) {
-    color: var(--ui-accent);
+    color: var(--textBlue);
     border-style: dashed;
     border-color: var(--ui-btn-border-hover);
     background: var(--ui-btn-bg);
@@ -1858,16 +1864,16 @@
   }
 
   .dialog-btn-primary {
-    color: #fff;
+    color: var(--ui-accent-contrast);
     border: 1px solid transparent;
     background: var(--ui-accent-strong);
     box-shadow: var(--ui-btn-shadow);
   }
 
   .dialog-btn-primary:hover:not(.is-disabled) {
-    color: #fff;
+    color: var(--ui-accent-contrast);
     border-style: dashed;
-    border-color: rgba(255, 255, 255, 0.55);
+    border-color: var(--ui-accent-contrast-border);
     background: var(--ui-accent-strong-hover);
     box-shadow: var(--ui-btn-shadow-hover);
     transform: none;
@@ -1875,13 +1881,13 @@
 
   .dialog-btn-primary:active:not(.is-disabled) {
     border-style: dashed;
-    border-color: rgba(255, 255, 255, 0.55);
+    border-color: var(--ui-accent-contrast-border);
     box-shadow: var(--ui-btn-shadow-hover);
     scale: 0.95;
   }
 
   .dialog-btn-primary.is-disabled {
-    color: #fff;
+    color: var(--ui-accent-contrast);
     background: var(--ui-accent-strong);
     opacity: 0.55;
     box-shadow: none;

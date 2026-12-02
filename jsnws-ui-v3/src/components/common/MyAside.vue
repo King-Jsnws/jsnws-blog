@@ -1455,7 +1455,7 @@
     box-shadow: var(--ui-btn-shadow);
     text-align: center;
     line-height: 20px;
-    color: var(--white);
+    color: var(--ui-accent-contrast);
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     font-weight: 500;
@@ -1487,7 +1487,7 @@
 
   /* 按压瞬时缩放反馈 */
   .collection-btn:active {
-    border-color: rgba(255, 255, 255, 0.55);
+    border-color: var(--ui-accent-contrast-border);
     border-style: dashed;
     box-shadow: var(--ui-btn-shadow-hover);
     scale: 0.95;
@@ -1515,7 +1515,7 @@
 
   .error-aside-image {
     background: var(--themeBackground);
-    color: var(--white);
+    color: var(--ui-accent-contrast);
     padding: 10px;
     text-align: center;
     width: 100%;

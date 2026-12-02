@@ -301,7 +301,10 @@
         });
         let words = 0;
         articles.forEach((article) => {
-          words += this.wordCount(article.articleContent);
+          // 轻量文章接口直接下发按同一口径算好的字数；完整文章数据则回退到本地计算
+          words += typeof article.wordCount === 'number'
+            ? article.wordCount
+            : this.wordCount(article.articleContent);
         });
         return {
           articles: articles.length || this.$store.getters.articleTotal || 0,
@@ -707,7 +710,7 @@
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     font-weight: 500;
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   .row-label > span:last-child {
@@ -718,7 +721,7 @@
   .row-icon {
     display: inline-flex;
     flex: none;
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   .row-value {
@@ -823,7 +826,7 @@
 
   .build-icon {
     display: inline-flex;
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   .build-label {
@@ -863,7 +866,7 @@
     border: 0;
     border-radius: var(--radius-sm);
     background: none;
-    color: var(--ui-accent);
+    color: var(--textBlue);
     font-family: inherit;
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
@@ -916,7 +919,7 @@
     border: 1px solid var(--cardBorder);
     border-radius: var(--radius-sm);
     background: none;
-    color: var(--ui-accent);
+    color: var(--textBlue);
     cursor: pointer;
     transition: border-color 0.15s ease, background-color 0.15s ease;
   }
@@ -1050,7 +1053,7 @@
 
   .recent-item:hover {
     background: color-mix(in srgb, var(--ui-accent) 8%, transparent);
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   .recent-title {
@@ -1091,7 +1094,7 @@
     font-size: 12.3px;
     font-weight: 700;
     line-height: 18px;
-    color: var(--ui-accent);
+    color: var(--textBlue);
     font-variant-numeric: tabular-nums;
   }
 
@@ -1158,7 +1161,7 @@
     align-items: baseline;
     align-self: end;
     gap: 2.88px;
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   .milestone-days {

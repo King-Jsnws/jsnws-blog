@@ -67,14 +67,16 @@
     --toolbarFont: #1a222b;
     /* 导航栏背景 */
     --toolbarBackground: rgba(255, 255, 255, 1);
-    /* 灰色字体：白底 3.95:1 */
-    --greyFont: #808080;
-    /* 灰底中性文字：同一档灰在 #eee 上 3.40:1 */
-    --greyFontOnGray: #808080;
+    /* 灰字统一令牌：白底 4.83:1、#eee 上 4.15:1，满足正文小字 AA 对比度 */
+    --greyFont: #6b7280;
+    /* 灰底中性文字：与 --greyFont 同档，#eee 上仍可读 */
+    --greyFontOnGray: #6b7280;
     /* 较重灰字：白底 10.37:1 */
     --maxGreyFont: #404040;
-    /* 次级灰字：并入 #808080，不另造更浅一档 */
-    --greyFontColor: #808080;
+    /* 次级灰字：并入 --greyFont，不另造更浅一档 */
+    --greyFontColor: #6b7280;
+    /* 文字蓝：链接、次级蓝字与图标专用；白底 5.1:1，与实心主色 --themeBackground 分工 */
+    --textBlue: #1f6fb2;
     /* footer背景 */
     --gradientBG: linear-gradient(-90deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
     /* 白色遮罩 */
@@ -178,7 +180,7 @@
     --ui-card-shadow-hover: var(--shadow-float);
     --ui-title-size: var(--text-xl);
     --ui-title-weight: 700;
-    --ui-title-color: var(--themeBackground);
+    --ui-title-color: var(--textBlue);
     --ui-subtitle-size: var(--text-sm);
     --ui-subtitle-color: var(--greyFont);
     --ui-page-bg: var(--favoriteBg);
@@ -221,6 +223,8 @@ html.dark {
     --maxGreyFont: #c9c9c9;
     /* 次级灰字：与 --greyFont 同档 */
     --greyFontColor: #939393;
+    /* 深色主题文字蓝：浅一档，保证深底上的蓝字对比度 */
+    --textBlue: #7cc4ff;
 
     --lightGray: #3c3c3c;
     --maxLightGray: #333333;

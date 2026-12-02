@@ -3,10 +3,10 @@
     <!-- 分类：圆角方块图标容器 + 文字直接排在背景上 -->
     <span v-if="showSort && sortName"
           class="meta-chip"
-          :class="{ 'meta-chip--link': navigate }"
+          :class="[{ 'meta-chip--link': navigate }, 'meta-chip--' + variant]"
           :title="sortName"
           @click.stop.prevent="goCategory">
-      <span class="meta-chip__box" aria-hidden="true">
+      <span v-if="variant !== 'outline'" class="meta-chip__box" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="currentColor">
           <path d="M6 15.325q.35-.175.725-.25T7.5 15H8V4h-.5q-.625 0-1.062.438T6 5.5zM10 15h8V4h-8zm-4 .325V4zM7.5 22q-1.45 0-2.475-1.025T4 18.5v-13q0-1.45 1.025-2.475T7.5 2H18q.825 0 1.413.587T20 4v12.525q0 .2-.162.363t-.588.362q-.35.175-.55.5t-.2.75t.2.763t.55.487t.55.413t.2.562v.25q0 .425-.288.725T19 22zm0-2h9.325q-.15-.35-.237-.712T16.5 18.5q0-.4.075-.775t.25-.725H7.5q-.65 0-1.075.438T6 18.5q0 .65.425 1.075T7.5 20"></path>
         </svg>
@@ -70,6 +70,11 @@
       navigate: {
         type: Boolean,
         default: true
+      },
+      /** default：图标方块 + 文字；outline：描边胶囊（分类仅文字，用于归档行） */
+      variant: {
+        type: String,
+        default: 'default'
       }
     },
     computed: {
@@ -293,11 +298,38 @@
   }
 
   .meta-chip--link:hover .meta-chip__text {
-    color: var(--themeBackground);
+    color: var(--textBlue);
   }
 
   .meta-chip--link:hover .meta-chip__box {
     background: color-mix(in srgb, var(--themeBackground) 14%, var(--maxLightGray));
+  }
+
+  /* 描边胶囊变体：无图标方块，仅文字 + 细边框，文字用主题色 */
+  .meta-chip--outline {
+    gap: 0;
+    padding: 1px 6px;
+    border: 1px solid var(--lightGray);
+    border-radius: 5px;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .meta-chip--outline .meta-chip__text {
+    color: var(--textBlue);
+    font-weight: 500;
+  }
+
+  .meta-chip--link.meta-chip--outline:hover {
+    border-color: var(--themeBackground);
+    background: color-mix(in srgb, var(--themeBackground) 8%, transparent);
+  }
+
+  .meta-chip--link.meta-chip--outline:hover .meta-chip__text {
+    color: var(--textBlue);
+  }
+
+  .meta-chips--sm .meta-chip--outline {
+    padding: 1px 6px;
   }
 
   /* 仅多标签之间出现的斜杠，与标签绑定以便换行时整体收起 */

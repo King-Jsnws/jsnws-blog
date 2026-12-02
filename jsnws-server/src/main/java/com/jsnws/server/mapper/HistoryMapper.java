@@ -23,12 +23,14 @@ public interface HistoryMapper extends BaseMapper<History> {
     @Select("SELECT ip AS ip, COUNT(*) AS num FROM history GROUP BY ip ORDER BY num DESC LIMIT #{limit}")
     List<Map<String, Object>> topIp(int limit);
 
-    /** 指定日期（今天/昨天）的访问量：每个 IP 每天记一次 */
-    @Select("SELECT COUNT(DISTINCT ip) FROM history WHERE DATE(create_time) = #{day}")
+    /** 指定日期（今天/昨天）的访问量：每个 IP 每天记一次（用范围条件，可命中 create_time 索引） */
+    @Select("SELECT COUNT(DISTINCT ip) FROM history " +
+            "WHERE create_time >= #{day} AND create_time < DATE_ADD(#{day}, INTERVAL 1 DAY)")
     Integer countIpOfDay(String day);
 
     /** 指定日期的页面访问量：每次访问记一条，不去重 */
-    @Select("SELECT COUNT(*) FROM history WHERE DATE(create_time) = #{day}")
+    @Select("SELECT COUNT(*) FROM history " +
+            "WHERE create_time >= #{day} AND create_time < DATE_ADD(#{day}, INTERVAL 1 DAY)")
     Integer countPageViewOfDay(String day);
 
     /** 总页面访问量：每次访问记一条，不去重 */
@@ -37,11 +39,13 @@ public interface HistoryMapper extends BaseMapper<History> {
 
     /** 指定日期访问用户（去重） */
     @Select("SELECT DISTINCT username AS username, avatar AS avatar FROM history " +
-            "WHERE DATE(create_time) = #{day} AND username IS NOT NULL LIMIT #{limit}")
+            "WHERE create_time >= #{day} AND create_time < DATE_ADD(#{day}, INTERVAL 1 DAY) " +
+            "AND username IS NOT NULL LIMIT #{limit}")
     List<Map<String, Object>> usersOfDay(String day, int limit);
 
     /** 指定日期访问省份统计 */
-    @Select("SELECT province AS province, COUNT(*) AS num FROM history WHERE DATE(create_time) = #{day} " +
+    @Select("SELECT province AS province, COUNT(*) AS num FROM history " +
+            "WHERE create_time >= #{day} AND create_time < DATE_ADD(#{day}, INTERVAL 1 DAY) " +
             "GROUP BY province ORDER BY num DESC LIMIT #{limit}")
     List<Map<String, Object>> provinceOfDay(String day, int limit);
 

@@ -564,7 +564,7 @@
 
   .js-at {
     margin-right: 4px;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-weight: 500;
   }
 
@@ -583,7 +583,7 @@
   }
 
   .js-reply-btn:hover {
-    color: var(--themeBackground);
+    color: var(--textBlue);
   }
 
   .js-like {
@@ -608,7 +608,7 @@
     margin-left: 42px;
     padding: 6px 0 10px;
     font-size: 12px;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     cursor: pointer;
   }
 
@@ -635,7 +635,7 @@
   }
 
   .js-reply-cancel {
-    color: var(--themeBackground);
+    color: var(--textBlue);
     cursor: pointer;
   }
 
@@ -707,7 +707,7 @@
     border: 1px solid rgba(120, 120, 120, 0.16);
     border-radius: 50%;
     background: transparent;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-md);
     line-height: var(--leading-md);
     cursor: pointer;
@@ -747,7 +747,7 @@
 
   html.dark .js-emoji {
     border-color: rgba(255, 255, 255, 0.16);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 2px 5px rgba(0, 0, 0, 0.3),
       0 1px 2px rgba(0, 0, 0, 0.24),
@@ -779,7 +779,7 @@
       0 1px 2px rgba(38, 38, 38, 0.04),
       inset 0 1px 0 rgba(255, 255, 255, 0.8),
       inset 0 -1px 0 rgba(112, 112, 112, 0.1);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-sm);
     line-height: 20px;
     font-weight: 500;
@@ -792,7 +792,7 @@
     border-style: dashed;
     border-color: rgba(120, 120, 120, 0.42);
     background: transparent;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 3px 6px rgba(38, 38, 38, 0.1),
       0 1px 2px rgba(38, 38, 38, 0.05),
@@ -813,7 +813,7 @@
 
   html.dark .js-send {
     border-color: rgba(255, 255, 255, 0.16);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 2px 5px rgba(0, 0, 0, 0.3),
       0 1px 2px rgba(0, 0, 0, 0.24),
@@ -824,7 +824,7 @@
   html.dark .js-send:hover,
   html.dark .js-send:active {
     border-color: rgba(255, 255, 255, 0.4);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 3px 6px rgba(0, 0, 0, 0.38),
       0 1px 2px rgba(0, 0, 0, 0.28),
@@ -836,7 +836,7 @@
     padding: 10px 0;
     text-align: center;
     font-size: 14px;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     cursor: pointer;
   }
 

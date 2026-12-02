@@ -12,7 +12,9 @@
         <!-- 首页图片 -->
         <el-image class="background-image-index my-animation-hero-fade"
                   v-once
-                  lazy
+                  loading="eager"
+                  fetchpriority="high"
+                  decoding="async"
                   :src="indexBackground"
                   fit="cover">
           <template #error>
@@ -396,11 +398,17 @@
     transform-origin: center 40%;
   }
 
-  .background-image-index::before {
+  /* 首屏遮罩：顶部渐变保证导航与标题可读，底部压暗托住水波与下箭头。
+     ::after 排在图片之后，避免被 img 覆盖。 */
+  .background-image-index::after {
     position: absolute;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0, 0, 0, .2);
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(0, 0, 0, .62) 0%, rgba(0, 0, 0, .28) 28%, rgba(0, 0, 0, 0) 55%),
+      linear-gradient(0deg, rgba(0, 0, 0, .45) 0%, rgba(0, 0, 0, 0) 30%),
+      rgba(0, 0, 0, .18);
     content: '';
   }
 
@@ -520,8 +528,17 @@
     font-weight: 200;
   }
 
+  /* 下箭头：白色线条配半透明深色圆底，避免压在亮色画面上“消失” */
   .el-icon-arrow-down {
-    font-size: 40px;
+    width: 46px;
+    height: 46px;
+    padding: 9px;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .42);
+    border: 1px solid rgba(255, 255, 255, .55);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+    font-size: 26px;
     font-weight: bold;
     color: var(--white);
     position: absolute;
@@ -646,7 +663,7 @@
     border-style: dashed;
     border-color: var(--ui-btn-border-hover);
     box-shadow: var(--ui-btn-shadow-hover);
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   /* 按压瞬时缩放反馈 */
@@ -683,7 +700,7 @@
     border-radius: var(--ui-btn-radius);
     box-shadow: var(--ui-btn-shadow);
     line-height: 20px;
-    color: var(--white);
+    color: var(--ui-accent-contrast);
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     font-weight: 500;
@@ -693,14 +710,14 @@
   .push-button:hover {
     background: var(--ui-accent-strong-hover);
     border-style: dashed;
-    border-color: rgba(255, 255, 255, 0.55);
+    border-color: var(--ui-accent-contrast-border);
     box-shadow: var(--ui-btn-shadow-hover);
   }
 
   /* 按压瞬时缩放反馈 */
   .push-button:active {
     border-style: dashed;
-    border-color: rgba(255, 255, 255, 0.55);
+    border-color: var(--ui-accent-contrast-border);
     box-shadow: var(--ui-btn-shadow-hover);
     scale: 0.95;
   }
@@ -738,6 +755,20 @@
       max-width: unset;
       float: unset;
       margin: 40px auto 0;
+    }
+  }
+
+  @media screen and (max-width: 767px) {
+    /* 移动端首屏只占 78% 屏高：露出下一屏内容，减少“必须滚动才有信息”的压迫感 */
+    .background-image-index,
+    .background-image-index-error {
+      height: 78vh;
+      height: 78dvh;
+    }
+
+    .signature-wall {
+      height: 78vh;
+      height: 78dvh;
     }
   }
 

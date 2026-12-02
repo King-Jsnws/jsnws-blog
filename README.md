@@ -109,7 +109,7 @@ npm run build      # 生产构建，产物在 dist/
 | `jsnws.upload-base-dir` | 上传文件落盘根目录，默认 `./resource` |
 | `jsnws.upload-url-prefix` | 上传文件访问前缀 |
 | `jsnws.crypto-key` | 密码 AES 密钥，必须与前端 `cryptojs_key` 一致 |
-| `jsnws.token-secret` / `token-expire` | 登录 token 签名密钥与有效期（默认 30 天） |
+| `jsnws.token-secret` / `token-expire` | 登录 token 签名密钥与有效期（默认 30 天）；密钥必须通过 `JSNWS_TOKEN_SECRET` 显式配置，缺失或使用历史默认值将拒绝启动 |
 | `jsnws.boss-user-id` | 站长用户 id（默认 1），后台接口仅该用户可访问 |
 | `jsnws.mail-enabled` | 是否启用邮件验证码；`false` 时验证码打印到控制台且校验放行 |
 

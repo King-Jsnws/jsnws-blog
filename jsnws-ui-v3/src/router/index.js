@@ -76,6 +76,11 @@ const routes = [
         component: () => import('../views/TravelView.vue')
       },
       {
+        path: '/travel/:slug',
+        name: 'travel-album',
+        component: () => import('../views/TravelView.vue')
+      },
+      {
         path: '/message',
         name: 'message',
         component: () => import('../views/MessageView.vue')
@@ -132,6 +137,11 @@ const routes = [
         path: '/webEdit',
         name: 'webEdit',
         component: () => import('../views/admin/WebEditView.vue')
+      },
+      {
+        path: '/aboutPage',
+        name: 'aboutPage',
+        component: () => import('../views/admin/AboutPageEditView.vue')
       },
       {
         path: '/userList',

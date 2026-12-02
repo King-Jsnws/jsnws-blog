@@ -19,6 +19,7 @@ import com.jsnws.server.entity.Comment;
 import com.jsnws.server.entity.Friend;
 import com.jsnws.server.entity.History;
 import com.jsnws.server.entity.Label;
+import com.jsnws.server.entity.LoveAlbum;
 import com.jsnws.server.entity.ResourcePath;
 import com.jsnws.server.entity.Sort;
 import com.jsnws.server.entity.SysUser;
@@ -30,6 +31,7 @@ import com.jsnws.server.mapper.CommentMapper;
 import com.jsnws.server.mapper.FriendMapper;
 import com.jsnws.server.mapper.HistoryMapper;
 import com.jsnws.server.mapper.LabelMapper;
+import com.jsnws.server.mapper.LoveAlbumMapper;
 import com.jsnws.server.mapper.ResourcePathMapper;
 import com.jsnws.server.mapper.SortMapper;
 import com.jsnws.server.mapper.SysUserMapper;
@@ -38,6 +40,7 @@ import com.jsnws.server.mapper.WebInfoMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -83,6 +86,7 @@ public class WebInfoController extends BaseController {
     private final SysUserMapper userMapper;
     private final TreeHoleMapper treeHoleMapper;
     private final ResourcePathMapper resourcePathMapper;
+    private final LoveAlbumMapper loveAlbumMapper;
     private final FriendMapper friendMapper;
     private final FriendMonitorJob friendMonitorJob;
     private final HistoryMapper historyMapper;
@@ -112,9 +116,30 @@ public class WebInfoController extends BaseController {
     private volatile Map<String, Object> pushCache;
     private volatile long pushCacheAt = 0L;
 
+    /** 页脚访问量摘要缓存：全站页面都会请求，整表聚合结果做 10 秒缓存 */
+    private static final long VISIT_SUMMARY_CACHE_MS = 10_000L;
+    private volatile Map<String, Object> visitSummaryCache;
+    private volatile long visitSummaryCacheAt = 0L;
+
+    /** 站点统计缓存：一次请求要执行十余条 history 聚合查询，按区间做 30 秒缓存 */
+    private static final long ANALYTICS_CACHE_MS = 30_000L;
+    private final java.util.concurrent.ConcurrentHashMap<Integer, AnalyticsSnapshot> analyticsCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static final class AnalyticsSnapshot {
+        final Map<String, Object> data;
+        final long at;
+
+        AnalyticsSnapshot(Map<String, Object> data, long at) {
+            this.data = data;
+            this.at = at;
+        }
+    }
+
     public WebInfoController(WebInfoMapper webInfoMapper, SortMapper sortMapper, LabelMapper labelMapper,
                              ArticleMapper articleMapper, SysUserMapper userMapper, TreeHoleMapper treeHoleMapper,
-                             ResourcePathMapper resourcePathMapper, FriendMapper friendMapper,
+                             ResourcePathMapper resourcePathMapper, LoveAlbumMapper loveAlbumMapper,
+                             FriendMapper friendMapper,
                              FriendMonitorJob friendMonitorJob,
                              HistoryMapper historyMapper, CommentMapper commentMapper,
                              IpLocationUtil ipLocationUtil,
@@ -128,6 +153,7 @@ public class WebInfoController extends BaseController {
         this.userMapper = userMapper;
         this.treeHoleMapper = treeHoleMapper;
         this.resourcePathMapper = resourcePathMapper;
+        this.loveAlbumMapper = loveAlbumMapper;
         this.friendMapper = friendMapper;
         this.friendMonitorJob = friendMonitorJob;
         this.historyMapper = historyMapper;
@@ -198,13 +224,12 @@ public class WebInfoController extends BaseController {
         List<Label> labels = labelMapper.selectList(new QueryWrapper<Label>().orderByAsc("id"));
         Map<Long, List<Label>> labelMap = labels.stream().collect(Collectors.groupingBy(Label::getSortId));
 
-        // 只 select 单列时，该列为 NULL 的行会被 MyBatis 映射成 null 元素，这里统一剔除
-        Map<Long, Long> sortCounts = articleMapper.selectList(new QueryWrapper<Article>().select("sort_id"))
-                .stream().filter(a -> a != null && a.getSortId() != null)
-                .collect(Collectors.groupingBy(Article::getSortId, Collectors.counting()));
-        Map<Long, Long> labelCounts = articleMapper.selectList(new QueryWrapper<Article>().select("label_id"))
-                .stream().filter(a -> a != null && a.getLabelId() != null)
-                .collect(Collectors.groupingBy(Article::getLabelId, Collectors.counting()));
+        // 只 select 单列时，该列为 NULL 的行会被 MyBatis 映射成 null 元素，这里统一剔除；
+        // 改为 SQL GROUP BY 聚合，避免把整表文章行拉到应用层计数
+        Map<Long, Long> sortCounts = countMap(articleMapper.selectMaps(new QueryWrapper<Article>()
+                .select("sort_id", "COUNT(*) AS total").isNotNull("sort_id").groupBy("sort_id")), "sort_id");
+        Map<Long, Long> labelCounts = countMap(articleMapper.selectMaps(new QueryWrapper<Article>()
+                .select("label_id", "COUNT(*) AS total").isNotNull("label_id").groupBy("label_id")), "label_id");
 
         for (Sort sort : sorts) {
             sort.setCountOfSort(sortCounts.getOrDefault(sort.getId(), 0L).intValue());
@@ -323,21 +348,222 @@ public class WebInfoController extends BaseController {
         return username == null || username.trim().isEmpty() ? "匿名网友" : username;
     }
 
-    /** 相册分组（照片墙封面）：[{classify, count}] */
+    /** 相册分组（照片墙封面）：[{classify, count, introduction, isPrivate, covers}] */
     @GetMapping("/webInfo/listAdminLovePhoto")
     public Result<List<Map<String, Object>>> listAdminLovePhoto() {
         List<ResourcePath> list = resourcePathMapper.selectList(new QueryWrapper<ResourcePath>()
                 .eq("type", "lovePhoto").eq("status", true).orderByDesc("create_time"));
+        Map<String, LoveAlbum> albumMap = loveAlbumMapper.selectList(null).stream()
+                .filter(album -> album.getClassify() != null)
+                .collect(Collectors.toMap(LoveAlbum::getClassify, album -> album, (a, b) -> a));
         Map<String, Long> counts = list.stream()
                 .collect(Collectors.groupingBy(rp -> rp.getClassify() == null ? "" : rp.getClassify(), Collectors.counting()));
+        // 每个相册取最新三张封面；私密相册的封面照常展示，照片列表仍需密码
+        Map<String, List<String>> covers = new LinkedHashMap<>();
+        list.forEach(rp -> {
+            String classify = rp.getClassify() == null ? "" : rp.getClassify();
+            if (rp.getCover() == null || rp.getCover().isEmpty()) {
+                return;
+            }
+            List<String> albumCovers = covers.computeIfAbsent(classify, key -> new ArrayList<>());
+            if (albumCovers.size() < 3) {
+                albumCovers.add(rp.getCover());
+            }
+        });
         List<Map<String, Object>> data = new ArrayList<>();
         counts.forEach((classify, count) -> {
+            LoveAlbum album = albumMap.get(classify);
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("classify", classify);
             item.put("count", count.intValue());
+            item.put("introduction", album == null || album.getIntroduction() == null ? "" : album.getIntroduction());
+            item.put("title", album == null || album.getTitle() == null ? "" : album.getTitle());
+            item.put("shootDate", album == null || album.getShootDate() == null ? "" : album.getShootDate());
+            item.put("location", album == null || album.getLocation() == null ? "" : album.getLocation());
+            item.put("tags", album == null || album.getTags() == null ? "" : album.getTags());
+            item.put("slug", effectiveSlug(album, classify));
+            item.put("isPrivate", isPrivateAlbum(album));
+            item.put("covers", covers.getOrDefault(classify, new ArrayList<>()));
             data.add(item);
         });
         return Result.ok(data);
+    }
+
+    /** 相册别名兜底：后台没填时按分类名生成稳定的短别名 */
+    private String effectiveSlug(LoveAlbum album, String classify) {
+        if (album != null && album.getSlug() != null && !album.getSlug().trim().isEmpty()) {
+            return album.getSlug().trim();
+        }
+        String name = classify == null || classify.trim().isEmpty() ? "album" : classify.trim();
+        return "album-" + Integer.toUnsignedString(name.hashCode(), 36);
+    }
+
+    /** 规范化别名：小写、空白转连字符、只保留字母数字与连字符 */
+    private String normalizeSlug(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String slug = raw.trim().toLowerCase()
+                .replaceAll("\\s+", "-")
+                .replaceAll("[^a-z0-9-]", "")
+                .replaceAll("-{2,}", "-")
+                .replaceAll("^-+|-+$", "");
+        return slug;
+    }
+
+    /** 别名唯一化：与其它相册重复时自动追加 -2、-3… */
+    private String uniqueSlug(String base, String classify) {
+        String slug = base;
+        int suffix = 2;
+        while (true) {
+            LoveAlbum exist = loveAlbumMapper.selectOne(new QueryWrapper<LoveAlbum>().eq("slug", slug));
+            if (exist == null || classify.equals(exist.getClassify())) {
+                return slug;
+            }
+            slug = base + "-" + suffix;
+            suffix++;
+        }
+    }
+
+    /** 按别名查询相册（前台详情直达） */
+    @GetMapping("/webInfo/getLoveAlbumBySlug")
+    public Result<Map<String, Object>> getLoveAlbumBySlug(@RequestParam("slug") String slug) {
+        List<LoveAlbum> albums = loveAlbumMapper.selectList(null);
+        List<String> classifies = resourcePathMapper.selectList(new QueryWrapper<ResourcePath>()
+                        .eq("type", "lovePhoto").eq("status", true).select("DISTINCT classify"))
+                .stream().map(ResourcePath::getClassify).filter(name -> name != null && !name.isEmpty())
+                .collect(Collectors.toList());
+        for (LoveAlbum album : albums) {
+            if (album.getClassify() != null && !classifies.contains(album.getClassify())) {
+                classifies.add(album.getClassify());
+            }
+        }
+        for (String classify : classifies) {
+            LoveAlbum album = albums.stream()
+                    .filter(item -> classify.equals(item.getClassify()))
+                    .findFirst().orElse(null);
+            if (slug.equals(effectiveSlug(album, classify))) {
+                Map<String, Object> data = new LinkedHashMap<>();
+                data.put("classify", classify);
+                data.put("slug", effectiveSlug(album, classify));
+                data.put("introduction", album == null ? "" : album.getIntroduction());
+                data.put("title", album == null || album.getTitle() == null ? "" : album.getTitle());
+                data.put("shootDate", album == null || album.getShootDate() == null ? "" : album.getShootDate());
+                data.put("location", album == null || album.getLocation() == null ? "" : album.getLocation());
+                data.put("tags", album == null || album.getTags() == null ? "" : album.getTags());
+                data.put("isPrivate", isPrivateAlbum(album));
+                // 私密相册未解锁时也要有整页模糊背景：返回该相册最新一张照片的封面
+                ResourcePath coverPhoto = resourcePathMapper.selectOne(new QueryWrapper<ResourcePath>()
+                        .eq("type", "lovePhoto").eq("status", true).eq("classify", classify)
+                        .isNotNull("cover").ne("cover", "").orderByDesc("create_time").last("LIMIT 1"));
+                data.put("cover", coverPhoto == null ? "" : coverPhoto.getCover());
+                return Result.ok(data);
+            }
+        }
+        throw new ApiException("相册不存在！");
+    }
+
+    private boolean isPrivateAlbum(LoveAlbum album) {
+        return album != null && album.getIsPrivate() != null && album.getIsPrivate() == 1;
+    }
+
+    /** 后台读取相册简介与私密设置（含密码，仅管理员） */
+    @GetMapping("/webInfo/listLoveAlbumMeta")
+    public Result<List<LoveAlbum>> listLoveAlbumMeta() {
+        return Result.ok(loveAlbumMapper.selectList(new QueryWrapper<LoveAlbum>().orderByAsc("id")));
+    }
+
+    /** 保存相册简介、别名与私密设置（管理员） */
+    @PostMapping("/webInfo/saveLoveAlbum")
+    public Result<Void> saveLoveAlbum(@RequestBody LoveAlbum loveAlbum) {
+        String classify = loveAlbum.getClassify() == null ? "" : loveAlbum.getClassify().trim();
+        if (classify.isEmpty()) {
+            throw new ApiException("相册分类不能为空！");
+        }
+        String introduction = loveAlbum.getIntroduction() == null ? "" : loveAlbum.getIntroduction().trim();
+        String title = loveAlbum.getTitle() == null ? "" : loveAlbum.getTitle().trim();
+        String shootDate = loveAlbum.getShootDate() == null ? "" : loveAlbum.getShootDate().trim();
+        String location = loveAlbum.getLocation() == null ? "" : loveAlbum.getLocation().trim();
+        String tags = loveAlbum.getTags() == null ? "" : loveAlbum.getTags().trim();
+        boolean isPrivate = loveAlbum.getIsPrivate() != null && loveAlbum.getIsPrivate() == 1;
+        String password = loveAlbum.getPassword() == null ? "" : loveAlbum.getPassword().trim();
+        if (isPrivate && password.isEmpty()) {
+            throw new ApiException("私密相册必须设置访问密码！");
+        }
+        LoveAlbum exist = loveAlbumMapper.selectOne(new QueryWrapper<LoveAlbum>().eq("classify", classify));
+        // 别名留空时沿用已有别名，没有则按分类名生成兜底；重复时自动追加后缀
+        String rawSlug = normalizeSlug(loveAlbum.getSlug());
+        String baseSlug = rawSlug.isEmpty() ? effectiveSlug(exist, classify) : rawSlug;
+        String slug = uniqueSlug(baseSlug, classify);
+        if (exist == null) {
+            LoveAlbum album = new LoveAlbum();
+            album.setClassify(classify);
+            album.setIntroduction(introduction);
+            album.setTitle(title);
+            album.setShootDate(shootDate);
+            album.setLocation(location);
+            album.setTags(tags);
+            album.setSlug(slug);
+            album.setIsPrivate(isPrivate ? 1 : 0);
+            album.setPassword(isPrivate ? password : null);
+            album.setCreateTime(new Date());
+            album.setUpdateTime(new Date());
+            loveAlbumMapper.insert(album);
+        } else {
+            exist.setIntroduction(introduction);
+            exist.setTitle(title);
+            exist.setShootDate(shootDate);
+            exist.setLocation(location);
+            exist.setTags(tags);
+            exist.setSlug(slug);
+            exist.setIsPrivate(isPrivate ? 1 : 0);
+            exist.setPassword(isPrivate ? password : null);
+            exist.setUpdateTime(new Date());
+            loveAlbumMapper.updateById(exist);
+        }
+        return Result.ok();
+    }
+
+    /** 私密相册访问凭证：密码校验通过后发放短期 token，照片接口凭 token 才返回数据 */
+    private static final Map<String, String> ALBUM_TOKENS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<String, Long> ALBUM_TOKEN_EXPIRE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final long ALBUM_TOKEN_TTL_MS = 30 * 60 * 1000L;
+
+    /** 打开相册：公开直接返回空 token，私密校验密码后返回 token */
+    @PostMapping("/webInfo/openLoveAlbum")
+    public Result<Map<String, Object>> openLoveAlbum(@RequestBody Map<String, Object> params) {
+        String classify = strVal(params.get("classify"));
+        String password = strVal(params.get("password"));
+        Map<String, Object> data = new HashMap<>();
+        LoveAlbum album = classify == null || classify.isEmpty() ? null
+                : loveAlbumMapper.selectOne(new QueryWrapper<LoveAlbum>().eq("classify", classify));
+        if (!isPrivateAlbum(album)) {
+            data.put("token", "");
+            return Result.ok(data);
+        }
+        if (password == null || !password.equals(album.getPassword())) {
+            throw new ApiException("访问密码错误！");
+        }
+        String token = java.util.UUID.randomUUID().toString().replace("-", "");
+        ALBUM_TOKENS.put(token, classify);
+        ALBUM_TOKEN_EXPIRE.put(token, System.currentTimeMillis() + ALBUM_TOKEN_TTL_MS);
+        data.put("token", token);
+        return Result.ok(data);
+    }
+
+    /** 校验私密相册 token；公开相册或 token 有效时放行 */
+    private void checkAlbumToken(String classify, String token) {
+        if (classify == null || classify.isEmpty()) {
+            return;
+        }
+        LoveAlbum album = loveAlbumMapper.selectOne(new QueryWrapper<LoveAlbum>().eq("classify", classify));
+        if (!isPrivateAlbum(album)) {
+            return;
+        }
+        Long expire = token == null ? null : ALBUM_TOKEN_EXPIRE.get(token);
+        if (expire == null || expire < System.currentTimeMillis() || !classify.equals(ALBUM_TOKENS.get(token))) {
+            throw new ApiException("私密相册访问已失效，请重新输入密码！");
+        }
     }
 
     /** 资源路径分页（前台照片墙/音乐，只返回已启用资源） */
@@ -359,8 +585,24 @@ public class WebInfoController extends BaseController {
         if (resourceType != null && !resourceType.isEmpty()) {
             wrapper.eq("type", resourceType);
         }
-        if (params.get("classify") != null && !String.valueOf(params.get("classify")).isEmpty()) {
-            wrapper.eq("classify", strVal(params.get("classify")));
+        String classify = strVal(params.get("classify"));
+        if (classify != null && !classify.isEmpty()) {
+            wrapper.eq("classify", classify);
+        }
+        if (onlyEnabled && "lovePhoto".equals(resourceType)) {
+            // 私密相册：指定相册时必须携带有效 token；未指定相册时整体排除私密相册
+            if (classify != null && !classify.isEmpty()) {
+                checkAlbumToken(classify, strVal(params.get("albumToken")));
+            } else {
+                List<String> privateClassifies = loveAlbumMapper.selectList(null).stream()
+                        .filter(this::isPrivateAlbum)
+                        .map(LoveAlbum::getClassify)
+                        .filter(name -> name != null && !name.isEmpty())
+                        .collect(Collectors.toList());
+                if (!privateClassifies.isEmpty()) {
+                    wrapper.and(w -> w.isNull("classify").or().notIn("classify", privateClassifies));
+                }
+            }
         }
         if (onlyEnabled) {
             // 前台强制只看启用资源，忽略客户端传入的 status
@@ -563,6 +805,7 @@ public class WebInfoController extends BaseController {
         return Result.ok();
     }
 
+    @Transactional
     @GetMapping("/webInfo/deleteSort")
     public Result<Void> deleteSort(@RequestParam("id") Long id) {
         sortMapper.deleteById(id);
@@ -593,6 +836,7 @@ public class WebInfoController extends BaseController {
         return Result.ok();
     }
 
+    @Transactional
     @GetMapping("/webInfo/deleteLabel")
     public Result<Void> deleteLabel(@RequestParam("id") Long id) {
         labelMapper.deleteById(id);
@@ -678,6 +922,12 @@ public class WebInfoController extends BaseController {
     /** 前台页脚访问量摘要（公开，只返回聚合计数，不含 IP 与用户明细） */
     @GetMapping("/webInfo/getVisitSummary")
     public Result<Map<String, Object>> getVisitSummary() {
+        // 页脚在全站每个页面都会请求，而 COUNT(DISTINCT ip) 是整表聚合；
+        // 做 10 秒的进程内缓存，避免每次浏览都扫一遍 history 表（计数允许秒级延迟）
+        Map<String, Object> cached = visitSummaryCache;
+        if (cached != null && System.currentTimeMillis() - visitSummaryCacheAt < VISIT_SUMMARY_CACHE_MS) {
+            return Result.ok(cached);
+        }
         SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd");
         Map<String, Object> data = new LinkedHashMap<>();
         String today = fmt.format(new Date());
@@ -685,6 +935,8 @@ public class WebInfoController extends BaseController {
         data.put("ip_count_today", historyMapper.countIpOfDay(today));
         data.put("page_view_today", historyMapper.countPageViewOfDay(today));
         data.put("page_view_total", historyMapper.countPageViewHistory());
+        visitSummaryCache = data;
+        visitSummaryCacheAt = System.currentTimeMillis();
         return Result.ok(data);
     }
 
@@ -693,6 +945,10 @@ public class WebInfoController extends BaseController {
     public Result<Map<String, Object>> getAnalytics(
             @RequestParam(value = "range", required = false, defaultValue = "30") Integer range) {
         int days = (range != null && (range == 7 || range == 30 || range == 90)) ? range : 30;
+        AnalyticsSnapshot snapshot = analyticsCache.get(days);
+        if (snapshot != null && System.currentTimeMillis() - snapshot.at < ANALYTICS_CACHE_MS) {
+            return Result.ok(snapshot.data);
+        }
         SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd");
 
         Calendar calendar = Calendar.getInstance();
@@ -892,6 +1148,7 @@ public class WebInfoController extends BaseController {
         // 最近评论：文章评论与留言板留言合并，按时间倒序取最新 8 条，昵称优先、账号兜底
         data.put("comments", latestComments(8));
 
+        analyticsCache.put(days, new AnalyticsSnapshot(data, System.currentTimeMillis()));
         return Result.ok(data);
     }
 
@@ -1173,6 +1430,22 @@ public class WebInfoController extends BaseController {
         } catch (NumberFormatException e) {
             return 0;
         }
+    }
+
+    /** 把 GROUP BY 查询结果转成 {分组 id: 数量} */
+    private Map<Long, Long> countMap(List<Map<String, Object>> rows, String keyColumn) {
+        Map<Long, Long> result = new HashMap<>();
+        if (rows == null) {
+            return result;
+        }
+        for (Map<String, Object> row : rows) {
+            Object key = row.get(keyColumn);
+            Object total = row.get("total");
+            if (key instanceof Number && total instanceof Number) {
+                result.put(((Number) key).longValue(), ((Number) total).longValue());
+            }
+        }
+        return result;
     }
 
     /** IP 脱敏：IPv4 隐藏最后一段，IPv6 隐藏最后一段 */

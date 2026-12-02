@@ -114,7 +114,7 @@
 
   .myButton--ui:hover {
     border-style: dashed;
-    border-color: rgba(255, 255, 255, 0.55);
+    border-color: var(--ui-accent-contrast-border);
     background: var(--ui-accent-strong-hover);
     box-shadow: var(--ui-btn-shadow-hover);
   }
@@ -122,7 +122,7 @@
   /* 按压瞬时缩放反馈 */
   .myButton--ui:active {
     border-style: dashed;
-    border-color: rgba(255, 255, 255, 0.55);
+    border-color: var(--ui-accent-contrast-border);
     box-shadow: var(--ui-btn-shadow-hover);
     scale: 0.95;
   }

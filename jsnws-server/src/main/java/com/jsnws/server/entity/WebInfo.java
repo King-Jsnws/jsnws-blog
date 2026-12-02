@@ -17,6 +17,30 @@ public class WebInfo {
     /** 浏览器标签页标题，与站点名称独立配置；为空时前端回退站点名称 */
     private String tabTitle;
     private String description;
+    /** 关于页「正在关注」的一句话简介 */
+    private String interestDesc;
+    /** 关于页「正在关注」标签，逗号/顿号分隔 */
+    private String interestTags;
+    /** 关于页 README 卡片：引言、关于我、关于本站、技术栈 */
+    private String readmeQuote;
+    private String readmeAboutMe;
+    private String readmeAboutSite;
+    private String readmeTech;
+    /** 关于页 README 面板：meta 文案、Markdown 正文 */
+    private String readmeMeta;
+    private String readmeMarkdown;
+    /** 关于页 README 面板：作者悬浮卡的头像、名字、角色、简介 */
+    private String readmeAuthorAvatar;
+    private String readmeAuthorName;
+    private String readmeAuthorRole;
+    private String readmeAuthorBio;
+    /** 关于页「技术轨迹」：标签（逗号/顿号分隔）与底部备注 */
+    private String techStack;
+    private String techNote;
+    /** 关于页个人卡片：身份行、简介、状态文案 */
+    private String profileHandle;
+    private String profileLead;
+    private String profileStatus;
     private String notices;
     private String randomCover;
     private String randomAvatar;
@@ -49,6 +73,40 @@ public class WebInfo {
     public void setTabTitle(String tabTitle) { this.tabTitle = tabTitle; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    public String getInterestDesc() { return interestDesc; }
+    public void setInterestDesc(String interestDesc) { this.interestDesc = interestDesc; }
+    public String getInterestTags() { return interestTags; }
+    public void setInterestTags(String interestTags) { this.interestTags = interestTags; }
+    public String getReadmeQuote() { return readmeQuote; }
+    public void setReadmeQuote(String readmeQuote) { this.readmeQuote = readmeQuote; }
+    public String getReadmeAboutMe() { return readmeAboutMe; }
+    public void setReadmeAboutMe(String readmeAboutMe) { this.readmeAboutMe = readmeAboutMe; }
+    public String getReadmeAboutSite() { return readmeAboutSite; }
+    public void setReadmeAboutSite(String readmeAboutSite) { this.readmeAboutSite = readmeAboutSite; }
+    public String getReadmeTech() { return readmeTech; }
+    public void setReadmeTech(String readmeTech) { this.readmeTech = readmeTech; }
+    public String getReadmeMeta() { return readmeMeta; }
+    public void setReadmeMeta(String readmeMeta) { this.readmeMeta = readmeMeta; }
+    public String getReadmeMarkdown() { return readmeMarkdown; }
+    public void setReadmeMarkdown(String readmeMarkdown) { this.readmeMarkdown = readmeMarkdown; }
+    public String getReadmeAuthorAvatar() { return readmeAuthorAvatar; }
+    public void setReadmeAuthorAvatar(String readmeAuthorAvatar) { this.readmeAuthorAvatar = readmeAuthorAvatar; }
+    public String getReadmeAuthorName() { return readmeAuthorName; }
+    public void setReadmeAuthorName(String readmeAuthorName) { this.readmeAuthorName = readmeAuthorName; }
+    public String getReadmeAuthorRole() { return readmeAuthorRole; }
+    public void setReadmeAuthorRole(String readmeAuthorRole) { this.readmeAuthorRole = readmeAuthorRole; }
+    public String getReadmeAuthorBio() { return readmeAuthorBio; }
+    public void setReadmeAuthorBio(String readmeAuthorBio) { this.readmeAuthorBio = readmeAuthorBio; }
+    public String getTechStack() { return techStack; }
+    public void setTechStack(String techStack) { this.techStack = techStack; }
+    public String getTechNote() { return techNote; }
+    public void setTechNote(String techNote) { this.techNote = techNote; }
+    public String getProfileHandle() { return profileHandle; }
+    public void setProfileHandle(String profileHandle) { this.profileHandle = profileHandle; }
+    public String getProfileLead() { return profileLead; }
+    public void setProfileLead(String profileLead) { this.profileLead = profileLead; }
+    public String getProfileStatus() { return profileStatus; }
+    public void setProfileStatus(String profileStatus) { this.profileStatus = profileStatus; }
     public String getNotices() { return notices; }
     public void setNotices(String notices) { this.notices = notices; }
     public String getRandomCover() { return randomCover; }

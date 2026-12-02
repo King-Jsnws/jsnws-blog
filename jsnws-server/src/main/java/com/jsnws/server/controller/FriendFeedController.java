@@ -147,7 +147,7 @@ public class FriendFeedController {
         return Result.ok(data);
     }
 
-    /** 友链角色：本站主理人（tier=2）/ 推荐友链（recommended=1 或 tier=1），其余为空 */
+    /** 友链角色：本站主理人（tier=2）/ 推荐友链（recommended=1 或 tier=1）/ 优秀友链（tier=3）/ 普通友链 */
     private String roleOf(Friend friend) {
         if (friend == null) {
             return null;
@@ -158,6 +158,9 @@ public class FriendFeedController {
         if (Integer.valueOf(1).equals(friend.getRecommended()) || Integer.valueOf(1).equals(friend.getTier())) {
             return "recommended";
         }
-        return null;
+        if (Integer.valueOf(3).equals(friend.getTier())) {
+            return "excellent";
+        }
+        return "normal";
     }
 }

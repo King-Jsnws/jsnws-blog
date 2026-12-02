@@ -21,6 +21,7 @@ import com.jsnws.server.mapper.SysUserMapper;
 import com.jsnws.server.mapper.WebInfoMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import javax.servlet.http.HttpServletRequest;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -53,6 +54,8 @@ public class CommentController extends BaseController {
     /** 未登录匿名留言的轻量频率限制：同一 IP 10 秒内只允许 1 条 */
     private static final long ANONYMOUS_INTERVAL_MS = 10_000L;
     private static final Map<String, Long> ANONYMOUS_LAST_POST = new java.util.concurrent.ConcurrentHashMap<>();
+    /** 楼层主评论默认带回的第一页子评论数量 */
+    private static final int CHILD_PAGE_SIZE = 10;
 
     public CommentController(CommentMapper commentMapper, CommentLikeMapper commentLikeMapper,
                              SysUserMapper userMapper, ArticleMapper articleMapper,
@@ -132,24 +135,35 @@ public class CommentController extends BaseController {
         fillNickname(result.getRecords());
         fillLiked(result.getRecords());
 
-        if (floorCommentId == null) {
+        if (floorCommentId == null && !result.getRecords().isEmpty()) {
+            // 一次性取出所有楼层的子评论，再在内存中按楼层分组取第一页，
+            // 避免每个楼层单独查一次（原来每页最多 1 + 10 次列表查询 + 若干用户查询）
+            List<Long> floorIds = result.getRecords().stream().map(Comment::getId).collect(Collectors.toList());
+            List<Comment> allChildren = commentMapper.selectList(new QueryWrapper<Comment>()
+                    .in("floor_comment_id", floorIds)
+                    .orderByAsc("create_time"));
+            Map<Long, List<Comment>> childrenByFloor = allChildren.stream()
+                    .collect(Collectors.groupingBy(Comment::getFloorCommentId,
+                            java.util.LinkedHashMap::new, Collectors.toList()));
+            List<Comment> firstPageChildren = new java.util.ArrayList<>();
             for (Comment floor : result.getRecords()) {
-                Page<Comment> childPage = new Page<>(1, 10);
-                QueryWrapper<Comment> childWrapper = new QueryWrapper<Comment>()
-                        .eq("floor_comment_id", floor.getId()).orderByAsc("create_time");
-                Page<Comment> children = commentMapper.selectPage(childPage, childWrapper);
-                fillParentUsername(children.getRecords());
-                fillNickname(children.getRecords());
-                fillLiked(children.getRecords());
-                floor.setChildComments(children.getRecords());
-                floor.setChildTotal((int) children.getTotal());
+                List<Comment> children = childrenByFloor.getOrDefault(floor.getId(), new java.util.ArrayList<>());
+                List<Comment> pageChildren = children.size() > CHILD_PAGE_SIZE
+                        ? new java.util.ArrayList<>(children.subList(0, CHILD_PAGE_SIZE)) : children;
+                floor.setChildComments(pageChildren);
+                floor.setChildTotal(children.size());
                 floor.setChildCurrent(1);
+                firstPageChildren.addAll(pageChildren);
             }
+            fillParentUsername(firstPageChildren);
+            fillNickname(firstPageChildren);
+            fillLiked(firstPageChildren);
         }
         return Result.ok(result);
     }
 
     /** 点赞/取消评论：按用户维度只保留一条记录，重复点击不会累加 */
+    @Transactional
     @PostMapping("/comment/likeComment")
     public Result<Map<String, Object>> likeComment(@RequestBody Map<String, Object> params) {
         Long userId = currentUserId();
@@ -182,9 +196,10 @@ public class CommentController extends BaseController {
         }
         long likeCount = commentLikeMapper.selectCount(new QueryWrapper<CommentLike>()
                 .eq("comment_id", commentId));
-        // like_count 列同步为实际用户点赞数，保证 hot 排序与展示一致
-        comment.setLikeCount((int) likeCount);
-        commentMapper.updateById(comment);
+        // like_count 列同步为实际用户点赞数，保证 hot 排序与展示一致；只更新这一列
+        UpdateWrapper<Comment> likeUpdate = new UpdateWrapper<>();
+        likeUpdate.eq("id", commentId).set("like_count", (int) likeCount);
+        commentMapper.update(null, likeUpdate);
         Map<String, Object> data = new HashMap<>();
         data.put("liked", liked);
         data.put("likeCount", likeCount);
@@ -214,6 +229,7 @@ public class CommentController extends BaseController {
     }
 
     /** 发表评论（楼层或回复） */
+    @Transactional
     @PostMapping("/comment/saveComment")
     public Result<Comment> saveComment(@RequestBody Map<String, Object> params, HttpServletRequest request) {
         Long userId = currentUserId();
@@ -292,11 +308,11 @@ public class CommentController extends BaseController {
         comment.setNickname(user == null ? null : user.getNickname());
         commentMapper.insert(comment);
 
-        // 文章评论数维护
+        // 文章评论数维护：只更新计数列，避免把整篇文章正文重写一遍
         if ("article".equals(commentType) && targetArticle != null) {
-            Article article = targetArticle;
-            article.setCommentCount((article.getCommentCount() == null ? 0 : article.getCommentCount()) + 1);
-            articleMapper.updateById(article);
+            UpdateWrapper<Article> counter = new UpdateWrapper<>();
+            counter.eq("id", targetArticle.getId()).setSql("comment_count = IFNULL(comment_count, 0) + 1");
+            articleMapper.update(null, counter);
         }
         return Result.ok(comment);
     }
@@ -363,11 +379,13 @@ public class CommentController extends BaseController {
         return adminPage(params);
     }
 
+    @Transactional
     @GetMapping("/admin/comment/boss/deleteComment")
     public Result<Void> bossDelete(@RequestParam("id") Long id) {
         return doDelete(id);
     }
 
+    @Transactional
     @GetMapping("/admin/comment/user/deleteComment")
     public Result<Void> userDelete(@RequestParam("id") Long id) {
         return doDelete(id);
@@ -408,9 +426,10 @@ public class CommentController extends BaseController {
         if ("article".equals(comment.getCommentType())) {
             Article article = articleMapper.selectById(parseId(comment.getSource()));
             if (article != null) {
-                article.setCommentCount(Math.max(0,
-                        (article.getCommentCount() == null ? 0 : article.getCommentCount()) - (int) deleted));
-                articleMapper.updateById(article);
+                UpdateWrapper<Article> counter = new UpdateWrapper<>();
+                counter.eq("id", article.getId())
+                        .setSql("comment_count = GREATEST(IFNULL(comment_count, 0) - " + deleted + ", 0)");
+                articleMapper.update(null, counter);
             }
         }
         return Result.ok();

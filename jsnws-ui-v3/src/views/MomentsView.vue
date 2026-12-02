@@ -1,5 +1,9 @@
 <template>
   <div>
+    <!-- 两句诗：与关于页、标签页共用同一组件 -->
+    <div class="my-animation-slide-top">
+      <TwoPoem :isHitokoto="false"></TwoPoem>
+    </div>
     <div class="moments-page my-animation-slide-bottom">
       <!-- 左栏：沿用站内标准侧栏（日历在右栏，这里关闭日历卡） -->
       <aside class="moments-aside">
@@ -114,11 +118,17 @@
              target="_blank"
              rel="noopener noreferrer"
              class="moment-card"
-             :class="[{ 'moment-card--recommended': item.role === 'recommended', 'moment-card--own': item.role === 'own' }]"
+             :class="[{ 'moment-card--own': item.role === 'own', 'moment-card--recommended': item.role === 'recommended', 'moment-card--excellent': item.role === 'excellent', 'moment-card--normal': item.role === 'normal' }]"
              :aria-label="item.title + '，来自 ' + item.friendTitle">
             <span v-if="item.role" class="moment-flow" aria-hidden="true">
               <span class="moment-flow-silk"></span>
             </span>
+            <span v-if="item.role" class="moment-decor" aria-hidden="true"></span>
+            <canvas v-if="item.role"
+                    :ref="el => setMeteorCanvas(el, item.id)"
+                    class="moment-meteor"
+                    aria-hidden="true"></canvas>
+            <span v-if="item.role" class="moment-sheen" aria-hidden="true"></span>
             <div class="moment-avatar">
               <img v-if="item.avatar" :src="item.avatar" alt="" width="48" height="48" loading="lazy" decoding="async">
               <span v-else class="moment-avatar-fallback">{{ initial(item.friendTitle) }}</span>
@@ -139,7 +149,7 @@
                     <path fill="currentColor"
                           d="m12 17.275l-4.15 2.5q-.275.175-.575.15t-.525-.2t-.35-.437t-.05-.588l1.1-4.725L3.775 10.8q-.25-.225-.312-.513t.037-.562t.3-.45t.55-.225l4.85-.425l1.875-4.45q.125-.3.388-.45t.5-.15t.5.15t.387.45l1.875 4.45l4.85.425q.325.025.55.225t.3.45t.037.562t-.312.513L16.55 13.45l1.1 4.725q.075.325-.05.588t-.35.437t-.525.2t-.575-.15z"/>
                   </svg>
-                  {{ item.role === 'own' ? '本站主理人' : '推荐友链' }}
+                  {{ roleLabel(item.role) }}
                 </span>
                 <span aria-hidden="true">·</span>
                 <time :datetime="item.publishedAt">{{ formatDate(item.publishedAt) }}</time>
@@ -203,12 +213,14 @@
 <script>
   import MyAside from '../components/common/MyAside.vue'
   import ArchiveSidebar from '../components/common/ArchiveSidebar.vue'
+  import TwoPoem from '../components/common/TwoPoem.vue'
 
   export default {
     name: 'MomentsView',
     components: {
       MyAside,
-      ArchiveSidebar
+      ArchiveSidebar,
+      TwoPoem
     },
     data() {
       return {
@@ -235,10 +247,7 @@
         return Array.isArray(list) && list.length ? list.join('、') : ''
       },
       randomRoleLabel() {
-        if (!this.random || !this.random.role) {
-          return ''
-        }
-        return this.random.role === 'own' ? '本站主理人' : '推荐友链'
+        return this.random && this.random.role ? this.roleLabel(this.random.role) : ''
       },
       randomRoleClass() {
         if (!this.random || !this.random.role) {
@@ -267,7 +276,29 @@
         return (this.random.friendTitle || '友链文章') + ' · ' + this.formatDate(this.random.publishedAt, '/')
       }
     },
+    created() {
+      // canvas 节点与 rAF 句柄不放进响应式数据，避免 Vue 深度代理影响绘制
+      this.meteorCanvases = {}
+      this.meteorRaf = 0
+      this.scrollQuietUntil = 0
+    },
     mounted() {
+      // 只绘制视口内的画布；离屏画布直接跳过，滚动时短暂停帧
+      this.effectObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          entry.target._effectVisible = entry.isIntersecting
+        })
+      }, {rootMargin: '100px'})
+      this.effectResize = new ResizeObserver((entries) => {
+        entries.forEach((entry) => {
+          entry.target._effectW = Math.round(entry.contentRect.width)
+          entry.target._effectH = Math.round(entry.contentRect.height)
+        })
+      })
+      this.onEffectScroll = () => {
+        this.scrollQuietUntil = performance.now() + 150
+      }
+      window.addEventListener('scroll', this.onEffectScroll, {passive: true})
       this.loadStats()
       this.loadList(1)
       this.loadRandom()
@@ -286,8 +317,559 @@
     beforeUnmount() {
       clearInterval(this.countdownTimer)
       clearTimeout(this.randomTimer)
+      window.removeEventListener('scroll', this.onEffectScroll)
+      if (this.effectObserver) {
+        this.effectObserver.disconnect()
+      }
+      if (this.effectResize) {
+        this.effectResize.disconnect()
+      }
+      if (this.meteorRaf) {
+        cancelAnimationFrame(this.meteorRaf)
+        this.meteorRaf = 0
+      }
     },
     methods: {
+      roleLabel(role) {
+        const labels = {
+          own: '本站主理人',
+          recommended: '推荐友链',
+          excellent: '优秀友链',
+          normal: '普通友链'
+        }
+        return labels[role] || ''
+      },
+      // 流星画布：与友链卡片同一套绘制逻辑，颜色取所在档位的主题变量
+      setMeteorCanvas(el, id) {
+        if (!el) {
+          const old = this.meteorCanvases[id]
+          if (old) {
+            this.effectObserver?.unobserve(old)
+            this.effectResize?.unobserve(old)
+          }
+          delete this.meteorCanvases[id]
+          return
+        }
+        this.meteorCanvases[id] = el
+        this.effectObserver?.observe(el)
+        this.effectResize?.observe(el)
+        if (!this.motionAllowed()) {
+          requestAnimationFrame(() => {
+            if (el.isConnected) {
+              this.drawEffects(el, 0, 7100)
+            }
+          })
+          return
+        }
+        this.startMeteors()
+      },
+      startMeteors() {
+        if (this.meteorRaf) {
+          return
+        }
+        // 30fps 上限 + 视口内才绘制 + 滚动中暂停，避免滚动时和页面抢帧
+        const frameInterval = 1000 / 30
+        let last = 0
+        let budget = frameInterval
+        const step = (timestamp) => {
+          this.meteorRaf = requestAnimationFrame(step)
+          const dt = last ? Math.min(48, timestamp - last) : 0
+          last = timestamp
+          if (document.hidden) {
+            return
+          }
+          if (performance.now() < this.scrollQuietUntil) {
+            budget = frameInterval
+            return
+          }
+          budget += dt
+          if (budget < frameInterval) {
+            return
+          }
+          const paintDt = Math.min(90, budget)
+          budget = 0
+          Object.keys(this.meteorCanvases).forEach((key) => {
+            const canvas = this.meteorCanvases[key]
+            if (!canvas || canvas._effectVisible === false) {
+              return
+            }
+            try {
+              this.drawEffects(canvas, paintDt)
+            } catch (error) {
+              // 忽略单帧异常，保留循环
+            }
+          })
+        }
+        this.meteorRaf = requestAnimationFrame(step)
+      },
+      motionAllowed() {
+        return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      },
+      meteorPalette(canvas) {
+        const theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+        // 主题不变时直接复用，避免每帧读取计算样式
+        if (canvas._meteorPalette && canvas._paletteTheme === theme) {
+          return canvas._meteorPalette
+        }
+        const styles = getComputedStyle(canvas)
+        const toRgb = (value) => {
+          const match = String(value).match(/(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/)
+          return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null
+        }
+        const core = toRgb(styles.getPropertyValue('--moment-ink')) || [255, 255, 255]
+        const halo = toRgb(styles.getPropertyValue('--moment-accent')) || core
+        canvas._paletteTheme = theme
+        const lighten = (rgb, ratio) => rgb.map((channel) =>
+          Math.round(channel + (255 - channel) * ratio)).join(', ')
+        canvas._meteorPalette = {
+          core: core.join(', '),
+          halo: halo.join(', '),
+          // 星点三层由浅到深：浅层用本档 halo 与白色混合，深层用本档 core
+          fills: [lighten(halo, 0.52), lighten(halo, 0.24), core.join(', ')],
+          stroke: lighten(core, 0.55),
+          meteorHead: lighten(core, theme === 'dark' ? 0.82 : 0.74),
+          petalTip: lighten(core, theme === 'dark' ? 0.34 : 0.5)
+        }
+        return canvas._meteorPalette
+      },
+      createMeteors(width, height) {
+        const count = Math.max(14, Math.min(22, Math.round((width * height) / 2100)))
+        const scale = Math.max(.55, Math.min(1.12, width / 838))
+        const list = []
+        for (let i = 0; i < count; i += 1) {
+          const hero = i < 4
+          const phase = (i * .61803398875) % 1
+          const at = Math.max(0, Math.min(.94,
+            (i + .5) / count + (phase - .5) * (.9 / count)))
+          const startAt = at * width
+          const ratio = hero ? .2 + (i % 3) * .02 : .1 + ((i * 3) % 4) * .018
+          const length = Math.min(width * .34, Math.max(26, ratio * width))
+          const travelX = width + length * .5 - startAt
+          const slope = (hero ? .16 : .18) * (i % 2 ? 1 : -1)
+          list.push({
+            startAt: startAt,
+            lane: .12 + ((i * .61803398875 * 1.7) % 1) * .76,
+            duration: (hero ? 2800 : 3600) + ((i * 1367) % 4200),
+            length: length,
+            travelX: travelX,
+            width: (hero ? 2.6 + (i % 3) * .3 : 1.4 + ((i * 3) % 4) * .16) * scale,
+            head: (hero ? 3.2 : 2) * scale,
+            dy: slope * height,
+            slopeRatio: slope * height / travelX,
+            phase: phase,
+            glint: hero ? .95 : .6,
+            alphaScale: hero ? 1 : .58,
+            duty: hero ? .64 : .44 + (i % 3) * .03
+          })
+        }
+        return list
+      },
+      // 四档各用一套动效：主理人花瓣、推荐星点流、优秀圆点流、普通流星
+      drawEffects(canvas, dt = 0, forceElapsed = null) {
+        if (!canvas || !canvas.isConnected) {
+          return
+        }
+        // 尺寸由 ResizeObserver 缓存，避免每帧读取布局
+        const width = Math.max(1, canvas._effectW || canvas.clientWidth)
+        const height = Math.max(1, canvas._effectH || canvas.clientHeight)
+        if (width <= 1 || height <= 1) {
+          return
+        }
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          return
+        }
+        // 小幅动效不需要 2 倍像素密度，1.5 倍即可，填充量减少约 44%
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+        if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+          canvas.width = Math.round(width * dpr)
+          canvas.height = Math.round(height * dpr)
+          canvas._meteors = null
+          canvas._petals = null
+          canvas._dots = null
+          canvas._flow = null
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        ctx.clearRect(0, 0, width, height)
+        const palette = this.meteorPalette(canvas)
+        if (!canvas._effectRole) {
+          canvas._effectRole = canvas.closest('.moment-card--own') ? 'own'
+            : canvas.closest('.moment-card--excellent') ? 'excellent'
+              : canvas.closest('.moment-card--normal') ? 'normal' : 'recommended'
+        }
+        if (canvas._effectRole === 'own') {
+          this.drawPetals(canvas, ctx, width, height, dt, forceElapsed, palette)
+          return
+        }
+        if (canvas._effectRole === 'excellent') {
+          this.drawDotStars(canvas, ctx, width, height, dt, palette)
+          return
+        }
+        if (canvas._effectRole === 'normal') {
+          this.drawMeteors(canvas, ctx, width, height, dt, forceElapsed, palette)
+          return
+        }
+        this.drawFlowStars(canvas, ctx, width, height, dt, forceElapsed, palette)
+      },
+      drawMeteors(canvas, ctx, width, height, dt, forceElapsed, palette) {
+        const state = canvas._meteors || (canvas._meteors = {width: 0, height: 0, elapsed: 0, list: null})
+        if (state.width !== width || state.height !== height || !state.list) {
+          state.width = width
+          state.height = height
+          state.list = this.createMeteors(width, height)
+        }
+        state.elapsed = forceElapsed !== null ? forceElapsed : state.elapsed + dt
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(0, 0, width, height)
+        ctx.clip()
+        state.list.forEach((meteor) => {
+          const cycle = (state.elapsed / meteor.duration + meteor.phase) % 1
+          if (cycle > meteor.duty) {
+            return
+          }
+          const progress = cycle / meteor.duty
+          const fade = Math.min(1, progress / .18) * Math.min(1, (1 - progress) / .24)
+          const alpha = fade * fade * (3 - 2 * fade) * meteor.alphaScale
+          if (alpha < .02) {
+            return
+          }
+          const headX = meteor.startAt + progress * meteor.travelX
+          const headY = Math.max(6, Math.min(height - 6,
+            meteor.lane * height + (progress - .5) * meteor.dy))
+          this.drawMeteor(ctx, meteor, headX, headY, alpha, palette)
+        })
+        ctx.restore()
+      },
+      drawMeteor(ctx, meteor, x, y, alpha, palette) {
+        const tailX = x - meteor.length
+        const tailY = y - meteor.slopeRatio * meteor.length
+        const controlX = (tailX + x) / 2
+        const controlY = (tailY + y) / 2 + meteor.width * 2.6
+        const trail = ctx.createLinearGradient(tailX, tailY, x, y)
+        trail.addColorStop(0, 'rgba(' + palette.halo + ', 0)')
+        trail.addColorStop(.55, 'rgba(' + palette.halo + ', ' + (alpha * .2).toFixed(3) + ')')
+        trail.addColorStop(1, 'rgba(' + palette.core + ', ' + (alpha * .78).toFixed(3) + ')')
+        ctx.save()
+        ctx.lineCap = 'round'
+        ctx.strokeStyle = trail
+        ctx.shadowColor = 'rgba(' + palette.halo + ', ' + (alpha * .6).toFixed(3) + ')'
+        ctx.globalAlpha = .32
+        ctx.lineWidth = meteor.width * 3.6
+        ctx.shadowBlur = 14
+        ctx.beginPath()
+        ctx.moveTo(tailX, tailY)
+        ctx.quadraticCurveTo(controlX, controlY, x, y)
+        ctx.stroke()
+        ctx.globalAlpha = 1
+        ctx.lineWidth = meteor.width
+        ctx.shadowBlur = 8
+        ctx.beginPath()
+        ctx.moveTo(tailX, tailY)
+        ctx.quadraticCurveTo(controlX, controlY, x, y)
+        ctx.stroke()
+        const radius = meteor.head * 3.8
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, radius)
+        glow.addColorStop(0, 'rgba(255, 255, 255, ' + (alpha * .95).toFixed(3) + ')')
+        glow.addColorStop(.28, 'rgba(' + palette.meteorHead + ', ' + (alpha * .9).toFixed(3) + ')')
+        glow.addColorStop(.62, 'rgba(' + palette.halo + ', ' + (alpha * .32).toFixed(3) + ')')
+        glow.addColorStop(1, 'rgba(' + palette.halo + ', 0)')
+        ctx.fillStyle = glow
+        ctx.beginPath()
+        ctx.arc(x, y, radius, 0, Math.PI * 2)
+        ctx.fill()
+        if (meteor.glint > 0) {
+          ctx.globalAlpha = alpha * .55 * meteor.glint
+          ctx.strokeStyle = 'rgba(255, 255, 255, 1)'
+          ctx.lineWidth = Math.max(.6, meteor.width * .5)
+          ctx.shadowBlur = 6
+          ctx.beginPath()
+          ctx.moveTo(x - meteor.head * 2.8, y - meteor.head * 2.8 * meteor.slopeRatio)
+          ctx.lineTo(x + meteor.head * 1.6, y + meteor.head * 1.6 * meteor.slopeRatio)
+          ctx.moveTo(x - meteor.head * .45, y + meteor.head * 1.9)
+          ctx.lineTo(x + meteor.head * .45, y - meteor.head * 1.9)
+          ctx.stroke()
+        }
+        ctx.restore()
+      },
+      // 推荐档星点流：星形粒子 + 拖尾，横向光带扫过时靠近的星点更亮
+      createFlowParticles(areaRatio) {
+        const layerSlots = [0, 1, 0, 2, 1, 0, 1, 2, 0, 1, 0, 2, 1, 0, 1, 2]
+        const baseY = [.2, .7, .43, .77, .17, .57, .32, .64, .82, .5, .25, .73, .16, .84, .39, .58]
+        const layerParams = [
+          {radius: [3.1, 4.35], alpha: [.56, .7], float: [1.9, 3.5], curve: [2.1, 3.9], glow: [4, 7]},
+          {radius: [4.5, 6.25], alpha: [.72, .88], float: [2.9, 5], curve: [3.5, 6], glow: [7, 11]},
+          {radius: [6.3, 8.35], alpha: [.88, 1], float: [4, 6.4], curve: [4.8, 7.8], glow: [11, 16]}
+        ]
+        let seed = 1369948382
+        const random = () => {
+          seed = seed * 1664525 + 1013904223 >>> 0
+          return seed / 4294967296
+        }
+        const range = (pair) => pair[0] + (pair[1] - pair[0]) * random()
+        const count = Math.min(28, Math.max(16, Math.round(16 * areaRatio)))
+        return Array.from({length: count}, (value, index) => {
+          const slot = index % 16
+          const layer = layerSlots[slot]
+          const params = layerParams[layer]
+          return {
+            layer: layer,
+            phase: index / count,
+            baseY: baseY[slot],
+            radius: range(params.radius),
+            baseAlpha: range(params.alpha),
+            floatAmplitude: range(params.float),
+            curveAmplitude: range(params.curve),
+            glow: range(params.glow),
+            xDrift: .8 + random() * (1.3 + layer * .85),
+            driftFrequency: .62 + random() * .72,
+            curvePhase: random() * Math.PI * 2,
+            twinklePhase: random() * Math.PI * 2,
+            twinkleSpeed: .88 + random() * 1.05,
+            rotation: random() * Math.PI * 2,
+            rotationSpeed: (.2 + random() * (.18 + layer * .09)) * (random() > .5 ? 1 : -1),
+            hasTrail: layer > 0 || slot % 4 === 0,
+            tailScale: 3.2 + random() * 1.7 + layer * .75
+          }
+        }).sort((a, b) => a.layer - b.layer)
+      },
+      drawFlowStars(canvas, ctx, width, height, dt, forceElapsed, palette) {
+        let flow = canvas._flow
+        if (!flow || flow.width !== width || flow.height !== height) {
+          flow = canvas._flow = {
+            width: width,
+            height: height,
+            particles: this.createFlowParticles(width * height / (640 * 148)),
+            elapsed: 0,
+            hover: 0
+          }
+        }
+        if (forceElapsed !== null) {
+          flow.elapsed = forceElapsed
+        } else {
+          const hoverTarget = canvas.closest('.moment-card:hover') ? 1 : 0
+          flow.hover += (hoverTarget - flow.hover) * Math.min(1, dt / 180)
+          flow.elapsed += dt * (1 + flow.hover * .14)
+        }
+        const time = flow.elapsed / 1000
+        // 横向光带：3800ms 扫过一次，星点靠近光带时更亮更大
+        const bandProgress = flow.elapsed % 3800 / 3800
+        const bandX = (-.16 + bandProgress * bandProgress * (3 - 2 * bandProgress) * 1.32) * width
+        const bandRadius = Math.max(24, width * .13)
+        flow.particles.forEach((particle) => {
+          // 4600ms 一条完整行程：左进右出，两端淡入淡出
+          const n = (particle.phase + flow.elapsed / 4600) % 1
+          const radius = particle.radius
+          const fadeIn = Math.max(0, Math.min(1, n / .14))
+          const fadeOut = Math.max(0, Math.min(1, (1 - n) / .2))
+          const fade = fadeIn * fadeIn * (3 - 2 * fadeIn) * (fadeOut * fadeOut * (3 - 2 * fadeOut))
+          const drift = Math.sin(time * particle.driftFrequency + particle.twinklePhase)
+          const wave = n * Math.PI * 2 + particle.curvePhase
+          const rawX = radius + n * Math.max(1, width - radius * 2) + drift * particle.xDrift
+          const x = Math.max(radius, Math.min(width - radius, rawX))
+          const rawY = particle.baseY * height + Math.sin(wave) * particle.curveAmplitude +
+            Math.sin(n * Math.PI * 2 - time * .72) * (1.6 + particle.layer * 1.15) + drift * particle.floatAmplitude
+          const margin = radius + Math.min(5, particle.glow * .34) + 2
+          const y = Math.max(margin, Math.min(height - margin, rawY))
+          const distance = x - bandX
+          const bandFactor = Math.exp(-(distance * distance) / (2 * bandRadius * bandRadius))
+          const twinkle = .9 + Math.sin(time * particle.twinkleSpeed + particle.twinklePhase) * .08
+          const scale = .94 + twinkle * .06 + bandFactor * .24 + flow.hover * .08
+          const alpha = Math.min(1, particle.baseAlpha * fade * (twinkle + bandFactor * .38 + flow.hover * .13))
+          const rotation = particle.rotation + time * particle.rotationSpeed + Math.sin(wave) * .08
+          if (particle.hasTrail) {
+            this.drawStarTrail(ctx, particle, x, y, radius * scale, wave, alpha, bandFactor, palette, width)
+          }
+          this.drawFlowStar(ctx, particle, x, y, radius * scale, rotation, alpha, bandFactor, palette)
+        })
+      },
+      drawStarTrail(ctx, particle, x, y, radius, wave, alpha, bandFactor, palette, width) {
+        const length = radius * particle.tailScale
+        const slope = particle.curveAmplitude * Math.PI * 2 * Math.cos(wave) / Math.max(width, 1)
+        const startX = x - length
+        const startY = y - slope * length
+        const gradient = ctx.createLinearGradient(startX, startY, x, y)
+        gradient.addColorStop(0, 'rgba(' + palette.halo + ', 0)')
+        gradient.addColorStop(1, 'rgba(' + palette.core + ', ' +
+          Math.min(.7, alpha * (.45 + bandFactor * .22)).toFixed(3) + ')')
+        ctx.save()
+        ctx.globalCompositeOperation = 'source-over'
+        ctx.strokeStyle = gradient
+        ctx.lineWidth = Math.max(.9, radius * .48)
+        ctx.lineCap = 'round'
+        ctx.shadowColor = 'rgba(' + palette.halo + ', ' + (.38 + bandFactor * .3).toFixed(3) + ')'
+        ctx.shadowBlur = 5 + bandFactor * 7
+        ctx.beginPath()
+        ctx.moveTo(startX, startY)
+        ctx.quadraticCurveTo(x - length * .45, y - slope * length * .24, x - radius * .7, y)
+        ctx.stroke()
+        ctx.restore()
+      },
+      traceRoundedStar(ctx, outer, rotation, round) {
+        const inner = outer * .48
+        const points = Array.from({length: 10}, (value, index) => {
+          const radius = index % 2 === 0 ? outer : inner
+          const angle = rotation - Math.PI / 2 + index * Math.PI / 5
+          return {x: Math.cos(angle) * radius, y: Math.sin(angle) * radius}
+        })
+        const first = points[0]
+        const last = points[points.length - 1]
+        ctx.beginPath()
+        ctx.moveTo(first.x + (last.x - first.x) * round, first.y + (last.y - first.y) * round)
+        points.forEach((point, index) => {
+          const previous = points[(index + points.length - 1) % points.length]
+          const next = points[(index + 1) % points.length]
+          const inX = point.x + (previous.x - point.x) * round
+          const inY = point.y + (previous.y - point.y) * round
+          const outX = point.x + (next.x - point.x) * round
+          const outY = point.y + (next.y - point.y) * round
+          if (index > 0) {
+            ctx.lineTo(inX, inY)
+          }
+          ctx.quadraticCurveTo(point.x, point.y, outX, outY)
+        })
+        ctx.closePath()
+      },
+      drawFlowStar(ctx, particle, x, y, radius, rotation, alpha, bandFactor, palette) {
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.globalCompositeOperation = 'source-over'
+        ctx.shadowColor = 'rgba(' + palette.halo + ', ' + (.48 + bandFactor * .3).toFixed(3) + ')'
+        ctx.shadowBlur = particle.glow + bandFactor * 10
+        this.traceRoundedStar(ctx, radius, rotation, .18)
+        ctx.fillStyle = 'rgba(' + palette.fills[particle.layer] + ', ' + alpha.toFixed(3) + ')'
+        ctx.fill()
+        ctx.strokeStyle = 'rgba(' + palette.stroke + ', ' + Math.min(1, alpha + .16).toFixed(3) + ')'
+        ctx.lineWidth = .72 + particle.layer * .18
+        ctx.stroke()
+        ctx.restore()
+      },
+      // 优秀档：圆点星点流，小圆点 + 光晕 + 短拖尾，缓慢漂移
+      drawDotStars(canvas, ctx, width, height, dt, palette) {
+        if (!canvas._dots || canvas._dots.width !== width || canvas._dots.height !== height) {
+          const count = Math.min(90, Math.max(30, Math.round(width * height / 1800)))
+          canvas._dots = {
+            width: width,
+            height: height,
+            list: Array.from({length: count}, () => this.createDot(width, height))
+          }
+        }
+        const step = Math.min(3, dt / 16.7)
+        const time = performance.now() / 1000
+        canvas._dots.list.forEach((dot) => {
+          dot.x += dot.vx * step
+          dot.y += dot.vy * step
+          if (dot.y > height + 8) {
+            dot.y = -8
+            dot.x = Math.random() * width
+          }
+          if (dot.x < -8) {
+            dot.x = width + 8
+            dot.y = Math.random() * height
+          }
+          const alpha = Math.min(1, dot.a * (0.62 + 0.38 * Math.sin(time * 1.2 + dot.p)))
+          ctx.beginPath()
+          ctx.moveTo(dot.x - dot.vx * 5, dot.y - dot.vy * 5)
+          ctx.lineTo(dot.x, dot.y)
+          ctx.strokeStyle = 'rgba(' + palette.halo + ', ' + (alpha * 0.28).toFixed(3) + ')'
+          ctx.lineWidth = dot.r * 0.9
+          ctx.lineCap = 'round'
+          ctx.stroke()
+          ctx.beginPath()
+          ctx.arc(dot.x, dot.y, dot.r * 3.1, 0, Math.PI * 2)
+          ctx.fillStyle = 'rgba(' + palette.halo + ', ' + (alpha * 0.14).toFixed(3) + ')'
+          ctx.fill()
+          ctx.beginPath()
+          ctx.arc(dot.x, dot.y, dot.r, 0, Math.PI * 2)
+          ctx.fillStyle = 'rgba(' + palette.core + ', ' + alpha.toFixed(3) + ')'
+          ctx.fill()
+        })
+      },
+      createDot(width, height) {
+        return {
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: 0.9 + Math.random() * 1.7,
+          vx: -0.9 - Math.random() * 0.9,
+          vy: 0.8 + Math.random() * 0.8,
+          a: 0.5 + Math.random() * 0.5,
+          p: Math.random() * Math.PI * 2
+        }
+      },
+      // 主理人档：花瓣自上而下飘落
+      createPetals(width, height) {
+        const count = Math.max(14, Math.min(34, Math.round((width * height) / 1900)))
+        const scale = Math.max(.72, Math.min(1.08, width / 500))
+        const petals = []
+        for (let i = 0; i < count; i += 1) {
+          const phase = (i * .61803398875) % 1
+          const at = (i + .5) / count + (phase - .5) * (.9 / count)
+          const size = (10.5 + ((i * 7) % 5) * 1.9 + (i % 2) * .8) * scale
+          petals.push({
+            centerX: size * .5 + Math.max(0, Math.min(1, at)) * (width - size),
+            size: size,
+            width: size * .68,
+            duration: 9200 + ((i * 1367) % 9000),
+            phase: phase,
+            sway: 6 + ((i * 5) % 4) * 2.4,
+            swaySpeed: .62 + ((i * 3) % 5) * .14,
+            spin: (i % 2 ? 1 : -1) * (.55 + ((i * 3) % 4) * .18),
+            tilt: i * 1.37 % (Math.PI * 2),
+            alphaScale: .46 + ((i * 3) % 4) * .07
+          })
+        }
+        return petals
+      },
+      drawPetals(canvas, ctx, width, height, dt, forceElapsed, palette) {
+        const state = canvas._petals || (canvas._petals = {width: 0, height: 0, elapsed: 0, list: null})
+        if (state.width !== width || state.height !== height || !state.list) {
+          state.width = width
+          state.height = height
+          state.list = this.createPetals(width, height)
+        }
+        state.elapsed = forceElapsed !== null ? forceElapsed : state.elapsed + dt
+        const seconds = state.elapsed / 1000
+        state.list.forEach((petal) => {
+          const progress = (state.elapsed / petal.duration + petal.phase) % 1
+          const fade = Math.min(1, progress / .1) * Math.min(1, (1 - progress) / .16)
+          const alpha = fade * fade * (3 - 2 * fade) * petal.alphaScale
+          if (alpha < .02) {
+            return
+          }
+          const sway = Math.sin(seconds * petal.swaySpeed + petal.phase * Math.PI * 2)
+          const x = Math.max(petal.size * .5, Math.min(width - petal.size * .5, petal.centerX + sway * petal.sway))
+          const y = -petal.size + progress * (height + petal.size * 2)
+          const rotation = petal.tilt + seconds * petal.spin + sway * .32
+          const squeeze = .68 + .32 * Math.abs(Math.cos(seconds * petal.swaySpeed * .9 + petal.phase * 5))
+          this.drawPetal(ctx, petal, x, y, rotation, squeeze, alpha, palette)
+        })
+      },
+      drawPetal(ctx, petal, x, y, rotation, squeeze, alpha, palette) {
+        const half = petal.size / 2
+        const wid = petal.width * squeeze
+        ctx.save()
+        ctx.translate(x, y)
+        ctx.rotate(rotation)
+        ctx.beginPath()
+        ctx.moveTo(0, half)
+        ctx.bezierCurveTo(wid * .7, half * .5, wid * .62, -half * .34, wid * .18, -half)
+        ctx.bezierCurveTo(wid * .08, -half * .68, -wid * .08, -half * .68, -wid * .18, -half)
+        ctx.bezierCurveTo(-wid * .62, -half * .34, -wid * .7, half * .5, 0, half)
+        ctx.closePath()
+        const fill = ctx.createLinearGradient(0, -half, 0, half)
+        fill.addColorStop(0, 'rgba(' + palette.petalTip + ', ' + (alpha * .95).toFixed(3) + ')')
+        fill.addColorStop(.5, 'rgba(' + palette.core + ', ' + (alpha * .82).toFixed(3) + ')')
+        fill.addColorStop(1, 'rgba(' + palette.halo + ', ' + (alpha * .5).toFixed(3) + ')')
+        ctx.fillStyle = fill
+        ctx.fill()
+        ctx.strokeStyle = 'rgba(' + palette.petalTip + ', ' + (alpha * .7).toFixed(3) + ')'
+        ctx.lineWidth = Math.max(.5, petal.size * .045)
+        ctx.beginPath()
+        ctx.moveTo(0, half * .86)
+        ctx.quadraticCurveTo(wid * .1, 0, 0, -half * .58)
+        ctx.stroke()
+        ctx.restore()
+      },
       baseURL() {
         return this.$constant.baseURL
       },
@@ -388,7 +970,7 @@
     width: var(--ui-page-inline);
     max-width: var(--ui-page-width);
     margin: 0 auto;
-    padding: var(--ui-page-top) var(--ui-page-gutter) var(--ui-page-bottom);
+    padding: var(--ui-page-top-banner) var(--ui-page-gutter) var(--ui-page-bottom);
     background: var(--ui-page-bg);
   }
 
@@ -747,32 +1329,40 @@
   }
 
   .moments-random-article__link strong {
-    color: var(--m-text);
+    color: var(--moment-ink, var(--m-text));
     font-size: 0.88rem;
     font-weight: 780;
+    text-shadow: 0 0 0.3rem color-mix(in srgb, var(--moment-ink, var(--m-text)) 30%, transparent);
     transition: color 0.18s;
   }
 
   .moments-random-article__link:hover strong {
-    color: var(--m-primary);
+    color: var(--moment-ink, var(--m-primary));
+  }
+
+  /* 随机文章卡与朋友圈卡片共用四档主题变量 */
+  .moments-random-article--own {
+    --moment-accent: rgb(230, 0, 18);
+    --moment-ink: rgb(230, 0, 18);
+    --beam-accent: rgb(230, 0, 18);
   }
 
   .moments-random-article--recommended {
-    --beam-accent: #e0a313;
+    --moment-accent: rgb(232, 173, 37);
+    --moment-ink: rgb(150, 112, 20);
+    --beam-accent: rgb(232, 173, 37);
   }
 
-  .moments-random-article--recommended .moments-random-article__link strong {
-    color: #e0a313;
-    text-shadow: 0 0 0.3rem rgba(224, 163, 19, 0.26);
+  .moments-random-article--excellent {
+    --moment-accent: rgb(83, 163, 242);
+    --moment-ink: rgb(23, 139, 192);
+    --beam-accent: rgb(83, 163, 242);
   }
 
-  .moments-random-article--own {
-    --beam-accent: #149ed8;
-  }
-
-  .moments-random-article--own .moments-random-article__link strong {
-    color: #149ed8;
-    text-shadow: 0 0 0.3rem rgba(20, 158, 216, 0.24);
+  .moments-random-article--normal {
+    --moment-accent: rgb(148, 163, 184);
+    --moment-ink: rgb(54, 72, 88);
+    --beam-accent: rgb(148, 163, 184);
   }
 
   .moments-random-article__link .random-meta {
@@ -919,30 +1509,64 @@
     outline-offset: 3px;
   }
 
-  .moment-card--recommended {
-    overflow: hidden;
-    border-color: color-mix(in srgb, #e9bd51 42%, var(--m-divider));
-    background: color-mix(in srgb, #fff9df 78%, var(--m-card));
-    box-shadow: 0 0.28rem 0.9rem rgba(231, 184, 62, 0.14);
-  }
-
-  .moment-card--recommended:hover {
-    border-color: color-mix(in srgb, #dfa92e 62%, var(--m-divider));
-    background: color-mix(in srgb, #fff5c6 82%, var(--m-card));
-    box-shadow: 0 0.45rem 1.15rem rgba(231, 184, 62, 0.2);
-  }
-
+  /* 四档主题取自友链卡片：主理人粉红(tier-2) / 推荐金黄(tier-1) / 优秀蓝(tier-3) / 普通灰白(tier-0) */
   .moment-card--own {
-    overflow: hidden;
-    border-color: color-mix(in srgb, #1dbde8 34%, var(--m-divider));
-    background: color-mix(in srgb, #effaff 78%, var(--m-card));
-    box-shadow: 0 0.28rem 0.9rem rgba(29, 189, 232, 0.12);
+    --moment-accent: rgb(230, 0, 18);
+    --moment-ink: rgb(230, 0, 18);
+    --moment-desc: rgb(150, 60, 66);
+    --moment-bg: color-mix(in srgb, rgb(230, 0, 18) 8%, var(--m-card));
+    --moment-bg-hover: color-mix(in srgb, rgb(230, 0, 18) 14%, var(--m-card));
+    --moment-border: color-mix(in srgb, rgb(230, 0, 18) 34%, transparent);
+    --moment-border-hover: color-mix(in srgb, rgb(230, 0, 18) 42%, transparent);
   }
 
-  .moment-card--own:hover {
-    border-color: color-mix(in srgb, #1dbde8 58%, var(--m-divider));
-    background: color-mix(in srgb, #d2f1ff 68%, var(--m-card));
-    box-shadow: 0 0.45rem 1.15rem rgba(29, 189, 232, 0.18);
+  .moment-card--recommended {
+    --moment-accent: rgb(232, 173, 37);
+    --moment-ink: rgb(150, 112, 20);
+    --moment-desc: rgb(122, 103, 52);
+    --moment-bg: color-mix(in srgb, rgb(255, 241, 184) 25%, var(--m-card));
+    --moment-bg-hover: color-mix(in srgb, rgb(255, 241, 184) 31%, var(--m-card));
+    --moment-border: color-mix(in srgb, rgb(232, 173, 37) 40%, transparent);
+    --moment-border-hover: color-mix(in srgb, rgb(232, 173, 37) 47%, transparent);
+  }
+
+  .moment-card--excellent {
+    --moment-accent: rgb(83, 163, 242);
+    --moment-ink: rgb(23, 139, 192);
+    --moment-desc: rgb(63, 113, 133);
+    --moment-bg: color-mix(in srgb, rgb(83, 163, 242) 12%, var(--m-card));
+    --moment-bg-hover: color-mix(in srgb, rgb(83, 163, 242) 18%, var(--m-card));
+    --moment-border: color-mix(in srgb, rgb(83, 163, 242) 40%, transparent);
+    --moment-border-hover: color-mix(in srgb, rgb(83, 163, 242) 47%, transparent);
+  }
+
+  .moment-card--normal {
+    --moment-accent: rgb(148, 163, 184);
+    --moment-ink: rgb(54, 72, 88);
+    --moment-desc: rgb(90, 106, 122);
+    --moment-bg: color-mix(in srgb, #fff 26%, var(--m-card));
+    --moment-bg-hover: color-mix(in srgb, #fff 36%, var(--m-card));
+    --moment-border: color-mix(in srgb, rgb(148, 163, 184) 34%, transparent);
+    --moment-border-hover: color-mix(in srgb, rgb(148, 163, 184) 46%, transparent);
+  }
+
+  .moment-card--own,
+  .moment-card--recommended,
+  .moment-card--excellent,
+  .moment-card--normal {
+    overflow: hidden;
+    border-color: var(--moment-border);
+    background: var(--moment-bg);
+    box-shadow: 0 0.28rem 0.9rem color-mix(in srgb, var(--moment-accent) 20%, transparent);
+  }
+
+  .moment-card--own:hover,
+  .moment-card--recommended:hover,
+  .moment-card--excellent:hover,
+  .moment-card--normal:hover {
+    border-color: var(--moment-border-hover);
+    background: var(--moment-bg-hover);
+    box-shadow: 0 0.45rem 1.15rem color-mix(in srgb, var(--moment-accent) 26%, transparent);
   }
 
   .moment-card > *:not(.moment-flow) {
@@ -950,7 +1574,140 @@
     z-index: 2;
   }
 
-  /* 推荐 / 主理人卡片的流动光带 */
+  /* 背景点缀线稿：四档各一张画稿（星 / 太阳 / 房子 / 月亮），颜色取本档主题色 */
+  .moment-card > .moment-decor {
+    position: absolute !important;
+    top: 50%;
+    right: -0.2rem;
+    z-index: 0 !important;
+    width: 7.2rem;
+    height: 7.2rem;
+    background: linear-gradient(138deg, var(--moment-accent),
+      color-mix(in srgb, var(--moment-accent) 55%, #fff) 70%, var(--moment-ink));
+    -webkit-mask-image: var(--moment-decor);
+    mask-image: var(--moment-decor);
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    opacity: .24;
+    transform: translateY(-50%) rotate(-8deg);
+    transition: opacity .3s, transform .5s cubic-bezier(.2, .8, .2, 1);
+    pointer-events: none;
+    --moment-decor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M60 14c4 0 7 3 9 7l10 21 24 4c4 1 7 3 8 7 1 3 0 7-3 10L90 80l4 24c1 4-1 8-4 10-3 2-7 2-11 0L60 102l-19 12c-4 2-8 2-11 0-3-2-5-6-4-10l4-24-18-17c-3-3-4-7-3-10 1-4 4-6 8-7l24-4 10-21c2-4 5-7 9-7Z' stroke-width='4'/%3E%3Cpath d='m23 26 2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Zm79 65 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5-4Z' stroke-width='2.5'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  .moment-card:hover > .moment-decor {
+    opacity: .36;
+    transform: translate(-0.2rem, -50%) rotate(-12deg) scale(1.05);
+  }
+
+  /* 优秀档：月亮 */
+  .moment-card--excellent > .moment-decor {
+    --moment-decor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M57.2 20.1A40 40 0 1 0 99.2 68.1A32 32 0 1 1 57.2 20.1Z' stroke-width='4'/%3E%3Cpath d='m23 26 2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Zm79 65 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5-4Z' stroke-width='2.5'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  /* 推荐档：太阳 */
+  .moment-card--recommended > .moment-decor {
+    --moment-decor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='60' cy='60' r='24' stroke-width='4.5'/%3E%3Cpath d='M60 26V8M60 94v18M26 60H8M94 60h18M36 36l-7.8-7.8M84 84l7.8 7.8M84 36l7.8-7.8M36 84l-7.8 7.8' stroke-width='4.5'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  /* 主理人档：房子，位置更靠内、竖直居中，尺寸按卡高收窄 */
+  .moment-card--own > .moment-decor {
+    right: -0.35rem;
+    width: auto;
+    height: min(7rem, 92%);
+    aspect-ratio: 160 / 156;
+    opacity: .2;
+    transform: translateY(-50%) rotate(-2deg);
+    --moment-decor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 156'%3E%3Cg fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 75 80 4 157 72'/%3E%3Cpath d='M123 3v38'/%3E%3Cpath d='M18.8 72v69a9 9 0 0 0 9 9h104.4a9 9 0 0 0 9-9V72'/%3E%3Cpath d='M82 75c-9.4-8.6-18-15-18-20.2 0-4.4 3.4-7.8 7.6-7.8 3.5 0 7 2 10.4 5.4 3.4-3.4 6.9-5.4 10.4-5.4 4.2 0 7.6 3.4 7.6 7.8 0 5.2-8.6 11.6-18 20.2Z'/%3E%3Crect x='38' y='79' width='21' height='24' rx='2'/%3E%3Crect x='104' y='79' width='21' height='24' rx='2'/%3E%3Cpath d='M64.7 150V100.9a17.4 17.4 0 0 1 34.8 0V150'/%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  .moment-card--own:hover > .moment-decor {
+    opacity: .25;
+    transform: translateY(-50%) rotate(-2deg) scale(1.05);
+  }
+
+  /* 流星画布：铺满卡面，位于光带之上、内容之下 */
+  .moment-card > .moment-meteor {
+    position: absolute !important;
+    inset: 0;
+    z-index: 1 !important;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* 扫光：与友链卡片同参数，45% 宽、-25deg 斜切、3s 线性循环 */
+  .moment-card > .moment-sheen {
+    position: absolute !important;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1 !important;
+    width: 45%;
+    pointer-events: none;
+    background: linear-gradient(90deg,
+      transparent 0,
+      transparent 20%,
+      color-mix(in srgb, var(--moment-accent) 10%, transparent) 35%,
+      color-mix(in srgb, var(--moment-accent) 48%, transparent) 50%,
+      color-mix(in srgb, var(--moment-accent) 10%, transparent) 65%,
+      transparent 80%,
+      transparent 100%);
+    transform: translate(-80%) skew(-25deg);
+    animation: jm-card-sheen 3s linear infinite;
+    will-change: transform;
+  }
+
+  @keyframes jm-card-sheen {
+    from {
+      transform: translate(-80%) skew(-25deg);
+    }
+    to {
+      transform: translate(205%) skew(-25deg);
+    }
+  }
+
+  /* 主理人档扫光：与通用同行程，粉带更紧、峰值更亮 */
+  .moment-card--own > .moment-sheen {
+    background: linear-gradient(90deg,
+      transparent 0,
+      transparent 30%,
+      color-mix(in srgb, var(--moment-accent) 38%, transparent) 41%,
+      color-mix(in srgb, var(--moment-accent) 66%, #fff) 50%,
+      color-mix(in srgb, var(--moment-accent) 38%, transparent) 59%,
+      transparent 70%,
+      transparent 100%);
+  }
+
+  html.dark .moment-sheen {
+    opacity: .7;
+  }
+
+  html.dark .moment-card--own > .moment-sheen {
+    opacity: .58;
+    background: linear-gradient(90deg,
+      transparent 0,
+      transparent 28%,
+      color-mix(in srgb, var(--moment-accent) 20%, transparent) 40%,
+      color-mix(in srgb, var(--moment-accent) 48%, transparent) 50%,
+      color-mix(in srgb, var(--moment-accent) 20%, transparent) 60%,
+      transparent 72%,
+      transparent 100%);
+  }
+
+  /* 减少动态：扫光静止，流星只画一帧 */
+  @media (prefers-reduced-motion: reduce) {
+    .moment-sheen {
+      animation: none;
+      opacity: 0;
+    }
+  }
+
+  /* 四档共用的流动光带，颜色跟随卡片主题色 */
   .moment-flow {
     position: absolute !important;
     inset: 0;
@@ -959,21 +1716,32 @@
     border-radius: inherit;
     pointer-events: none;
     opacity: 0.46;
-    background: linear-gradient(100deg, #a9dcff 0%, #c8ebff 19%, #e1f4ff 42%, #f3fbff 65%, #fff 84%, #8ed0ff 100%);
-    background-size: 240% 100%;
-    animation: jm-flow-base 4.8s ease-in-out infinite alternate;
-  }
-
-  .moment-card--recommended .moment-flow {
-    opacity: 0.62;
-    background: linear-gradient(100deg, #ffe18a, #ffedac 19%, #fff4c8, #fffbe6 65%, #fff 84%, #ffe39b);
-    background-size: 360% 100%;
+    background: linear-gradient(100deg,
+      color-mix(in srgb, var(--moment-accent, var(--m-primary)) 42%, #fff) 0%,
+      color-mix(in srgb, var(--moment-accent, var(--m-primary)) 22%, #fff) 19%,
+      color-mix(in srgb, var(--moment-accent, var(--m-primary)) 10%, #fff) 42%,
+      #fff 65%,
+      #fff 84%,
+      color-mix(in srgb, var(--moment-accent, var(--m-primary)) 34%, #fff) 100%);
+    /* 静态底色：原先的 background-position 动画会让每张卡每帧重绘，滚动时开销很大；
+       动态光效改由扫光与 canvas 承担 */
+    background-size: 100% 100%;
   }
 
   .moment-card--own .moment-flow {
     opacity: 0.58;
-    background: linear-gradient(100deg, #94d5ff, #b5e5ff 19%, #dbf3ff, #f4fbff 65%, #fff 84%, #a0ddff);
-    background-size: 360% 100%;
+  }
+
+  .moment-card--recommended .moment-flow {
+    opacity: 0.62;
+  }
+
+  .moment-card--excellent .moment-flow {
+    opacity: 0.58;
+  }
+
+  .moment-card--normal .moment-flow {
+    opacity: 0.34;
   }
 
   .moment-flow::before {
@@ -981,25 +1749,20 @@
     inset: -70% -45%;
     content: "";
     background:
-      radial-gradient(ellipse at 18% 48%, rgba(180, 220, 255, 0.72) 0 6%, rgba(180, 220, 255, 0.38) 17%, transparent 37%),
-      radial-gradient(ellipse at 49% 45%, rgba(210, 230, 255, 0.76) 0 7%, rgba(210, 230, 255, 0.35) 20%, transparent 42%),
-      radial-gradient(ellipse at 77% 52%, rgba(200, 240, 255, 0.7) 0 7%, rgba(200, 240, 255, 0.31) 22%, transparent 42%);
+      radial-gradient(ellipse at 18% 48%,
+        color-mix(in srgb, var(--moment-accent, var(--m-primary)) 62%, transparent) 0 6%,
+        color-mix(in srgb, var(--moment-accent, var(--m-primary)) 30%, transparent) 17%,
+        transparent 37%),
+      radial-gradient(ellipse at 49% 45%,
+        color-mix(in srgb, var(--moment-accent, var(--m-primary)) 52%, #fff) 0 7%,
+        color-mix(in srgb, var(--moment-accent, var(--m-primary)) 26%, transparent) 20%,
+        transparent 42%),
+      radial-gradient(ellipse at 77% 52%,
+        color-mix(in srgb, var(--moment-accent, var(--m-primary)) 34%, transparent) 0 7%,
+        color-mix(in srgb, var(--moment-accent, var(--m-primary)) 18%, transparent) 22%,
+        transparent 42%);
     filter: blur(9px) saturate(1.22);
     animation: jm-flow-aurora 3.6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
-  }
-
-  .moment-card--recommended .moment-flow::before {
-    background:
-      radial-gradient(at 18% 48%, rgba(255, 209, 67, 0.55) 0 6%, rgba(255, 221, 109, 0.22) 17%, transparent 37%),
-      radial-gradient(at 49% 45%, rgba(255, 231, 142, 0.76) 0 7%, rgba(255, 222, 110, 0.28) 20%, transparent 42%),
-      radial-gradient(at 77% 52%, rgba(255, 244, 194, 0.68) 0 7%, rgba(255, 235, 159, 0.24) 22%, transparent 42%);
-  }
-
-  .moment-card--own .moment-flow::before {
-    background:
-      radial-gradient(at 18% 48%, rgba(82, 184, 255, 0.55) 0 6%, rgba(82, 184, 255, 0.22) 17%, transparent 37%),
-      radial-gradient(at 49% 45%, rgba(180, 210, 255, 0.76) 0 7%, rgba(175, 205, 255, 0.28) 20%, transparent 42%),
-      radial-gradient(at 77% 52%, rgba(183, 235, 255, 0.58) 0 7%, rgba(151, 220, 255, 0.22) 22%, transparent 42%);
   }
 
   .moment-flow::after {
@@ -1015,18 +1778,11 @@
     animation: jm-flow-shimmer 4.2s cubic-bezier(0.38, 0.05, 0.25, 1) infinite;
   }
 
+  /* 大范围 blur + left 位移动画会让整卡反复布局重绘，滚动时是主要掉帧源，停用这三层 */
+  .moment-flow::before,
+  .moment-flow::after,
   .moment-flow-silk {
-    position: absolute;
-    top: 3px;
-    left: -45%;
-    z-index: 2;
-    width: 46%;
-    height: 22px;
-    border-radius: 50%;
-    background: radial-gradient(rgba(255, 255, 255, 0.3), rgba(210, 219, 255, 0.15) 25%, transparent 68%);
-    filter: blur(4px);
-    opacity: 0.75;
-    animation: jm-flow-silk-move 4.1s ease-in-out infinite;
+    display: none;
   }
 
   @keyframes jm-flow-base {
@@ -1082,10 +1838,14 @@
     font-size: 0.95rem;
   }
 
-  .moment-card--recommended .moment-avatar {
-    border: 2px solid #f0bd32;
-    background: #fff3b8;
-    box-shadow: 0 0 0 3px rgba(247, 214, 107, 0.34), 0 0.35rem 0.9rem rgba(229, 174, 34, 0.24);
+  /* 头像圆环与友链卡片同为 1px 细描边，只做本档主题色的淡染 */
+  .moment-card--own .moment-avatar,
+  .moment-card--recommended .moment-avatar,
+  .moment-card--excellent .moment-avatar,
+  .moment-card--normal .moment-avatar {
+    border: 1px solid color-mix(in srgb, var(--moment-accent) 46%, transparent);
+    background: color-mix(in srgb, var(--moment-accent) 12%, var(--m-card));
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--moment-accent) 10%, transparent);
   }
 
   .moment-content {
@@ -1145,20 +1905,20 @@
     text-overflow: ellipsis;
   }
 
+  /* 徽标颜色跟随所在卡片的主题色（--moment-accent / --moment-ink） */
   .moment-identity-badge {
-    --moment-role-accent: var(--m-primary);
-    --moment-role-soft: color-mix(in srgb, var(--m-primary) 18%, var(--m-card));
-    --moment-role-ink: var(--m-primary);
+    --moment-role-accent: var(--moment-accent, var(--m-primary));
+    --moment-role-ink: var(--moment-ink, var(--m-primary));
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.18rem;
     min-height: 1.05rem;
     padding: 0.08rem 0.42rem;
-    border: 1px solid color-mix(in srgb, var(--moment-role-accent) 54%, transparent);
+    border: 1px solid color-mix(in srgb, var(--moment-role-accent) 46%, transparent);
     border-radius: 999px;
     overflow: hidden;
-    background-color: color-mix(in srgb, var(--moment-role-soft) 82%, var(--m-card));
+    background-color: color-mix(in srgb, var(--moment-role-accent) 14%, transparent);
     background-image: linear-gradient(112deg, transparent, rgba(255, 255, 255, 0.2) 38%, rgba(255, 255, 255, 0.88) 50%, rgba(255, 255, 255, 0.2) 62%, transparent);
     background-repeat: no-repeat;
     background-size: 220% 100%;
@@ -1179,38 +1939,24 @@
     flex: none;
   }
 
-  .moment-identity-badge--recommended {
-    --moment-role-accent: #f4bb2e;
-    --moment-role-soft: #fff0a2;
-    --moment-role-ink: #d99808;
-  }
-
-  .moment-identity-badge--own {
-    --moment-role-accent: #1dbde8;
-    --moment-role-soft: #c6f3ff;
-    --moment-role-ink: #109bd2;
-  }
-
   @keyframes jm-identity-sweep {
     0%, 58% { background-position: 130% 0; }
     78%, 100% { background-position: -130% 0; }
   }
 
-  .moment-card--recommended .moment-title-row h2 {
-    color: #e0a313;
-    text-shadow: 0 0 0.3rem rgba(224, 163, 19, 0.26);
-  }
-
-  .moment-card--own .moment-title-row h2 {
-    color: #149ed8;
-    text-shadow: 0 0 0.3rem rgba(20, 158, 216, 0.24);
+  .moment-card--own .moment-title-row h2,
+  .moment-card--recommended .moment-title-row h2,
+  .moment-card--excellent .moment-title-row h2,
+  .moment-card--normal .moment-title-row h2 {
+    color: var(--moment-ink);
+    text-shadow: 0 0 0.3rem color-mix(in srgb, var(--moment-ink) 30%, transparent);
   }
 
   .moment-description {
     display: -webkit-box;
     margin: 0.45rem 0 0;
     overflow: hidden;
-    color: var(--m-meta);
+    color: var(--moment-desc, var(--m-meta));
     font-size: 0.78rem;
     line-height: 1.55;
     -webkit-box-orient: vertical;
@@ -1365,54 +2111,86 @@
   }
 
   /* ---------- 深色主题 ---------- */
-  html.dark .moment-card--recommended {
-    border-color: color-mix(in srgb, #e9bd51 32%, var(--m-divider));
-    background: color-mix(in srgb, #7a5714 18%, var(--m-card));
-  }
-
+  /* 只改四档主题变量，卡片/光带/徽标/标题复用同一套规则 */
   html.dark .moment-card--own {
-    border-color: color-mix(in srgb, #1dbde8 34%, var(--m-divider));
-    background: color-mix(in srgb, #11627d 18%, var(--m-card));
+    --moment-accent: rgb(255, 59, 74);
+    --moment-ink: rgb(255, 120, 130);
+    --moment-desc: rgb(226, 170, 175);
+    --moment-bg: color-mix(in srgb, rgb(255, 59, 74) 14%, var(--m-card));
+    --moment-bg-hover: color-mix(in srgb, rgb(255, 59, 74) 20%, var(--m-card));
+    --moment-border: color-mix(in srgb, rgb(255, 59, 74) 40%, var(--m-divider));
+    --moment-border-hover: color-mix(in srgb, rgb(255, 59, 74) 48%, var(--m-divider));
   }
 
-  html.dark .moment-card--recommended .moment-flow {
+  html.dark .moment-card--recommended {
+    --moment-accent: rgb(232, 173, 37);
+    --moment-ink: rgb(240, 210, 140);
+    --moment-desc: rgb(206, 190, 150);
+    --moment-bg: color-mix(in srgb, rgb(255, 241, 184) 14%, var(--m-card));
+    --moment-bg-hover: color-mix(in srgb, rgb(255, 241, 184) 20%, var(--m-card));
+    --moment-border: color-mix(in srgb, rgb(232, 173, 37) 38%, var(--m-divider));
+    --moment-border-hover: color-mix(in srgb, rgb(232, 173, 37) 46%, var(--m-divider));
+  }
+
+  html.dark .moment-card--excellent {
+    --moment-accent: rgb(99, 179, 255);
+    --moment-ink: rgb(147, 205, 255);
+    --moment-desc: rgb(176, 196, 212);
+    --moment-bg: color-mix(in srgb, rgb(99, 179, 255) 16%, var(--m-card));
+    --moment-bg-hover: color-mix(in srgb, rgb(99, 179, 255) 22%, var(--m-card));
+    --moment-border: color-mix(in srgb, rgb(99, 179, 255) 40%, var(--m-divider));
+    --moment-border-hover: color-mix(in srgb, rgb(99, 179, 255) 48%, var(--m-divider));
+  }
+
+  html.dark .moment-card--normal {
+    --moment-accent: rgb(170, 178, 186);
+    --moment-ink: rgb(230, 232, 234);
+    --moment-desc: rgb(170, 178, 186);
+    --moment-bg: color-mix(in srgb, #fff 6%, var(--m-card));
+    --moment-bg-hover: color-mix(in srgb, #fff 10%, var(--m-card));
+    --moment-border: color-mix(in srgb, rgb(230, 232, 234) 26%, var(--m-divider));
+    --moment-border-hover: color-mix(in srgb, rgb(230, 232, 234) 34%, var(--m-divider));
+  }
+
+  html.dark .moments-random-article--own {
+    --moment-accent: rgb(255, 59, 74);
+    --moment-ink: rgb(255, 120, 130);
+    --beam-accent: rgb(255, 59, 74);
+  }
+
+  html.dark .moments-random-article--recommended {
+    --moment-accent: rgb(232, 173, 37);
+    --moment-ink: rgb(240, 210, 140);
+    --beam-accent: rgb(232, 173, 37);
+  }
+
+  html.dark .moments-random-article--excellent {
+    --moment-accent: rgb(99, 179, 255);
+    --moment-ink: rgb(147, 205, 255);
+    --beam-accent: rgb(99, 179, 255);
+  }
+
+  html.dark .moments-random-article--normal {
+    --moment-accent: rgb(170, 178, 186);
+    --moment-ink: rgb(230, 232, 234);
+    --beam-accent: rgb(170, 178, 186);
+  }
+
+  html.dark .moment-identity-badge {
+    border-color: color-mix(in srgb, var(--moment-role-accent) 42%, transparent);
+    background-color: color-mix(in srgb, var(--moment-role-accent) 16%, transparent);
+  }
+
+  html.dark .moment-flow {
     opacity: 0.46;
-    background: linear-gradient(100deg, #5b4818, #75602a 19%, #9a8240, #c3ae70 65%, #e3d39a 84%, #725a20);
+    background: linear-gradient(100deg,
+      color-mix(in srgb, var(--moment-accent, var(--m-primary)) 30%, transparent),
+      color-mix(in srgb, var(--moment-accent, var(--m-primary)) 16%, transparent) 19%,
+      color-mix(in srgb, var(--moment-accent, var(--m-primary)) 9%, transparent) 42%,
+      color-mix(in srgb, var(--moment-accent, var(--m-primary)) 22%, transparent) 65%,
+      color-mix(in srgb, var(--moment-accent, var(--m-primary)) 14%, transparent) 84%,
+      color-mix(in srgb, var(--moment-accent, var(--m-primary)) 30%, transparent) 100%);
     background-size: 360% 100%;
-  }
-
-  html.dark .moment-card--own .moment-flow {
-    opacity: 0.42;
-    background: linear-gradient(100deg, #1b4c6d, #266b91 19%, #438db0, #70b8d3 65%, #b5e7f4 84%, #245f84);
-    background-size: 360% 100%;
-  }
-
-  html.dark .moment-identity-badge--recommended {
-    --moment-role-ink: #f7d36f;
-    --moment-role-soft: #5a4518;
-    --moment-role-accent: #e5b83c;
-  }
-
-  html.dark .moment-identity-badge--own {
-    --moment-role-ink: #79dcfa;
-    --moment-role-soft: #174765;
-    --moment-role-accent: #55c9f2;
-  }
-
-  html.dark .moment-card--recommended .moment-title-row h2 {
-    color: #f7d36f;
-  }
-
-  html.dark .moment-card--own .moment-title-row h2 {
-    color: #79dcfa;
-  }
-
-  html.dark .moments-random-article--recommended .moments-random-article__link strong {
-    color: #f7d36f;
-  }
-
-  html.dark .moments-random-article--own .moments-random-article__link strong {
-    color: #79dcfa;
   }
 
   /* ---------- 窄屏 ---------- */
@@ -1440,7 +2218,7 @@
   @media (max-width: 760px) {
     .moments-page {
       width: 100%;
-      padding: 72px 8px 40px;
+      padding: var(--ui-page-top-banner) var(--ui-page-gutter) var(--ui-page-bottom);
     }
 
     .moments-shell {

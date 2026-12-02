@@ -1,7 +1,7 @@
 /**
- * joe2.0 正文自定义标签（Web Components）—— 纯展示 / 交互组件
+ * 正文自定义标签（Web Components）—— 纯展示 / 交互组件
  *
- * 移植自 halo-theme-joe2.0/source/js/custom.js，去掉 jQuery，改为原生 DOM：
+ * 全部用原生 DOM 实现，不依赖第三方 DOM 库：
  * - 属性文本一律走 textContent 或白名单校验，避免属性注入
  * - 链接只放行 http(s) 与站内相对路径，javascript: / data: / vbscript: 降级为 "#"
  * - 渲染放在 connectedCallback：v-html 把整段 HTML 插进文档后子节点才齐全
@@ -76,7 +76,7 @@ function directChild(el, className) {
   return null;
 }
 
-/** 内容容器：兼容 joe 的 ._temp 与 ._tpl 两种写法 */
+/** 内容容器：兼容 ._temp 与 ._tpl 两种写法 */
 function contentHolder(el) {
   return directChild(el, "_temp") || directChild(el, "_tpl");
 }
@@ -492,7 +492,7 @@ defineJoeComponent("joe-lamp", function () {
   this.replaceChildren(create("span", "joe_lamp"));
 });
 
-/** 评论后可见：滚动到评论区（站点没有 joe 的 .joe_comment，改用 .post-comments） */
+/** 评论后可见：滚动到评论区（优先匹配 .post-comments，缺失时回退 .joe_comment） */
 function renderReadLimited(host) {
   const box = create("div", "joe_read_limited");
   const paragraph = create("p");

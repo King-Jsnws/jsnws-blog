@@ -302,6 +302,10 @@
 </template>
 
 <script>
+  // 正文排版、代码高亮与目录样式只随文章页加载
+  import "../assets/css/markdown-highlight.css";
+  import "../assets/css/joe-components.css";
+  import "../assets/css/tocbot.css";
   import MarkdownIt from 'markdown-it';
   import multimdTable from 'markdown-it-multimd-table';
   import { defineAsyncComponent } from 'vue';

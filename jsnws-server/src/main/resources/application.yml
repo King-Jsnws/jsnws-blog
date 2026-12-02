@@ -42,9 +42,9 @@ jsnws:
   upload-url-prefix: http://localhost:8081/resource/file
   # 登录密码 AES 密钥（与前端 utils/constant.js 中 cryptojs_key 一致，不要修改）
   crypto-key: sarasarasarasara
-  # 登录 token 签名密钥（生产环境请通过环境变量 JSNWS_TOKEN_SECRET 覆盖并定期轮换）
-  # 迁移说明：默认值与旧配置保持一致，未设置环境变量时行为不变；设置后已签发 token 会全部失效
-  token-secret: ${JSNWS_TOKEN_SECRET:jsnws-blog-token-secret-2026}
+  # 登录 token 签名密钥：必须通过环境变量 JSNWS_TOKEN_SECRET 显式配置（缺失或等于历史默认值将拒绝启动）
+  # 更换密钥后已签发的 token 会全部失效
+  token-secret: ${JSNWS_TOKEN_SECRET:}
   # token 有效期（毫秒），默认 30 天
   token-expire: 2592000000
   # 站长用户 id（前端 constant.js 的 userId 与此对应）

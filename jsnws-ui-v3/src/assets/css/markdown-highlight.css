@@ -23,7 +23,7 @@
     --radius-img: 5px;
     --img-max-width: 100%;
     --shadow-code: #bdbdbd;
-    /* joe2.0 默认主色（settings theme_color 默认值），仅作用于正文容器，
+    /* 正文默认主色，仅作用于正文容器，
        不改动全站 --themeBackground */
     --theme: #fb6c28;
 
@@ -51,11 +51,11 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     --code: #efa141;
     --code-background: #353246;
     --shadow-code: #191919;
-    /* joe2.0 暗色默认主色 */
+    /* 正文暗色模式主色 */
     --theme: #9999ff;
 }
 
-/* ---- 标题（global.less 4525-4571 + normalize h1-h6） ---- */
+/* ---- 标题（含 normalize h1-h6 重置） ---- */
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) h1,
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) h2,
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) h3,
@@ -190,7 +190,7 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAYAAACM/rhtAAAEI0lEQVRYR+3Xb2wTZRwH8G/vL22RPy5GW8fK6rJpGeFFY9RO3TRRE1HfmEAammEyjZmOSEg1RrPZaTD6xjhU/Ndlf0CZgwmD+qcgZBRIETeqY0Vcnc7pGonhRY2l3m2t5upqjq693l2vcy+8N81zz/NcPvf75fd7rjos8ku3yH34HyjK0PqlDLPzD56vMNL0VHxmpgXAoUIZXKgI3sMSpK+cNTAbylaj/9IkprnLM3+mkg8XQi4EsJ4lSL+ZNbAfVd+JG/XLcSERg3M8IAtZauBtDEkeNdN6fX9NfRqXueQiSwm00wQRMDMGw94snBJkqYBrSYIIXs/ojftqGq6IXHZRFIpkKYC2JSw9SJE663W0nthlqcMawwrJYpVCag1M48pNy1YNvLWRffGNIYSCv6Cnog7rjCtVIbUEXoG7qeqaNMj51F58dWoKPZY62JeWyUJG+ctcIplcIizWCpgTl9EIyODJn9BtceDWq/6B57tO/H4R688fFaZ7AWzWAiiJEyMDx39Ed6UDdyy7Ni/w1ekxbP95VJi/F8CRYoGycGLksaEJdFU6cPdy0zxkR/RbtE6FhPvHATQUm2JFODHSfyyCLmsd7lth/hf53q/jcE8OC+NTAG7PTKiNoCqcGPnpF+PotDrwwNXl+OC3H9A8cVqYPgPgFnFo1QCLwomRg4cvoPMGBzZHTgq3zwKwZ+ddKVATXAZhf+gdnPvuojAUqmJdrspRAtQU93pXEM+8clgwhQHU5itruUBNcTt6TsP9sl8weQC0S/VFOUBNcW/2folt2z+XhZPTZh6kSKJ79aqVRuFszRxfUm8sNbdz9xlsfekz2bhCQBvDMMM8z+ubN92Mjrb71brS+97dM4wtnk8U4SSBBEGErVarzeVywePxoHVLA1pb6lUh3+8bwZMv+BTjpIAVACa9Xq+uqakJ7e3tqpGd/WfR3Jr+81awIJS0mY0A+sLhMGw2W3qfGmTXvhAef/6gapxUBDuqqqoejUQiBvFbKUH2DHyNx54bLAqXF0jT9HBjY6Pd6/XOi7oc5K7936Dp2QNF4/IBrTqdLuLxeIi2tracRSGF/PDgKB55er8muHzATQB2m81m+P1+1NbmPoVyIfsOnUOj+2PNcPmAO1iWbeE4TmexWODz+WQhayrL4No2oCkuJ5Bl2VGO49ZmcisXObdeVSuRaq7ZZ3G10KBTqRQl3pQPGY1GEQgE4HQ6heVDAO5S1cklNmUDXQRB9KZSqXkfESaTCW63G7FYDKFQKDEyMoJoNKqfe/bbAJ7QGpcrxa8xDLOV5/k0kGXZv2ZnZ5FMJtNjmqYvURR1IpFInAcwAeD7ud/pUuDmAY1G41g8Hl9DkmScoqggx3FHAIyJMMlSQfI9V5zKagDC93dsoRFKimQx2dIWOV/U/yn6bx0WyDj8vgLOAAAAAElFTkSuQmCC");
 }
 
-/* ---- 分割线（global.less 4773） ---- */
+/* ---- 分割线 ---- */
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) hr {
     height: 1px;
     margin: 0 0 18px;
@@ -198,7 +198,7 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     background-color: var(--classB);
 }
 
-/* ---- 段落（global.less 4775） ---- */
+/* ---- 段落 ---- */
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) p {
     margin: 0 0 18px;
     font-size: inherit;
@@ -206,7 +206,7 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     color: inherit;
 }
 
-/* ---- 引用（global.less 4780-4795） ---- */
+/* ---- 引用 ---- */
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) blockquote {
     margin: 0 0 18px;
     padding: 8px 15px;
@@ -229,7 +229,7 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     line-height: inherit;
 }
 
-/* ---- 链接（global.less 4797-4834） ---- */
+/* ---- 链接 ---- */
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) a:not([class]) {
     position: relative;
     display: inline-block;
@@ -267,7 +267,7 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     display: none;
 }
 
-/* ---- 图片（global.less 4836-4865 + theme.less 暗色 filter） ---- */
+/* ---- 图片（含暗色模式亮度调整） ---- */
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) span[data-fancybox] {
     display: block;
     text-align: left;
@@ -289,8 +289,8 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     box-shadow: 0 34px 20px -24px rgba(136, 161, 206, 0.3);
 }
 
-/* 本站适配：joe2.0 用 span[data-fancybox] 包裹图片并默认居中，本站输出裸 <img>，
-   用块级 + 自动外边距复现同样的居中效果，保留 img 的 5px 上下间距 */
+/* 正文输出裸 <img>，用块级 + 自动外边距让段落内图片居中，
+   保留 img 的 5px 上下间距 */
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) p > img,
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) p > a > img {
     display: block;
@@ -302,11 +302,11 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     filter: brightness(0.9);
 }
 
-/* ---- 媒体与扩展块（global.less 4795-4834） ---- */
+/* ---- 媒体与扩展块 ---- */
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) > iframe {
     display: block;
-    /* joe 源码为 min-width:700px；窄屏（容器 <700px）会撑出横向滚动，
-       这里用 min() 保持 ≥700px 时的原值，窄屏退化为容器宽度 */
+    /* 桌面端最小宽度 700px；窄屏（容器 <700px）会撑出横向滚动，
+       这里用 min() 保持 ≥700px 时的取值，窄屏退化为容器宽度 */
     min-width: min(700px, 100%);
     min-height: 500px;
     max-width: 100%;
@@ -325,7 +325,7 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     border-radius: var(--radius-img);
 }
 
-/* 行内音频：joe2.0 没有 audio 规则，这里按正文媒体的视觉补一条（宽度占满容器、与段落留白一致） */
+/* 行内音频：宽度占满容器，上下留白与段落一致 */
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) audio {
     display: block;
     width: 100%;
@@ -350,13 +350,13 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     vertical-align: top;
 }
 
-/* 段落级缩进块（global.less 4832） */
+/* 段落级缩进块 */
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) .indent {
     text-indent: 2em;
 }
 
-/* 整篇缩进模式（global.less 4549-4557，对应 settings enable_indent；
-   本站正文容器不带 .indent，保留以便将来对接该设置） */
+/* 整篇缩进模式：正文容器带 .indent 时所有段落缩进 2em；
+   当前默认不启用，保留该分支便于按需开启 */
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview).indent > p {
     text-indent: 2em;
 }
@@ -365,7 +365,7 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     margin-left: -2em;
 }
 
-/* ---- 列表（global.less 4727-4771 + normalize 列表重置） ---- */
+/* ---- 列表（含 normalize 列表重置） ---- */
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) ol,
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) ul {
     margin: 0 0 18px;
@@ -397,13 +397,13 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     list-style: disc;
 }
 
-/* ---- 表格（global.less 4907-4990） ---- */
+/* ---- 表格 ---- */
 :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.entry-content, .md-editor-preview) table {
     width: 100%;
     max-width: 100%;
     margin-bottom: 18px;
     table-layout: fixed;
-    /* 源码写的是 border-collapse: unset（非继承属性 → 初始值 separate），配合 normalize 的 border-spacing: 0 */
+    /* border-collapse 用 separate 才能让 border-spacing: 0 与圆角裁剪配合 */
     border-collapse: separate;
     border-spacing: 0;
     overflow: hidden;
@@ -471,9 +471,9 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
 }
 
 /* ==========================================================================
-   前台代码块：本站用 highlight.js 的 pre.highlight-wrap 结构，
-   按 .code-toolbar + prism-one-dark 的视觉重绘（圆角 8、标题栏 30、mac 彩点 12）。
-   joe2.0 默认 enable_code_line_number = false，这里同样隐藏行号。
+   前台代码块：使用 highlight.js 的 pre.highlight-wrap 结构，
+   按 .code-toolbar + prism-one-dark 的视觉绘制（圆角 8、标题栏 30、mac 彩点 12）。
+   代码块默认不展示行号。
    ========================================================================== */
 .post-body .entry-content pre {
     margin: 20px 0;
@@ -488,7 +488,7 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     position: relative;
     margin: 20px 0;
     width: 100%;
-    /* joe2.0 默认 c_title + c_hr：pre 上内边距 30px（标题区），标题分隔线在 30px 处 */
+    /* 标题区：pre 上内边距 30px，标题分隔线位于 30px 处 */
     padding-top: 30px;
     overflow: hidden;
     background: #282c34;
@@ -553,7 +553,7 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     border-radius: 0 0 8px 8px;
 }
 
-/* 语言标签：对应 joe2.0 .toolbar（30px 高、居中、14px 加粗 #999） */
+/* 语言标签：30px 高、居中、加粗 #999 */
 .post-body .entry-content .highlight-wrap code[data-rel]::before {
     content: attr(data-rel);
     position: absolute;
@@ -573,7 +573,7 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     z-index: 1;
 }
 
-/* 行号：joe2.0 默认关闭，CSS 隐藏高亮插件生成的行号列 */
+/* 行号：默认关闭，用 CSS 隐藏高亮插件生成的行号列 */
 .post-body .entry-content .highlight-wrap .hljs-ln-numbers {
     display: none;
 }
@@ -583,7 +583,7 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     padding-right: 0;
 }
 
-/* ---- 代码高亮配色：prism-one-dark（与主题 code_theme 默认值一致） ---- */
+/* ---- 代码高亮配色：prism-one-dark ---- */
 .hljs {
     display: block;
     padding: 12px 12px 14px 18px;
@@ -596,8 +596,8 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
 }
 
 /* 行号插件（highlightjs-line-numbers）生成的是 <table class="hljs-ln">，
-   joe2.0 用的是 prism 的 span 行号，不会被正文 table 规则命中；
-   这里把该表格重置回无样式，避免继承正文表格的边框/底色/悬停 */
+   容易被正文 table 规则命中；这里把该表格重置回无样式，
+   避免继承正文表格的边框/底色/悬停 */
 .post-body .entry-content .highlight-wrap .hljs-ln {
     width: 100%;
     border: none;
@@ -742,7 +742,7 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     border-radius: 8px 8px 0 0;
 }
 
-/* 标题分隔线（joe2.0 默认 enable_code_hr=true） */
+/* 标题分隔线 */
 .editor-shell .md-editor-preview .md-editor-code .md-editor-code-head::after {
     content: "";
     position: absolute;
@@ -844,7 +844,7 @@ html.dark :is(.post-page, .post-edit-page) :is(.post-body, .editor-shell) :is(.e
     min-height: 1.5em;
 }
 
-/* joe2.0 默认关闭行号，后台预览同步隐藏 */
+/* 后台预览默认关闭行号 */
 .editor-shell .md-editor-preview .md-editor-code .md-editor-code-line > [rn-wrapper] {
     display: none;
 }

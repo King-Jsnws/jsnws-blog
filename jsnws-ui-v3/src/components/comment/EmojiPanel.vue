@@ -92,7 +92,7 @@
   .emoji-panel-tab.is-active {
     border-color: var(--themeBackground);
     background: var(--themeBackground);
-    color: #ffffff;
+    color: var(--ui-accent-contrast);
   }
 
   /* 每组固定露出六行（6×28 + 5×4 = 188），超出的在面板内滚动，

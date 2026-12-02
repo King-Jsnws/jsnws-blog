@@ -21,26 +21,47 @@
           <p class="tag-head-sub">全部标签 · {{ tags.length }} 个标签</p>
         </header>
 
-        <!-- 标签面板：纯标签流，不额外增加统计条或说明 -->
-        <section class="tag-panel">
-          <div v-if="tags.length" class="tag-list">
-            <button v-for="tag in tags"
-                    :key="'tag-' + tag.sortId + '-' + tag.id"
-                    type="button"
-                    class="tag-item"
-                    @click="openTag(tag)">
-              <MetaChips :labels="[tag.labelName]"
-                         :show-sort="false"
-                         :navigate="false"
-                         size="sm" />
-              <span class="tag-count-badge">{{ tag.countOfLabel || 0 }}</span>
-            </button>
+        <!-- 标签面板：卡片内标签流 -->
+        <section class="tag-panel card-base">
+          <div v-if="tags.length" class="tag-flex">
+            <a v-for="tag in tags"
+               :key="'tag-' + tag.sortId + '-' + tag.id"
+               class="tag-item group inline-flex items-center gap-1.5 rounded-lg h-8 text-sm px-3 transition-all duration-200 hover:scale-105 hover:shadow-md"
+               :href="archiveHref(tag)"
+               :style="{ '--tag-depth': 0 }"
+               @click.prevent="openTag(tag)">
+              <span class="font-medium"><span class="opacity-50">#</span>{{ tag.labelName }}</span>
+              <span class="tag-count-badge text-xs font-bold px-1.5 rounded-md min-w-[1.5rem] text-center">{{ tag.countOfLabel || 0 }}</span>
+            </a>
           </div>
 
           <p v-else-if="!loaded" class="tag-empty">标签加载中…</p>
           <p v-else-if="loadError" class="tag-empty">标签加载失败，请稍后刷新重试。</p>
           <p v-else class="tag-empty">还没有标签。</p>
         </section>
+
+        <!-- Top 10：按文章数降序，进度条按第一名占比 -->
+        <div class="tag-top card-base" v-if="topTags.length">
+          <h2 class="tag-top-title">Top 10</h2>
+          <div class="tag-top-list">
+            <a v-for="(tag, index) in topTags"
+               :key="'top-' + tag.sortId + '-' + tag.id"
+               class="tag-top-item"
+               :href="archiveHref(tag)"
+               @click.prevent="openTag(tag)">
+              <span class="tag-top-rank">{{ index + 1 }}</span>
+              <div class="tag-top-main">
+                <div class="tag-top-line">
+                  <span class="tag-top-name">#{{ tag.labelName }}</span>
+                  <span class="tag-top-count">{{ tag.countOfLabel || 0 }} 篇文章</span>
+                </div>
+                <div class="tag-top-track">
+                  <div class="tag-top-fill" :style="{ width: barWidth(tag) }"></div>
+                </div>
+              </div>
+            </a>
+          </div>
+        </div>
       </main>
 
       <!-- 右栏：与归档页同一套，含日历卡 -->
@@ -60,7 +81,6 @@
   import MyFooter from "../components/common/MyFooter.vue";
   import MyAside from "../components/common/MyAside.vue";
   import ArchiveSidebar from "../components/common/ArchiveSidebar.vue";
-  import MetaChips from "../components/common/MetaChips.vue";
   import { HashSolidIcon } from "../components/common/articleMenuIcons";
 
   export default {
@@ -69,7 +89,6 @@
       MyFooter,
       MyAside,
       ArchiveSidebar,
-      MetaChips,
       HashSolidIcon
     },
     data() {
@@ -96,6 +115,12 @@
         });
         return list.sort((a, b) => String(a.labelName)
           .localeCompare(String(b.labelName), "zh-CN", {sensitivity: "base"}));
+      },
+      // 按文章数降序取前 10
+      topTags() {
+        return [...this.tags]
+          .sort((a, b) => (Number(b.countOfLabel) || 0) - (Number(a.countOfLabel) || 0))
+          .slice(0, 10);
       }
     },
     created() {
@@ -125,6 +150,18 @@
           path: "/archive",
           query: {tag: tag.labelName}
         });
+      },
+      archiveHref(tag) {
+        return "/archive/?tag=" + encodeURIComponent(tag.labelName);
+      },
+      // 进度条宽度：以第一名为 100% 按比例缩放
+      barWidth(tag) {
+        const max = Number(this.topTags[0] && this.topTags[0].countOfLabel) || 0;
+        const count = Number(tag.countOfLabel) || 0;
+        if (!max || !count) {
+          return "0%";
+        }
+        return Math.round((count / max) * 100) + "%";
       },
       selectSort(sort) {
         this.$router.push({path: "/archive", query: {category: sort.sortName}});
@@ -210,68 +247,167 @@
     color: rgba(255, 255, 255, 0.3);
   }
 
-  /* 标签面板：24px 上下、36px 左右内边距 */
-  .tag-panel {
-    min-height: 128px;
-    padding: var(--ui-card-padding-y) var(--ui-card-padding-x);
+  /* 标签面板卡片：上下 24、左右 36 */
+  .tag-panel.card-base,
+  .tag-top.card-base {
     border: var(--ui-card-border);
     border-radius: var(--ui-card-radius);
     background: var(--ui-card-bg);
     box-shadow: var(--ui-card-shadow);
   }
 
+  .tag-panel.card-base {
+    padding: 24px 36px;
+  }
+
   /* 标签流：10px 间距 */
-  .tag-list {
+  .tag-flex {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
   }
 
-  /* 标签项：图标方块 + 纯文字，不画胶囊底 */
+  /* 标签项：按归档页实测值逐项还原 */
   .tag-item {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     height: 32px;
-    padding: 0 4px;
-    border: none;
+    padding: 0 12px;
+    border: 0.8px solid rgba(120, 120, 120, 0.17);
     border-radius: 8px;
     background: transparent;
-    color: var(--ui-accent);
-    font-family: inherit;
-    font-size: var(--text-sm);
-    line-height: var(--leading-sm);
-    cursor: pointer;
+    color: var(--textBlue);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    text-decoration: none;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  /* 悬停：轻微底色 + 图标与文字转主色 */
-  .tag-item:hover {
-    background: color-mix(in srgb, var(--themeBackground) 8%, transparent);
+  /* 悬停类名对应的实际效果 */
+  .tag-item[class~="hover:scale-105"]:hover {
+    transform: scale(1.05);
   }
 
-  .tag-item:hover :deep(.meta-chip__text) {
-    color: var(--themeBackground);
+  .tag-item[class~="hover:shadow-md"]:hover {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
   }
 
-  .tag-item:focus-visible {
-    outline: 2px solid var(--ui-accent);
-    outline-offset: 2px;
+  .tag-item .font-medium {
+    font-weight: 500;
   }
 
-  /* 计数徽章：最宽 24px 起、左右 6px、圆角 6px、12px 粗体、透明底 */
+  .tag-item .opacity-50 {
+    opacity: 0.5;
+  }
+
+  /* 数量徽标：12px 粗体、左右 6、圆角 6、最小宽 24、行高 16、居中 */
   .tag-count-badge {
-    display: block;
     min-width: 24px;
     padding: 0 6px;
-    border-radius: var(--radius-sm);
+    border: 0;
+    border-radius: 6px;
     background: transparent;
-    font-size: var(--text-xs);
-    line-height: var(--leading-xs);
+    color: inherit;
+    font-size: 12px;
     font-weight: 700;
     line-height: 16px;
     text-align: center;
-    color: var(--ui-accent);
+  }
+
+  /* Top 10 卡片 */
+  .tag-top.card-base {
+    margin-top: 16px;
+    padding: 24px 32px;
+  }
+
+  .tag-top-title {
+    margin: 0 0 16px;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--fontColor);
+    opacity: 0.75;
+  }
+
+  .tag-top-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .tag-top-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 -12px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+  }
+
+  .tag-top-item:hover {
+    background: var(--hoverBg);
+  }
+
+  .tag-top-rank {
+    width: 20px;
+    flex: none;
+    text-align: right;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--textBlue);
+  }
+
+  .tag-top-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .tag-top-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .tag-top-name {
+    overflow: hidden;
+    color: var(--fontColor);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    opacity: 0.5;
+    transition: color 0.2s ease, opacity 0.2s ease;
+  }
+
+  .tag-top-item:hover .tag-top-name {
+    color: var(--textBlue);
+    opacity: 1;
+  }
+
+  .tag-top-count {
+    flex: none;
+    margin-left: 8px;
+    color: var(--textBlue);
+    font-size: 12px;
+  }
+
+  .tag-top-track {
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--themeBackground) 10%, transparent);
+  }
+
+  .tag-top-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--themeBackground);
+    transition: width 0.5s ease;
   }
 
   .tag-empty {

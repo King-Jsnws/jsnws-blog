@@ -1,5 +1,9 @@
 <template>
   <div>
+    <!-- 两句诗：与关于页、标签页共用同一组件 -->
+    <div class="my-animation-slide-top">
+      <TwoPoem :isHitokoto="false"></TwoPoem>
+    </div>
     <div class="sort-page my-animation-slide-bottom">
       <!-- 左栏：与归档 / 标签页同一套侧栏 -->
       <aside class="sort-aside">
@@ -95,6 +99,7 @@
   import MyAside from '../components/common/MyAside.vue'
   import ArchiveSidebar from '../components/common/ArchiveSidebar.vue'
   import MyFooter from '../components/common/MyFooter.vue'
+  import TwoPoem from '../components/common/TwoPoem.vue'
   import ArticleList from '../components/common/ArticleList.vue'
   import { DocumentSolidIcon } from '../components/common/articleMenuIcons'
 
@@ -105,6 +110,7 @@
       ArchiveSidebar,
       MyFooter,
       ArticleList,
+      TwoPoem,
       DocumentSolidIcon
     },
     data() {
@@ -261,7 +267,7 @@
     width: var(--ui-page-inline);
     max-width: var(--ui-page-width);
     margin: 0 auto;
-    padding: var(--ui-page-top) var(--ui-page-gutter) var(--ui-page-bottom);
+    padding: var(--ui-page-top-banner) var(--ui-page-gutter) var(--ui-page-bottom);
     background: var(--ui-page-bg);
     --sort-chip-border: rgba(120, 120, 120, 0.2);
   }
@@ -359,12 +365,12 @@
   }
 
   .sort-chip:hover {
-    color: var(--themeBackground);
+    color: var(--textBlue);
     border-color: var(--themeBackground);
   }
 
   .sort-chip-active {
-    color: #fff;
+    color: var(--ui-accent-contrast);
     border-color: var(--themeBackground);
     background: var(--themeBackground);
   }
@@ -387,7 +393,7 @@
     border: 1px solid var(--themeBackground);
     border-radius: var(--radius-pill);
     background: transparent;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-xs);
     line-height: var(--leading-xs);
     cursor: pointer;
@@ -414,7 +420,7 @@
   }
 
   .sort-page-btn:hover:not(:disabled) {
-    color: var(--themeBackground);
+    color: var(--textBlue);
     border-color: var(--themeBackground);
   }
 

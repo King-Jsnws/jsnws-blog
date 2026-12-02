@@ -1,6 +1,7 @@
 package com.jsnws.server.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.jsnws.server.common.ApiException;
 import com.jsnws.server.common.Result;
@@ -15,6 +16,7 @@ import com.jsnws.server.mapper.CommentMapper;
 import com.jsnws.server.mapper.LabelMapper;
 import com.jsnws.server.mapper.SortMapper;
 import com.jsnws.server.mapper.SysUserMapper;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -42,6 +45,17 @@ public class ArticleController extends BaseController {
     private final CommentMapper commentMapper;
     private final SysUserMapper userMapper;
 
+    /** 归档字数统计口径：与前端 ArchiveSidebar.wordCount 保持一致 */
+    private static final Pattern WORD_CODE_BLOCK = Pattern.compile("(?s)```.*?```");
+    private static final Pattern WORD_IMAGE = Pattern.compile("!\\[[^\\]]*\\]\\([^)]*\\)");
+    private static final Pattern WORD_LINK = Pattern.compile("\\[[^\\]]*\\]\\([^)]*\\)");
+    private static final Pattern WORD_MARK = Pattern.compile("[#>*`\\-_~|]");
+    private static final Pattern WORD_SPACE = Pattern.compile("(?U)[\\s\\uFEFF]+");
+
+    /** 字数按文章 id 缓存，文章内容变更时失效，避免每次统计都重跑正则 */
+    private final java.util.concurrent.ConcurrentHashMap<Long, Integer> wordCountCache =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     public ArticleController(ArticleMapper articleMapper, SortMapper sortMapper,
                              LabelMapper labelMapper, CommentMapper commentMapper,
                              SysUserMapper userMapper) {
@@ -55,6 +69,26 @@ public class ArticleController extends BaseController {
     /** 前台文章分页列表（仅可见文章） */
     @PostMapping("/article/listArticle")
     public Result<Page<Article>> listArticle(@RequestBody Map<String, Object> params) {
+        return Result.ok(queryPublicArticles(params));
+    }
+
+    /**
+     * 轻量文章分页：过滤与排序和 /article/listArticle 完全一致，但不返回正文，
+     * 只额外返回按前端归档口径计算的字数，供归档/分类/图谱/关于页的统计使用，
+     * 避免这些页面为了字数统计把所有文章正文都拉到浏览器。
+     */
+    @PostMapping("/article/listArticleBrief")
+    public Result<Page<Article>> listArticleBrief(@RequestBody Map<String, Object> params) {
+        Page<Article> result = queryPublicArticles(params);
+        for (Article article : result.getRecords()) {
+            article.setWordCount(wordCountCache.computeIfAbsent(article.getId(),
+                    id -> wordCount(article.getArticleContent())));
+            article.setArticleContent(null);
+        }
+        return Result.ok(result);
+    }
+
+    private Page<Article> queryPublicArticles(Map<String, Object> params) {
         Page<Article> page = new Page<>(longVal(params.get("current"), 1L), longVal(params.get("size"), 10L));
         QueryWrapper<Article> wrapper = new QueryWrapper<>();
         wrapper.eq("view_status", true);
@@ -79,30 +113,34 @@ public class ArticleController extends BaseController {
         Page<Article> result = articleMapper.selectPage(page, wrapper);
         fillSortAndLabel(result.getRecords());
         stripPasswords(result.getRecords());
-        return Result.ok(result);
+        return result;
     }
 
     /** 首页分类文章：{sortId: [文章...]}，每个分类取最近 6 篇 */
     @GetMapping("/article/listSortArticle")
     public Result<Map<String, List<Article>>> listSortArticle() {
-        Map<String, List<Article>> data = new HashMap<>();
         List<Sort> sorts = sortMapper.selectList(new QueryWrapper<Sort>().orderByAsc("priority"));
-        List<Long> sortIds = sorts.stream().map(Sort::getId).collect(Collectors.toList());
-        Map<Long, List<Article>> bySort = new HashMap<>();
-        if (!sortIds.isEmpty()) {
-            List<Article> articles = articleMapper.selectList(new QueryWrapper<Article>()
-                    .eq("view_status", true)
-                    .in("sort_id", sortIds)
-                    .orderByDesc("is_top")
-                    .orderByDesc("create_time"));
-            bySort = articles.stream().collect(Collectors.groupingBy(Article::getSortId));
-        }
+        // 只取每个分类的前 6 篇，避免把整张文章表（含正文）加载到应用层
+        List<Article> all = articleMapper.listTopPerSort();
+        Map<Long, List<Article>> bySort = all.stream()
+                .filter(article -> article.getSortId() != null)
+                .collect(Collectors.groupingBy(Article::getSortId));
+
+        List<List<Article>> perSort = new java.util.ArrayList<>();
+        List<Article> visible = new java.util.ArrayList<>();
         for (Sort sort : sorts) {
-            List<Article> list = bySort.getOrDefault(sort.getId(),
-                    new java.util.ArrayList<>()).stream().limit(6).collect(Collectors.toList());
-            fillSortAndLabel(list);
-            stripPasswords(list);
-            data.put(String.valueOf(sort.getId()), list);
+            List<Article> list = bySort.getOrDefault(sort.getId(), new java.util.ArrayList<>())
+                    .stream().limit(6).collect(Collectors.toList());
+            perSort.add(list);
+            visible.addAll(list);
+        }
+        // 分类/标签信息与密码脱敏对全部文章只做一次批量处理
+        fillSortAndLabel(visible);
+        stripPasswords(visible);
+
+        Map<String, List<Article>> data = new HashMap<>();
+        for (int i = 0; i < sorts.size(); i++) {
+            data.put(String.valueOf(sorts.get(i).getId()), perSort.get(i));
         }
         return Result.ok(data);
     }
@@ -127,7 +165,10 @@ public class ArticleController extends BaseController {
             }
         }
         article.setViewCount((article.getViewCount() == null ? 0 : article.getViewCount()) + 1);
-        articleMapper.updateById(article);
+        // 浏览量只更新计数列，避免每次阅读都把正文等大字段整行重写
+        UpdateWrapper<Article> viewIncrement = new UpdateWrapper<>();
+        viewIncrement.eq("id", id).setSql("view_count = IFNULL(view_count, 0) + 1");
+        articleMapper.update(null, viewIncrement);
         fillSortAndLabel(java.util.Collections.singletonList(article));
         // 详情页需要展示作者：优先昵称，未设置昵称时退回用户名
         SysUser author = article.getUserId() == null ? null : userMapper.selectById(article.getUserId());
@@ -197,10 +238,12 @@ public class ArticleController extends BaseController {
         // 作者不能通过请求体把文章改挂到别人名下
         article.setUserId(exist.getUserId());
         articleMapper.updateById(article);
+        wordCountCache.remove(article.getId());
         return Result.ok();
     }
 
     /** 删除文章（管理员，同时清理评论） */
+    @Transactional
     @GetMapping("/article/deleteArticle")
     public Result<Void> deleteArticle(@RequestParam("id") Long id) {
         Article article = articleMapper.selectById(id);
@@ -208,6 +251,7 @@ public class ArticleController extends BaseController {
             throw new ApiException("文章不存在！");
         }
         articleMapper.deleteById(id);
+        wordCountCache.remove(id);
         List<Comment> comments = commentMapper.selectList(
                 new QueryWrapper<Comment>().eq("source", String.valueOf(id)).eq("comment_type", "article"));
         if (!comments.isEmpty()) {
@@ -328,6 +372,22 @@ public class ArticleController extends BaseController {
             article.setSort(sortMap.get(article.getSortId()));
             article.setLabel(labelMap.get(article.getLabelId()));
         }
+    }
+
+    /**
+     * 与前端 ArchiveSidebar.wordCount 完全一致的字数口径：
+     * 去掉代码块、图片/链接语法、markdown 符号与空白后按 UTF-16 长度计数。
+     */
+    private int wordCount(String content) {
+        if (content == null || content.isEmpty()) {
+            return 0;
+        }
+        String text = WORD_CODE_BLOCK.matcher(content).replaceAll("");
+        text = WORD_IMAGE.matcher(text).replaceAll("");
+        text = WORD_LINK.matcher(text).replaceAll("");
+        text = WORD_MARK.matcher(text).replaceAll("");
+        text = WORD_SPACE.matcher(text).replaceAll("");
+        return text.length();
     }
 
     private String strVal(Object value) {

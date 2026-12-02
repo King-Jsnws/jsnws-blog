@@ -31,12 +31,12 @@
               </div>
 
               <h1 class="profile-name">{{ heroTitle }}</h1>
-              <p class="profile-subtitle">{{ identityLine }}</p>
-              <p v-if="tagline" class="profile-tagline">{{ tagline }}</p>
+              <p v-if="profileHandleText" class="profile-subtitle">{{ profileHandleText }}</p>
+              <p v-if="profileLeadText" class="profile-tagline">{{ profileLeadText }}</p>
 
-              <div v-if="lastActiveText" class="profile-status">
+              <div v-if="profileStatusText" class="profile-status">
                 <span class="profile-status-dot" aria-hidden="true"></span>
-                <span>{{ lastActiveText }}</span>
+                <span>{{ profileStatusText }}</span>
               </div>
             </div>
 
@@ -46,6 +46,9 @@
                  :href="githubUrl"
                  target="_blank"
                  rel="noopener noreferrer">
+                <svg viewBox="0 0 640 640" width="14" height="14" fill="currentColor" aria-hidden="true">
+                  <path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.8.1-.8.1-.8 1.2.1 1.8 1.2 1.8 1.2 1.1 1.9 2.9 1.4 3.6 1 .1-.8.4-1.4.8-1.7-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/>
+                </svg>
                 GitHub
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
                      stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"
@@ -55,6 +58,9 @@
                 </svg>
               </a>
               <button type="button" class="ui-btn profile-action" @click="$router.push('/message')">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                  <path d="m6 18l-2.3 2.3q-.475.475-1.088.213T2 19.575V4q0-.825.588-1.412T4 2h16q.825 0 1.413.588T22 4v12q0 .825-.587 1.413T20 18zm-.85-2H20V4H4v13.125zM4 16V4z"/>
+                </svg>
                 去留言
               </button>
             </div>
@@ -118,88 +124,61 @@
           <div class="about-columns">
             <!-- 主列：个人说明 + 作品 -->
             <div class="about-col about-col--main">
-              <section id="about-me" class="about-card readme">
-                <div class="readme-head">
-                  <span class="readme-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-                         stroke-width="1.8" stroke-linejoin="round">
-                      <path d="M6 3.4h7.2L18.6 8v12.6H6z"/>
-                      <path d="M13.2 3.4V8h5.4"/>
+              <section id="about-me" class="profile-panel profile-readme card-base" aria-labelledby="readme-title">
+                <header class="profile-panel__header">
+                  <div class="profile-panel__title">
+                    <svg width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true">
+                      <path fill="currentColor" d="M13 17.05q1.1-.525 2.213-.788T17.5 16q.9 0 1.763.15T21 16.6V6.7q-.825-.35-1.713-.525T17.5 6q-1.175 0-2.325.3T13 7.2zm-1.662 2.338q-.313-.088-.588-.238-.975-.575-2.05-.862T6.5 18q-1.05 0-2.062.275T2.5 19.05q-.525.275-1.012-.025T1 18.15V6.1q0-.275.138-.525T1.55 5.2q1.175-.575 2.413-.888T6.5 4q1.45 0 2.838.375T12 5.5q1.275-.75 2.663-1.125T17.5 4q1.3 0 2.538.313t2.412.887q.275.125.413.375T23 6.1v12.05q0 .575-.487.875t-1.013.025q-.925-.5-1.937-.775T17.5 18q-1.125 0-2.2.288t-2.05.862q-.275.15-.587.238t-.663.087t-.663-.088M14 8.776q0-.225.163-.462T14.525 8q.725-.25 1.45-.375T17.5 7.5q.5 0 .988.063t.962.162q.225.05.388.25t.162.45q0 .425-.275.625t-.7.1q-.35-.075-.737-.112T17.5 9q-.65 0-1.275.125t-1.2.325q-.45.175-.737-.025T14 8.775m0 5.5q0-.225.163-.462t.362-.313q.725-.25 1.45-.375T17.5 13q.5 0 .988.063t.962.162q.225.05.388.25t.162.45q0 .425-.275.625t-.7.1q-.35-.075-.737-.112T17.5 14.5q-.65 0-1.275.113t-1.2.312q-.45.175-.737-.012T14 14.275m0-2.75q0-.225.163-.462t.362-.313q.725-.25 1.45-.375t1.525-.125q.5 0 .988.063t.962.162q.225.05.388.25t.162.45q0 .425-.275.625t-.7.1q-.35-.075-.737-.112t-.788-.038q-.65 0-1.275.125t-1.2.325q-.45.175-.737-.025t-.288-.65"/>
                     </svg>
-                  </span>
-                  <span class="readme-name">README.md</span>
-                  <span class="readme-badge">公开</span>
-                </div>
-
-                <div class="readme-section">
-                  <h2 class="readme-h2">关于我</h2>
-                  <p v-if="tagline" class="readme-p">{{ tagline }}</p>
-                  <p v-else class="about-empty">站长还没有填写个人简介。</p>
-                </div>
-
-                <div class="readme-section">
-                  <h2 class="readme-h2">关于本站</h2>
-                  <p v-if="siteIntroLine" class="readme-p">{{ siteIntroLine }}</p>
-                  <div class="readme-facts">
-                    <div v-if="siteName" class="readme-fact">
-                      <div class="readme-fact-label">站点</div>
-                      <div class="readme-fact-value">{{ siteName }}</div>
-                    </div>
-                    <div v-if="siteHost" class="readme-fact">
-                      <div class="readme-fact-label">域名</div>
-                      <div class="readme-fact-value">{{ siteHost }}</div>
-                    </div>
-                    <div v-if="siteCreated" class="readme-fact">
-                      <div class="readme-fact-label">建于</div>
-                      <div class="readme-fact-value">{{ siteCreated }}</div>
-                    </div>
-                    <div class="readme-fact">
-                      <div class="readme-fact-label">维护者</div>
-                      <div class="readme-fact-value">{{ ownerName }}</div>
-                    </div>
+                    <h2 id="readme-title">README.md</h2>
                   </div>
-                </div>
+                  <span class="profile-panel__meta">{{ readmeMeta }}</span>
+                </header>
 
-                <div class="readme-section">
-                  <h2 class="readme-h2">这个站点的技术栈</h2>
-                  <p class="readme-p">{{ techStackText }}</p>
+                <div class="profile-readme__body">
+                  <p v-if="readmeQuote" class="profile-readme__quote">“{{ readmeQuote }}”</p>
+                  <div class="prose profile-markdown" v-html="readmeHtml"></div>
                 </div>
               </section>
 
               <!-- 本人项目：来自公开配置 aboutProjects，空值不渲染 -->
               <section v-if="projectItems.length" class="about-card">
-                <div class="about-card-head">
-                  <div class="about-head-icon">
-                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
-                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                         aria-hidden="true">
-                      <path d="M4.4 7.6h6l1.6 2h7.6v8.8H4.4z"/>
-                      <path d="M4.4 7.6V5.4h5l1.6 2.2"/>
-                    </svg>
-                  </div>
+                <div class="projects-head">
                   <div>
-                    <div class="about-card-title">本人项目</div>
+                    <p class="projects-kicker">MY PROJECTS</p>
+                    <h2 class="projects-title">本人项目</h2>
                   </div>
+                  <span class="projects-note">持续迭代中</span>
                 </div>
 
-                <ul class="project-list">
-                  <li v-for="(project, index) in projectItems" :key="'project-' + index">
-                    <component :is="project.url ? 'a' : 'div'"
-                               class="project-card"
-                               :href="project.url || undefined"
-                               :target="project.url ? '_blank' : undefined"
-                               rel="noopener noreferrer">
-                      <span class="project-head">
-                        <span class="project-name">{{ project.name }}</span>
-                        <span v-if="project.status" class="project-status">{{ project.status }}</span>
-                      </span>
+                <div class="project-grid">
+                  <component v-for="(project, index) in projectItems"
+                             :key="'project-' + index"
+                             :is="project.url ? 'a' : 'div'"
+                             class="project-card"
+                             :class="'project-card--' + projectColors[index % projectColors.length]"
+                             :href="project.url || undefined"
+                             :target="project.url ? '_blank' : undefined"
+                             rel="noopener noreferrer">
+                    <span class="project-icon" aria-hidden="true">
+                      <svg v-if="index % 2 === 0" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                        <path d="M19 8.3q-.125 0-.263-.075T18.55 8l-.8-1.75l-1.75-.8q-.15-.05-.225-.187T15.7 5q0-.125.075-.262T16 4.55l1.75-.8l.8-1.75q.05-.15.188-.225T19 1.7q.125 0 .263.075T19.45 2l.8 1.75l1.75.8q.15.05.225.188T22.3 5q0 .125-.075.263T22 5.45l-1.75.8l-.8 1.75q-.05.15-.188.225T19 8.3Zm0 14q-.125 0-.263-.075T18.55 22l-.8-1.75l-1.75-.8q-.15-.05-.225-.188T15.7 19q0-.125.075-.263T16 18.55l1.75-.8l.8-1.75q.05-.15.188-.225T19 15.7q.125 0 .263.075t.187.225l.8 1.75l1.75.8q.15.05.225.188T22.3 19q0 .125-.075.263T22 19.45l-1.75.8l-.8 1.75q-.05.15-.188.225T19 22.3ZM9 18.575q-.275 0-.525-.15T8.1 18l-1.6-3.5L3 12.9q-.275-.125-.425-.375T2.425 12q0-.275.15-.525T3 11.1l3.5-1.6L8.1 6q.125-.275.375-.425T9 5.425q.275 0 .525.15T9.9 6l1.6 3.5l3.5 1.6q.275.125.425.375t.15.525q0 .275-.15.525T15 12.9l-3.5 1.6L9.9 18q-.125.275-.375.425t-.525.15Z"/>
+                      </svg>
+                      <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                        <path d="M12 21q-3.15 0-5.575-1.912T3.275 14.2q-.1-.375.15-.687t.675-.363q.4-.05.725.15t.45.6q.6 2.25 2.475 3.675T12 19q2.925 0 4.963-2.037T19 12t-2.037-4.962T12 5q-1.725 0-3.225.8T6.25 8H8q.425 0 .713.288T9 9t-.288.713T8 10H4q-.425 0-.712-.288T3 9V5q0-.425.288-.712T4 4t.713.288T5 5v1.35q1.275-1.6 3.113-2.475T12 3q1.875 0 3.513.713t2.85 1.924t1.925 2.85T21 12t-.712 3.513t-1.925 2.85t-2.85 1.925T12 21m1-9.4l2.5 2.5q.275.275.275.7t-.275.7t-.7.275t-.7-.275l-2.8-2.8q-.15-.15-.225-.337T11 11.975V8q0-.425.288-.712T12 7t.713.288T13 8z"/>
+                      </svg>
+                    </span>
+                    <span class="project-body">
+                      <strong class="project-title-text">{{ project.name }}</strong>
                       <span v-if="project.description" class="project-desc">{{ project.description }}</span>
-                      <span v-if="project.tags.length" class="work-meta">
+                      <span v-if="project.tags.length" class="project-tags">
                         <em v-for="(tag, tagIndex) in project.tags" :key="'project-tag-' + tagIndex">{{ tag }}</em>
                       </span>
-                    </component>
-                  </li>
-                </ul>
+                    </span>
+                  </component>
+                </div>
+
+                <p class="projects-more"><strong>未完待续</strong>，还有一些想法正在慢慢打磨，准备好后再补进来。</p>
               </section>
 
               <!-- 开源致谢：来自公开配置 aboutCredits，空值不渲染 -->
@@ -242,67 +221,57 @@
 
             <!-- 侧列：关注、联系、近况 -->
             <div class="about-col about-col--side">
-              <section class="about-card">
+              <section v-if="interestDesc || interestTagsList.length || hasFocus" class="about-card">
                 <div class="about-card-head">
                   <div class="about-head-icon">
                     <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
-                      <path d="M12 3.2l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.5-4.6 2.5.9-5.2L4.5 8.7l5.2-.8z"
+                      <path d="m8.375 16.25l5.05-1.45q.5-.15.863-.513t.512-.862l1.45-5.05q.075-.275-.137-.488t-.488-.137l-5.05 1.45q-.5.15-.862.513t-.513.862l-1.45 5.05q-.075.275.138.488t.487.137M12 13.5q-.625 0-1.062-.437T10.5 12t.438-1.062T12 10.5t1.063.438T13.5 12t-.437 1.063T12 13.5m0 8.5q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12t.788-3.9t2.137-3.175T8.1 2.788T12 2t3.9.788t3.175 2.137T21.213 8.1T22 12t-.788 3.9t-2.137 3.175t-3.175 2.138T12 22"
                             fill="currentColor"/>
                     </svg>
                   </div>
-                  <div>
-                    <div class="about-card-title">正在关注</div>
-                  </div>
+                  <div class="about-card-title">正在关注</div>
                 </div>
 
-                <div v-if="hasFocus">
-                  <div v-if="focusCategories.length" class="focus-group">
-                    <div class="focus-label">内容分类</div>
-                    <div class="chip-row">
-                      <button v-for="sort in focusCategories"
-                              :key="'sort-' + sort.id"
-                              type="button"
-                              class="chip"
-                              @click="openSort(sort)">
-                        {{ sort.sortName }}
-                      </button>
-                    </div>
-                  </div>
-                  <div v-if="focusLabels.length" class="focus-group">
-                    <div class="focus-label">文章标签</div>
-                    <div class="chip-row">
-                      <button v-for="label in focusLabels"
-                              :key="'label-' + label.sortId + '-' + label.id"
-                              type="button"
-                              class="chip"
-                              @click="openLabel(label)">
-                        {{ label.labelName }}
-                      </button>
-                    </div>
-                  </div>
+                <p v-if="interestDesc" class="interest-desc">{{ interestDesc }}</p>
+                <!-- 优先展示后台配置的关注标签；未配置时回退为自动汇总的分类与标签 -->
+                <div v-if="interestTagsList.length" class="chip-row">
+                  <span v-for="tag in interestTagsList" :key="'interest-' + tag"
+                        class="chip chip--static">{{ tag }}</span>
                 </div>
-                <p v-else class="about-empty">还没有可展示的分类与标签，发布文章后这里会自动汇总。</p>
+                <div v-else-if="hasFocus" class="chip-row">
+                  <button v-for="sort in focusCategories"
+                          :key="'sort-' + sort.id"
+                          type="button"
+                          class="chip"
+                          @click="openSort(sort)">
+                    {{ sort.sortName }}
+                  </button>
+                  <button v-for="label in focusLabels"
+                          :key="'label-' + label.sortId + '-' + label.id"
+                          type="button"
+                          class="chip"
+                          @click="openLabel(label)">
+                    {{ label.labelName }}
+                  </button>
+                </div>
               </section>
 
-              <!-- 技术轨迹：来自公开配置 aboutTechStack，空值不渲染 -->
-              <section v-if="techStackItems.length" class="about-card">
+              <!-- 技术轨迹：优先后台配置 techStack，留空时回退公开配置 aboutTechStack -->
+              <section v-if="techStackList.length || techNote" class="about-card">
                 <div class="about-card-head">
                   <div class="about-head-icon">
-                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
-                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                         aria-hidden="true">
-                      <path d="M8.6 8.2 4.8 12l3.8 3.8M15.4 8.2 19.2 12l-3.8 3.8"/>
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                      <path d="M4 20q-.825 0-1.412-.587T2 18V6q0-.825.588-1.412T4 4h16q.825 0 1.413.588T22 6v12q0 .825-.587 1.413T20 20zm0-2h16V8H4zm4.675-5l-1.9-1.9q-.3-.3-.288-.7t.313-.7q.3-.275.7-.287t.7.287l2.6 2.6q.3.3.3.7t-.3.7l-2.6 2.6q-.275.275-.687.288T6.8 16.3q-.275-.275-.275-.7t.275-.7zM13 17q-.425 0-.712-.288T12 16t.288-.712T13 15h4q.425 0 .713.288T18 16t-.288.713T17 17z"/>
                     </svg>
                   </div>
-                  <div>
-                    <div class="about-card-title">技术轨迹</div>
-                  </div>
+                  <div class="about-card-title">技术轨迹</div>
                 </div>
 
-                <div class="chip-row">
-                  <span v-for="(tech, index) in techStackItems" :key="tech + '-' + index"
+                <div v-if="techStackList.length" class="chip-row">
+                  <span v-for="(tech, index) in techStackList" :key="tech + '-' + index"
                         class="chip chip--static">{{ tech }}</span>
                 </div>
+                <p v-if="techNote" class="tech-note">{{ techNote }}</p>
               </section>
 
               <!-- 保持联系：只列公开联系方式 -->
@@ -515,10 +484,15 @@
 </template>
 
 <script>
+  // 关于页正文与自定义标签样式按需加载
+  import "../assets/css/markdown-highlight.css";
+  import "../assets/css/joe-components.css";
   import TwoPoem from "../components/common/TwoPoem.vue";
   import MyFooter from "../components/common/MyFooter.vue";
   import MyAside from "../components/common/MyAside.vue";
   import ArchiveSidebar from "../components/common/ArchiveSidebar.vue";
+  import MarkdownIt from "markdown-it";
+  import multimdTable from "markdown-it-multimd-table";
   import { fetchAllArticles } from "../utils/article";
   import { sharedGet } from "../utils/sharedGet";
 
@@ -545,6 +519,8 @@
           {key: "moments", label: "朋友圈", path: "/moments", icon: "moments"}
         ],
         friendCount: 0,
+        // 项目卡片主题色循环：blue / mint / gold / violet
+        projectColors: ["blue", "mint", "gold", "violet"],
         // 博客日志原始数据，供「魔改日记」挑选重要条目
         blogLogList: []
       }
@@ -590,12 +566,24 @@
       identityLine() {
         return this.ownerName + " · 主理人";
       },
+      // 个人卡片身份行：后台可覆盖，留空时用「站长名 · 主理人」
+      profileHandleText() {
+        return this.$common.isEmpty(this.webInfo.profileHandle)
+          ? this.identityLine
+          : String(this.webInfo.profileHandle).trim();
+      },
       // 一句话定位：优先站长资料里的自我介绍，其次站点简介
       tagline() {
         if (!this.$common.isEmpty(this.bossInfo.introduction)) {
           return this.bossInfo.introduction;
         }
         return this.$common.isEmpty(this.webInfo.description) ? "" : this.webInfo.description;
+      },
+      // 个人卡片一句话简介：后台可覆盖，留空时用站长签名/站点描述
+      profileLeadText() {
+        return this.$common.isEmpty(this.webInfo.profileLead)
+          ? this.tagline
+          : String(this.webInfo.profileLead).trim();
       },
       // 站点简介与站点名重复时不重复展示
       siteIntroLine() {
@@ -604,12 +592,6 @@
           return "";
         }
         return description;
-      },
-      siteCreated() {
-        return this.dateOnly(this.webInfo.createTime);
-      },
-      techStackText() {
-        return "前端使用 Vue 3 与 Element Plus，后端使用 Spring Boot 2.7 与 MyBatis-Plus，数据存储使用 MySQL 8。";
       },
       latestArticle() {
         return this.articles.length ? this.articles[0] : null;
@@ -620,6 +602,12 @@
           return "";
         }
         return "最近活跃于 " + this.dateOnly(this.latestArticle.createTime);
+      },
+      // 个人卡片状态行：后台可覆盖，留空时回退最近活跃时间
+      profileStatusText() {
+        return this.$common.isEmpty(this.webInfo.profileStatus)
+          ? this.lastActiveText
+          : String(this.webInfo.profileStatus).trim();
       },
       // 只在后台配置了合法 GitHub 地址时才渲染主按钮
       githubUrl() {
@@ -654,6 +642,149 @@
       },
       hasFocus() {
         return this.focusCategories.length > 0 || this.focusLabels.length > 0;
+      },
+      // 关于页「正在关注」：后台可配置的一句话简介与自由标签
+      interestDesc() {
+        return this.$common.isEmpty(this.webInfo.interestDesc) ? "" : String(this.webInfo.interestDesc).trim();
+      },
+      interestTagsList() {
+        const raw = this.webInfo.interestTags;
+        if (this.$common.isEmpty(raw)) {
+          return [];
+        }
+        return String(raw)
+          .split(/[，,、\s]+/)
+          .map((tag) => tag.trim())
+          .filter(Boolean);
+      },
+      // 关于页 README 卡片：后台可配置，留空时回退默认内容
+      readmeQuote() {
+        return this.$common.isEmpty(this.webInfo.readmeQuote)
+          ? "物物而不物于物，念念而不念于念。"
+          : String(this.webInfo.readmeQuote).trim();
+      },
+      readmeMeta() {
+        return this.$common.isEmpty(this.webInfo.readmeMeta)
+          ? "公开 · 持续更新"
+          : String(this.webInfo.readmeMeta).trim();
+      },
+      readmeAuthorAvatar() {
+        return this.$common.isEmpty(this.webInfo.readmeAuthorAvatar)
+          ? this.ownerAvatar
+          : String(this.webInfo.readmeAuthorAvatar).trim();
+      },
+      readmeAuthorName() {
+        return this.$common.isEmpty(this.webInfo.readmeAuthorName)
+          ? this.ownerName
+          : String(this.webInfo.readmeAuthorName).trim();
+      },
+      readmeAuthorRole() {
+        return this.$common.isEmpty(this.webInfo.readmeAuthorRole)
+          ? "独立开发者 · 博客作者"
+          : String(this.webInfo.readmeAuthorRole).trim();
+      },
+      readmeAuthorBio() {
+        return this.$common.isEmpty(this.webInfo.readmeAuthorBio)
+          ? (this.tagline || "记录技术实践、工具复盘与生活思考，欢迎来坐坐。")
+          : String(this.webInfo.readmeAuthorBio).trim();
+      },
+      // 正文 Markdown：后台配置优先；留空时用旧的「关于我 / 关于本站 / 技术栈」字段拼一份同构默认内容
+      readmeMarkdownSource() {
+        if (!this.$common.isEmpty(this.webInfo.readmeMarkdown)) {
+          return String(this.webInfo.readmeMarkdown);
+        }
+        const escape = (value) => String(value || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+        const aboutMe = this.$common.isEmpty(this.webInfo.readmeAboutMe)
+          ? this.tagline
+          : String(this.webInfo.readmeAboutMe).trim();
+        const aboutSite = this.$common.isEmpty(this.webInfo.readmeAboutSite)
+          ? this.siteIntroLine
+          : String(this.webInfo.readmeAboutSite).trim();
+        const tech = this.$common.isEmpty(this.webInfo.readmeTech)
+          ? '本站前端使用 <span class="profile-tech-pill">Vue 3</span> 与 <span class="profile-tech-pill">Element Plus</span>，'
+            + '后端使用 <span class="profile-tech-pill">Spring Boot 2.7</span> 与 <span class="profile-tech-pill">MyBatis-Plus</span>，'
+            + '数据存储使用 <span class="profile-tech-pill">MySQL 8</span>。'
+          : String(this.webInfo.readmeTech).trim();
+        const name = escape(this.readmeAuthorName);
+        const site = escape(this.siteName || this.ownerName);
+        const avatar = escape(this.readmeAuthorAvatar);
+        const authorCard = '<span class="profile-author-trigger" tabindex="0" aria-describedby="profile-author-tooltip">' + name
+          + '<span class="profile-author-tooltip" id="profile-author-tooltip" role="tooltip">'
+          + '<img src="' + avatar + '" alt="" width="48" height="48" loading="lazy">'
+          + '<span class="profile-author-tooltip__copy"><strong>' + name + '</strong>'
+          + '<span class="profile-author-tooltip__role">' + escape(this.readmeAuthorRole) + '</span>'
+          + '<span class="profile-author-tooltip__bio">' + escape(this.readmeAuthorBio) + '</span></span></span></span>';
+        const siteCard = '<span class="profile-about-wordmark" tabindex="0" aria-describedby="profile-site-tooltip">' + site
+          + '<span class="profile-author-tooltip profile-author-tooltip--site" id="profile-site-tooltip" role="tooltip">'
+          + '<img src="' + avatar + '" alt="" width="48" height="48" loading="lazy">'
+          + '<span class="profile-author-tooltip__copy"><strong>' + site + '</strong>'
+          + '<span class="profile-author-tooltip__role">个人博客 · ' + escape(this.siteHost) + '</span>'
+          + '<span class="profile-author-tooltip__bio">' + escape(this.tagline || this.readmeAuthorBio) + '</span></span></span></span>';
+        return [
+          "## 关于我 / About Me",
+          "",
+          "大家好，我是 " + authorCard + "，欢迎来到 " + siteCard + " 的小窝。",
+          "",
+          aboutMe || "站长还没有填写个人简介。",
+          "",
+          "## 关于本站",
+          "",
+          aboutSite || "这个站点还在慢慢补充内容。",
+          "",
+          "### 这个站点的技术栈",
+          "",
+          tech
+        ].join("\n");
+      },
+      readmeHtml() {
+        const md = new MarkdownIt({html: true}).use(multimdTable);
+        const html = md.render(this.readmeMarkdownSource);
+        // 标题补 id 与 # 锚点（悬停标题时显示）
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const usedIds = {};
+        Array.from(doc.body.querySelectorAll("h1, h2, h3, h4, h5, h6")).forEach((heading) => {
+          let base = (heading.textContent || "")
+            .trim()
+            .toLowerCase()
+            .replace(/[\\/]/g, "")
+            .replace(/\s+/g, "-")
+            .replace(/[^\p{L}\p{N}\-]/gu, "") || "section";
+          let id = base;
+          let seq = 2;
+          while (usedIds[id]) {
+            id = base + "-" + seq;
+            seq += 1;
+          }
+          usedIds[id] = true;
+          heading.setAttribute("id", id);
+          const anchor = doc.createElement("a");
+          anchor.className = "anchor";
+          anchor.setAttribute("href", "#" + id);
+          const icon = doc.createElement("span");
+          icon.className = "anchor-icon";
+          icon.textContent = "#";
+          anchor.appendChild(icon);
+          heading.appendChild(anchor);
+        });
+        return this.$common.sanitizeHtml(doc.body.innerHTML);
+      },
+      // 技术轨迹：优先后台配置的标签，留空时回退 aboutTechStack 公开配置
+      techStackList() {
+        const raw = this.webInfo.techStack;
+        if (!this.$common.isEmpty(raw)) {
+          return String(raw)
+            .split(/[，,、]+/)
+            .map((tech) => tech.trim())
+            .filter(Boolean);
+        }
+        return this.techStackItems;
+      },
+      techNote() {
+        return this.$common.isEmpty(this.webInfo.techNote) ? "" : String(this.webInfo.techNote).trim();
       },
       // aboutTechStack：JSON 数组或每行一项的纯文本
       techStackItems() {
@@ -1222,11 +1353,12 @@
 
   .profile-actions {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    flex-wrap: wrap;
     align-items: stretch;
+    justify-content: flex-end;
     gap: 8.8px;
-    width: 147.2px;
-    min-width: 147.2px;
+    min-width: 0;
   }
 
   .profile-action {
@@ -1239,7 +1371,7 @@
     border: 1px solid var(--cardBorder);
     border-radius: 10.4px;
     background: transparent;
-    color: var(--ui-accent);
+    color: var(--textBlue);
     font-family: inherit;
     font-size: 13.73px;
     font-weight: 720;
@@ -1257,7 +1389,7 @@
   .profile-action.ui-btn--primary {
     border-color: var(--ui-accent);
     background: transparent;
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   /* 站内导航：胶囊容器，页签按内容宽度左对齐，选中为短下划线 */
@@ -1304,13 +1436,13 @@
   }
 
   .about-tab:hover {
-    color: var(--ui-accent);
+    color: var(--textBlue);
     background: color-mix(in srgb, var(--ui-accent) 8%, transparent);
   }
 
   /* 选中：淡蓝胶囊底 + 蓝色图标与文字 */
   .about-tab--active {
-    color: var(--ui-accent);
+    color: var(--textBlue);
     background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
   }
 
@@ -1332,7 +1464,7 @@
     padding: 0 7px;
     border-radius: var(--radius-pill);
     background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
-    color: var(--ui-accent);
+    color: var(--textBlue);
     font-size: 11.5px;
     font-weight: 600;
     line-height: 1;
@@ -1358,7 +1490,7 @@
     height: 56px;
     border-radius: 50%;
     background: color-mix(in srgb, var(--ui-accent) 12%, transparent);
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   .moments-title {
@@ -1407,93 +1539,338 @@
     padding: 16px;
   }
 
-  /* README */
-  .readme-head {
+  /* README 面板：卡片底板、描边与内边距 */
+  .profile-readme {
+    position: relative;
+    z-index: 1;
+    overflow: visible;
+    padding: clamp(16px, 2.5vw, 23.2px);
+    border: 1px solid color-mix(in srgb, var(--ui-accent) 14%, var(--cardBorder));
+    border-radius: var(--ui-card-radius);
+    background: var(--ui-card-bg);
+    box-shadow: 0 0.7rem 1.8rem rgba(58, 91, 137, 0.06);
+  }
+
+  .profile-panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12.8px;
+  }
+
+  .profile-panel__title {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--cardBorder);
+    min-width: 0;
   }
 
-  .readme-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--ui-accent);
+  .profile-panel__title svg {
+    flex: none;
+    color: var(--textBlue);
+    font-size: 17.28px;
   }
 
-  .readme-name {
-    font-size: 14.08px;
-    font-weight: 720;
-    letter-spacing: 0.01em;
+  .profile-panel__title h2 {
+    margin: 0;
     color: var(--fontColor);
+    font-size: 16px;
+    font-weight: 780;
+    letter-spacing: -0.015em;
   }
 
-  .readme-badge {
-    margin-left: auto;
-    padding: 2px 7.2px;
-    border: 1px solid var(--cardBorder);
-    border-radius: var(--radius-pill);
-    font-size: 10.91px;
-    letter-spacing: 0.04em;
-    color: var(--maxGreyFont);
+  .profile-panel__meta {
+    color: var(--greyFontColor);
+    font-size: 10.88px;
+    white-space: nowrap;
   }
 
-  .readme-section {
+  .profile-readme__body {
     margin-top: 17.6px;
+    padding-top: 16px;
+    border-top: 1px solid var(--cardBorder);
   }
 
-  .readme-section + .readme-section {
-    margin-top: 23.2px;
+  .profile-readme__quote {
+    margin: 0 0 18.4px;
+    padding: 12.8px 16px;
+    border: 1px solid color-mix(in srgb, var(--ui-accent) 18%, var(--cardBorder));
+    border-radius: 11.2px;
+    background: color-mix(in srgb, var(--ui-accent) 7%, var(--ui-card-bg));
+    color: var(--fontColor);
+    font-size: clamp(16px, 1.8vw, 18.88px);
+    font-weight: 700;
+    line-height: 1.7;
   }
 
-  .readme-h2 {
-    margin: 0 0 8.8px;
-    font-size: 20.42px;
+  /* Markdown 正文：内容由 v-html 注入，内部标签需要 :deep 才能命中 */
+  .profile-markdown {
+    margin: 0;
+    color: var(--maxGreyFont);
+    overflow-wrap: anywhere;
+  }
+
+  .profile-markdown :deep(h1) {
+    display: none;
+  }
+
+  .profile-markdown :deep(p) {
+    max-width: none;
+    margin: 13.6px 0 0;
+    font-size: 14.72px;
+    line-height: 1.9;
+  }
+
+  .profile-markdown :deep(p:first-of-type) {
+    margin-top: 0;
+  }
+
+  .profile-markdown :deep(strong) {
+    color: color-mix(in srgb, var(--ui-accent) 80%, var(--fontColor));
+  }
+
+  .profile-markdown :deep(h2) {
+    margin: 23.2px 0 8.8px;
+    color: var(--fontColor);
+    font-family: "KaiTi", "STKaiti", var(--font-display);
+    font-size: 18.56px;
     font-weight: 780;
     letter-spacing: 0.01em;
     line-height: 1.55;
+    text-wrap: balance;
+  }
+
+  .profile-markdown :deep(h3) {
+    margin: 14.4px 0 5.6px;
     color: var(--fontColor);
+    font-family: "KaiTi", "STKaiti", var(--font-display);
+    font-size: 16px;
+    font-weight: 760;
+    letter-spacing: 0.01em;
+    line-height: 1.55;
   }
 
-  .readme-p {
-    margin: 0;
-    font-size: 16.19px;
-    line-height: 1.9;
-    color: var(--maxGreyFont);
-    overflow-wrap: anywhere;
+  /* 标题锚点：# 图标默认隐藏，悬停标题时出现 */
+  .profile-markdown :deep(.anchor) {
+    margin: -4px -4px -4px .2ch;
+    padding: 4px;
+    opacity: 0;
+    color: var(--textBlue);
+    text-decoration: none;
+    user-select: none;
+    transition: opacity 0.15s;
   }
 
-  .readme-p + .readme-p {
-    margin-top: 13.6px;
+  .profile-markdown :deep(.anchor .anchor-icon) {
+    margin-inline: .45ch;
   }
 
-  .readme-facts {
+  .profile-markdown :deep(h1:hover .anchor),
+  .profile-markdown :deep(h2:hover .anchor),
+  .profile-markdown :deep(h3:hover .anchor),
+  .profile-markdown :deep(h4:hover .anchor),
+  .profile-markdown :deep(h5:hover .anchor),
+  .profile-markdown :deep(h6:hover .anchor) {
+    opacity: 1;
+  }
+
+  /* 人名触发词 + 悬浮卡 */
+  .profile-markdown :deep(.profile-author-trigger) {
+    --profile-popover-accent: #e4cb73;
+    --profile-popover-soft: #fff2c2;
+    --profile-popover-ink: #816714;
+    position: relative;
+    display: inline-block;
+    padding-inline: .08em;
+    border-radius: .18em;
+    background: color-mix(in srgb, var(--profile-popover-soft) 58%, transparent);
+    color: var(--profile-popover-ink);
+    font-weight: 780;
+    text-decoration: underline wavy color-mix(in srgb, var(--profile-popover-accent) 90%, transparent);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: .22em;
+    cursor: help;
+  }
+
+  .profile-markdown :deep(.profile-about-wordmark) {
+    --profile-popover-accent: #e4a2b5;
+    --profile-popover-soft: #ffe7ed;
+    --profile-popover-ink: #984b65;
+    position: relative;
+    display: inline-block;
+    padding-inline: .08em;
+    border-radius: .18em;
+    background: color-mix(in srgb, var(--profile-popover-soft) 58%, transparent);
+    color: var(--profile-popover-ink);
+    font-size: 1.08em;
+    font-weight: 760;
+    letter-spacing: .035em;
+    text-decoration: underline wavy color-mix(in srgb, var(--profile-popover-accent) 90%, transparent);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: .2em;
+    cursor: help;
+  }
+
+  .profile-markdown :deep(.profile-author-trigger:focus-visible) {
+    border-radius: .15rem;
+    outline: 2px solid #7654c28c;
+    outline-offset: 3px;
+  }
+
+  .profile-markdown :deep(.profile-about-wordmark:focus-visible) {
+    outline: 2px solid color-mix(in srgb, var(--profile-popover-accent) 65%, transparent);
+    outline-offset: 3px;
+  }
+
+  .profile-markdown :deep(.profile-author-tooltip) {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + .38rem);
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: .52rem;
+    width: min(16rem, 100vw - 2rem);
+    padding: .26rem .68rem;
+    border: 1px solid color-mix(in srgb, var(--profile-popover-accent, #8872e8) 30%, var(--cardBorder));
+    border-radius: .78rem;
+    background: color-mix(in srgb, var(--ui-card-bg) 96%, var(--profile-popover-soft, #8872e8) 4%);
+    box-shadow: 0 .45rem 1.2rem color-mix(in srgb, var(--profile-popover-accent, #8872e8) 10%, transparent);
+    color: var(--fontColor);
+    font-size: .8rem;
+    font-weight: 400;
+    line-height: 1.45;
+    text-decoration: none;
+    white-space: normal;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-.25rem);
+    transition: opacity .15s, transform .15s, visibility .15s;
+    pointer-events: auto;
+  }
+
+  .profile-markdown :deep(.profile-author-tooltip::before) {
+    position: absolute;
+    top: -.3rem;
+    left: 1.1rem;
+    width: .52rem;
+    height: .52rem;
+    border-top: 1px solid color-mix(in srgb, var(--profile-popover-accent, #8872e8) 42%, var(--cardBorder));
+    border-left: 1px solid color-mix(in srgb, var(--profile-popover-accent, #8872e8) 42%, var(--cardBorder));
+    background: color-mix(in srgb, var(--ui-card-bg) 92%, var(--profile-popover-soft, #8872e8) 8%);
+    content: "";
+    transform: rotate(45deg);
+  }
+
+  .profile-markdown :deep(.profile-author-trigger:hover .profile-author-tooltip),
+  .profile-markdown :deep(.profile-author-trigger:focus .profile-author-tooltip),
+  .profile-markdown :deep(.profile-about-wordmark:hover .profile-author-tooltip),
+  .profile-markdown :deep(.profile-about-wordmark:focus .profile-author-tooltip) {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+
+  .profile-markdown :deep(.profile-author-tooltip--site) {
+    left: 0;
+    right: auto;
+  }
+
+  .profile-markdown :deep(.profile-author-tooltip--site::before) {
+    left: 1.75rem;
+    right: auto;
+  }
+
+  .profile-markdown :deep(.profile-author-tooltip img) {
+    flex: 0 0 2.45rem;
+    width: 2.45rem;
+    height: 2.45rem;
+    border: 2px solid color-mix(in srgb, var(--profile-popover-accent, #8872e8) 45%, var(--ui-card-bg));
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .profile-markdown :deep(.profile-author-tooltip__copy) {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-    gap: 8px;
-    margin-top: 13.6px;
+    gap: .08rem;
+    min-width: 0;
   }
 
-  .readme-fact {
-    padding: 8.8px 11.2px;
-    border-radius: var(--radius-sm);
-    background: var(--subtleBg);
+  .profile-markdown :deep(.profile-author-tooltip__copy strong) {
+    color: var(--profile-popover-ink, var(--fontColor));
+    font-size: .9rem;
+    font-weight: 780;
   }
 
-  .readme-fact-label {
-    font-size: 10.91px;
-    letter-spacing: 0.08em;
-    color: var(--greyFontColor);
+  .profile-markdown :deep(.profile-author-tooltip__role) {
+    color: color-mix(in srgb, var(--profile-popover-ink, var(--ui-accent)) 90%, var(--fontColor));
+    font-size: .72rem;
+    font-weight: 650;
   }
 
-  .readme-fact-value {
-    margin-top: 2.4px;
-    font-size: 13.02px;
+  .profile-markdown :deep(.profile-author-tooltip__bio) {
+    color: color-mix(in srgb, var(--fontColor) 72%, var(--greyFontColor));
+    font-size: .76rem;
+    line-height: 1.42;
+  }
+
+  /* 高亮词与科技栈标签 */
+  .profile-markdown :deep(.profile-about-accent) {
+    font-weight: 700;
+  }
+
+  .profile-markdown :deep(.profile-about-accent--blue) {
+    color: color-mix(in srgb, #287fc3 86%, var(--fontColor));
+  }
+
+  .profile-markdown :deep(.profile-about-accent--violet) {
+    color: color-mix(in srgb, #875bd1 84%, var(--fontColor));
+  }
+
+  .profile-markdown :deep(.profile-about-accent--mint) {
+    color: color-mix(in srgb, #128b7d 86%, var(--fontColor));
+  }
+
+  .profile-markdown :deep(.profile-tech-pill) {
+    display: inline-block;
+    margin: 0 .04em;
+    padding: .03em .4em;
+    border: 1px solid color-mix(in srgb, currentColor 17%, transparent);
+    border-radius: .45em;
+    font-size: .88em;
     font-weight: 680;
-    color: var(--fontColor);
-    overflow-wrap: anywhere;
+    line-height: 1.55;
+    white-space: nowrap;
+  }
+
+  .profile-markdown :deep(.profile-tech-pill--astro) {
+    color: color-mix(in srgb, #7654c2 86%, var(--fontColor));
+    background: color-mix(in srgb, #7654c2 9%, var(--ui-card-bg));
+  }
+
+  .profile-markdown :deep(.profile-tech-pill--svelte) {
+    color: color-mix(in srgb, #db542f 88%, var(--fontColor));
+    background: color-mix(in srgb, #db542f 8%, var(--ui-card-bg));
+  }
+
+  .profile-markdown :deep(.profile-tech-pill--typescript) {
+    color: color-mix(in srgb, #287fc3 88%, var(--fontColor));
+    background: color-mix(in srgb, #287fc3 8%, var(--ui-card-bg));
+  }
+
+  .profile-markdown :deep(.profile-tech-pill--tailwind) {
+    color: color-mix(in srgb, #128b9f 88%, var(--fontColor));
+    background: color-mix(in srgb, #128b9f 8%, var(--ui-card-bg));
+  }
+
+  .profile-markdown :deep(.profile-tech-pill--waline) {
+    color: color-mix(in srgb, #168768 88%, var(--fontColor));
+    background: color-mix(in srgb, #168768 8%, var(--ui-card-bg));
+  }
+
+  .profile-markdown :deep(.profile-tech-pill--umami) {
+    color: color-mix(in srgb, #bd6a20 88%, var(--fontColor));
+    background: color-mix(in srgb, #bd6a20 8%, var(--ui-card-bg));
   }
 
   /* 卡片标题：标题下一条分隔线 */
@@ -1515,7 +1892,7 @@
     height: auto;
     border-radius: 0;
     background: none;
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   .about-head-icon svg {
@@ -1534,6 +1911,14 @@
   /* 关注领域 */
   .focus-group + .focus-group {
     margin-top: 13.6px;
+  }
+
+  /* 正在关注：简介段落排版 */
+  .interest-desc {
+    margin: 0 0 2px;
+    font-size: 12.67px;
+    line-height: 1.75;
+    color: var(--maxGreyFont);
   }
 
   .focus-label {
@@ -1569,7 +1954,15 @@
 
   .chip:hover {
     border-color: var(--ui-accent);
-    color: var(--ui-accent);
+    color: var(--textBlue);
+  }
+
+  /* 技术轨迹：底部备注 */
+  .tech-note {
+    margin: 10px 0 0;
+    font-size: 12.67px;
+    line-height: 1.7;
+    color: var(--greyFontColor);
   }
 
   .chip--static {
@@ -1646,7 +2039,7 @@
     width: 25.6px;
     height: 25.6px;
     border-radius: var(--radius-sm);
-    color: var(--ui-accent);
+    color: var(--textBlue);
     background: color-mix(in srgb, var(--ui-accent) 12%, transparent);
   }
 
@@ -1775,7 +2168,7 @@
     font-size: 10.91px;
     font-weight: 730;
     line-height: 1.5;
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   .timeline-title {
@@ -1849,7 +2242,7 @@
   }
 
   .credit-item:hover .credit-arrow {
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   /* 联系方式 */
@@ -1887,7 +2280,7 @@
   }
 
   .contact-item:hover .contact-icon {
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   .contact-label {
@@ -1912,7 +2305,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: var(--ui-accent);
+    color: var(--textBlue);
     font-family: inherit;
     font-size: 12.32px;
     font-weight: 680;
@@ -1925,26 +2318,7 @@
     opacity: 0.78;
   }
 
-  /* 项目卡片标签 */
-  .work-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-
-  .work-meta em {
-    padding: 2.88px 5.44px;
-    border: 1px solid var(--cardBorder);
-    border-color: color-mix(in srgb, var(--ui-accent) 16%, var(--cardBorder));
-    border-radius: 5.6px;
-    background: color-mix(in srgb, var(--ui-accent) 5%, transparent);
-    font-size: 10.56px;
-    font-style: normal;
-    line-height: 1.4;
-    color: var(--maxGreyFont);
-  }
-
-  .about-empty {
+  /* 项目卡片标签 */  .about-empty {
     margin: 0;
     padding: 4px 0;
     font-size: 12.67px;
@@ -1953,21 +2327,48 @@
   }
 
   /* ===== 本人项目 ===== */
-  .project-list {
+  .projects-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14.4px;
+  }
+
+  .projects-kicker {
+    margin: 0 0 2px;
+    font-size: 10.91px;
+    font-weight: 760;
+    letter-spacing: 0.16em;
+    color: var(--greyFontColor);
+  }
+
+  .projects-title {
+    margin: 0;
+    font-size: 20.42px;
+    font-weight: 780;
+    line-height: 1.4;
+    color: var(--fontColor);
+  }
+
+  .projects-note {
+    flex: none;
+    font-size: 11.44px;
+    color: var(--greyFontColor);
+  }
+
+  .project-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 11.2px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
   }
 
   .project-card {
-    display: grid;
-    gap: 5.6px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10.4px;
     padding: 13.12px;
     border: 1px solid var(--cardBorder);
-    border-color: color-mix(in srgb, var(--ui-accent) 24%, var(--cardBorder));
     border-radius: 12.48px;
     color: inherit;
     text-decoration: none;
@@ -1980,41 +2381,77 @@
     transform: translateY(-2px);
   }
 
-  .project-head {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-
-  .project-name {
-    min-width: 0;
-    overflow: hidden;
-    font-size: 15.49px;
-    font-weight: 760;
-    line-height: 1.4;
-    color: var(--fontColor);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .project-status {
+  .project-icon {
     flex: none;
-    margin-left: auto;
-    padding: 2px 5.6px;
-    border: 1px solid var(--cardBorder);
-    border-radius: var(--radius-pill);
-    font-size: 10.21px;
-    line-height: 1.4;
-    white-space: nowrap;
-    color: var(--greyFontColor);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--subtleBg);
+    color: var(--maxGreyFont);
+  }
+
+  .project-card--blue .project-icon {
+    color: #3b82f6;
+  }
+
+  .project-card--mint .project-icon {
+    color: #14b8a6;
+  }
+
+  .project-card--gold .project-icon {
+    color: #d9a520;
+  }
+
+  .project-card--violet .project-icon {
+    color: #8b5cf6;
+  }
+
+  .project-body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .project-title-text {
+    font-size: 14.08px;
+    font-weight: 760;
+    line-height: 1.45;
+    color: var(--fontColor);
+    overflow-wrap: anywhere;
   }
 
   .project-desc {
     font-size: 11.62px;
-    line-height: 1.55;
+    line-height: 1.6;
     color: var(--maxGreyFont);
     overflow-wrap: anywhere;
+  }
+
+  .project-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4.8px;
+  }
+
+  .project-tags em {
+    padding: 1.6px 6.4px;
+    border-radius: var(--radius-pill);
+    background: var(--subtleBg);
+    font-size: 10.5px;
+    font-style: normal;
+    line-height: 1.6;
+    color: var(--greyFont);
+  }
+
+  .projects-more {
+    margin: 12.8px 0 0;
+    font-size: 11.9px;
+    line-height: 1.7;
+    color: var(--greyFontColor);
   }
 
   /* ===== 收尾卡 ===== */
@@ -2029,7 +2466,7 @@
     font-size: 11.26px;
     font-weight: 780;
     letter-spacing: 0.12em;
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   .profile-footer-text {
@@ -2057,7 +2494,7 @@
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--ui-accent);
+    color: var(--textBlue);
     font: inherit;
     font-size: 13.73px;
     font-weight: 720;
@@ -2351,24 +2788,34 @@
       font-size: 15.84px;
     }
 
-    .readme-h2 {
-      font-size: 17.86px;
+    .profile-readme {
+      padding: 14.4px;
+      border-radius: 15.2px;
     }
 
-    .readme-p {
-      font-size: 13.24px;
-      line-height: var(--leading-xs);
+    .profile-panel__meta {
+      font-size: 9.92px;
     }
 
-    .readme-facts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .profile-readme__quote {
+      padding: 11.2px 12.8px;
+      font-size: 14.72px;
+    }
+
+    .profile-markdown :deep(p) {
+      font-size: 13.76px;
+      line-height: 1.8;
+    }
+
+    .profile-markdown :deep(h2) {
+      font-size: 17.28px;
     }
 
     .chip {
       font-size: 11.09px;
     }
 
-    .project-list {
+    .project-grid {
       grid-template-columns: minmax(0, 1fr);
       gap: 8.12px;
     }

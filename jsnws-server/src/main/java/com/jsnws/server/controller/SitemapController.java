@@ -58,6 +58,8 @@ public class SitemapController {
     @GetMapping(value = "/sitemap.xml", produces = "application/xml;charset=UTF-8")
     public ResponseEntity<String> sitemap() {
         List<Article> articles = articleMapper.selectList(new QueryWrapper<Article>()
+                // 只取 id 与发布时间，避免把全站文章正文读进内存
+                .select("id", "create_time")
                 .eq("view_status", true)
                 // 有访问密码的文章不收录，与 RSS 保持一致
                 .and(w -> w.isNull("password").or().eq("password", ""))

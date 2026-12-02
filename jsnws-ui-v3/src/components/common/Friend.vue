@@ -2694,7 +2694,7 @@
     border: 1px solid rgba(120, 120, 120, .16);
     border-radius: var(--radius-md);
     background-color: transparent;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     font-weight: 500;
@@ -2763,7 +2763,7 @@
 
   html.dark .friend-btn {
     border-color: rgba(255, 255, 255, .16);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 2px 5px rgba(0, 0, 0, .3),
       0 1px 2px rgba(0, 0, 0, .24),

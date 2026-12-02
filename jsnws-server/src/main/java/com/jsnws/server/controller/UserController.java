@@ -51,9 +51,13 @@ public class UserController extends BaseController {
     /** 验证码缓存：key = flag + ":" + place */
     private final Map<String, CodeEntry> codeCache = new ConcurrentHashMap<>();
 
+    /** 单个验证码最多允许输错的次数，超过后必须重新获取 */
+    private static final int CODE_MAX_ATTEMPTS = 5;
+
     private static class CodeEntry {
         final String code;
         final long createAt;
+        int failedAttempts;
         CodeEntry(String code) {
             this.code = code;
             this.createAt = System.currentTimeMillis();
@@ -93,7 +97,7 @@ public class UserController extends BaseController {
             throw new ApiException("该账号没有管理员权限！");
         }
         Map<String, Object> data = safeUser(user);
-        data.put("accessToken", tokenUtil.create(user.getId()));
+        data.put("accessToken", tokenUtil.create(user.getId(), user.getPassword()));
         return Result.ok(data);
     }
 
@@ -110,9 +114,17 @@ public class UserController extends BaseController {
         if (username == null || username.isEmpty() || password == null || password.isEmpty()) {
             throw new ApiException("请完善注册信息！");
         }
+        if (account == null || account.trim().isEmpty()) {
+            throw new ApiException("请输入邮箱！");
+        }
+        if (code == null || code.trim().isEmpty()) {
+            throw new ApiException("请输入验证码！");
+        }
         if (userMapper.selectCount(new QueryWrapper<SysUser>().eq("username", username)) > 0) {
             throw new ApiException("账号已存在！");
         }
+        // 邮箱验证码校验：错误次数受限，校验成功后立即作废，避免同一验证码重复注册
+        checkCode(2, account, code);
 
         WebInfo webInfo = webInfoMapper.selectById(1L);
         SysUser user = new SysUser();
@@ -131,7 +143,7 @@ public class UserController extends BaseController {
         userMapper.insert(user);
 
         Map<String, Object> data = safeUser(user);
-        data.put("accessToken", tokenUtil.create(user.getId()));
+        data.put("accessToken", tokenUtil.create(user.getId(), user.getPassword()));
         return Result.ok(data);
     }
 
@@ -286,10 +298,29 @@ public class UserController extends BaseController {
             throw new ApiException("暂不支持短信验证码，请使用邮箱验证！");
         }
         String key = flag + ":" + (place == null ? "" : place.trim());
-        CodeEntry entry = codeCache.get(key);
-        if (entry == null || System.currentTimeMillis() - entry.createAt > 5 * 60 * 1000L
-                || !entry.code.equals(code)) {
-            throw new ApiException("验证码错误！");
+        String input = code == null ? "" : code.trim();
+        final String[] error = new String[1];
+        // 原子校验：错误计数、次数上限、过期清理与成功后单次消费都在 compute 内完成，
+        // 避免并发请求重复使用同一个验证码。
+        codeCache.compute(key, (k, entry) -> {
+            if (entry == null || System.currentTimeMillis() - entry.createAt > 5 * 60 * 1000L) {
+                error[0] = "验证码已失效，请重新获取！";
+                return null;
+            }
+            if (!entry.code.equals(input)) {
+                entry.failedAttempts++;
+                if (entry.failedAttempts >= CODE_MAX_ATTEMPTS) {
+                    error[0] = "验证码错误次数过多，请重新获取！";
+                    return null;
+                }
+                error[0] = "验证码错误！";
+                return entry;
+            }
+            // 校验成功即消费，保证验证码只能使用一次
+            return null;
+        });
+        if (error[0] != null) {
+            throw new ApiException(error[0]);
         }
     }
 

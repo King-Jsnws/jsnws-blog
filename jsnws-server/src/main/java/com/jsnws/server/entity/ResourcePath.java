@@ -19,6 +19,10 @@ public class ResourcePath {
     private String type;
     private String remark;
     private Boolean status;
+    /** 图片原始宽度，详情页用于预留宽高比 */
+    private Integer width;
+    /** 图片原始高度，详情页用于预留宽高比 */
+    private Integer height;
     private Date createTime;
 
     public Long getId() { return id; }
@@ -39,6 +43,10 @@ public class ResourcePath {
     public void setRemark(String remark) { this.remark = remark; }
     public Boolean getStatus() { return status; }
     public void setStatus(Boolean status) { this.status = status; }
+    public Integer getWidth() { return width; }
+    public void setWidth(Integer width) { this.width = width; }
+    public Integer getHeight() { return height; }
+    public void setHeight(Integer height) { this.height = height; }
     public Date getCreateTime() { return createTime; }
     public void setCreateTime(Date createTime) { this.createTime = createTime; }
 }

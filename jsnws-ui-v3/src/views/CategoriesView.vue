@@ -1,5 +1,9 @@
 <template>
   <div>
+    <!-- 两句诗：与关于页、标签页共用同一组件 -->
+    <div class="my-animation-slide-top">
+      <TwoPoem :isHitokoto="false"></TwoPoem>
+    </div>
     <div class="categories-page my-animation-slide-bottom">
       <!-- 左栏：与归档页共用站点侧栏；日历在右栏，这里关闭日历卡 -->
       <aside class="categories-aside">
@@ -25,9 +29,8 @@
                        class="category-card"
                        :to="{path: '/archive', query: {category: sort.sortName}}">
             <div class="category-icon">
-              <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
-                <path fill="currentColor"
-                      d="M6 15.325q.35-.175.725-.25T7.5 15H8V4h-.5q-.625 0-1.062.438T6 5.5zM10 15h8V4h-8zm-4 .325V4zM7.5 22q-1.45 0-2.475-1.025T4 18.5v-13q0-1.45 1.025-2.475T7.5 2H18q.825 0 1.413.587T20 4v12.525q0 .2-.162.363t-.588.362q-.35.175-.55.5t-.2.75t.2.763t.55.487t.55.413t.2.562v.25q0 .425-.288.725T19 22zm0-2h9.325q-.15-.35-.237-.712T16.5 18.5q0-.4.075-.775t.25-.725H7.5q-.65 0-1.075.438T6 18.5q0 .65.425 1.075T7.5 20"/>
+              <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" aria-hidden="true">
+                <path d="M3.2 7.2A2.2 2.2 0 0 1 5.4 5h3.9l2.1 2.5h7.2a2.2 2.2 0 0 1 2.2 2.2v7.6a2.2 2.2 0 0 1-2.2 2.2H5.4a2.2 2.2 0 0 1-2.2-2.2z" fill="currentColor"></path>
               </svg>
             </div>
             <div class="category-body">
@@ -62,6 +65,7 @@
   import MyAside from '../components/common/MyAside.vue'
   import ArchiveSidebar from '../components/common/ArchiveSidebar.vue'
   import MyFooter from '../components/common/MyFooter.vue'
+  import TwoPoem from '../components/common/TwoPoem.vue'
   import { fetchAllArticles } from '../utils/article'
   import { FolderSolidIcon } from '../components/common/articleMenuIcons'
 
@@ -71,7 +75,8 @@
       MyAside,
       ArchiveSidebar,
       MyFooter,
-      FolderSolidIcon
+      FolderSolidIcon,
+      TwoPoem
     },
     data() {
       return {
@@ -152,7 +157,7 @@
     width: var(--ui-page-inline);
     max-width: var(--ui-page-width);
     margin: 0 auto;
-    padding: var(--ui-page-top) var(--ui-page-gutter) var(--ui-page-bottom);
+    padding: var(--ui-page-top-banner) var(--ui-page-gutter) var(--ui-page-bottom);
     background: var(--ui-page-bg);
     /* 文字层级：90% / 30% */
     --cat-90: rgba(0, 0, 0, 0.9);
@@ -226,7 +231,7 @@
     box-shadow: var(--ui-card-shadow-hover);
   }
 
-  /* 与卡片内分类图标一致：浅灰圆角方块 + 主题深蓝线性图标 */
+  /* 图标块：浅蓝圆形底 + 主色文件夹图标 */
   .category-icon {
     display: flex;
     flex: none;
@@ -234,17 +239,19 @@
     justify-content: center;
     width: 56px;
     height: 56px;
-    border-radius: 14px;
-    background: var(--maxLightGray);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--themeBackground) 14%, transparent);
     transition: background-color 0.15s;
   }
 
   .category-icon svg {
-    color: var(--themeBackgroundDeep);
+    width: 55%;
+    height: 55%;
+    color: var(--textBlue);
   }
 
   .category-card:hover .category-icon {
-    background: color-mix(in srgb, var(--themeBackground) 16%, var(--maxLightGray));
+    background: color-mix(in srgb, var(--themeBackground) 22%, transparent);
   }
 
   .category-body {
@@ -266,7 +273,7 @@
   }
 
   .category-card:hover .category-name {
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   .category-count {
@@ -290,7 +297,7 @@
   }
 
   .category-card:hover .category-chevron {
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   .catalog-state {

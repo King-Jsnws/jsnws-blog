@@ -116,7 +116,7 @@ module.exports = {
     })
   },
   devServer: {
-    // 与旧项目（80 端口）错开，便于同时启动对照
+    // 使用 8080 端口，避免与本机常用开发端口冲突
     port: 8080,
     https: false,
     open: false
@@ -133,7 +133,7 @@ module.exports = {
         jQuery: 'jquery',
         'window.jQuery': 'jquery'
       }),
-      // 打包时额外生成 gzip 文件，沿用旧项目的产物策略
+      // 打包时额外生成 gzip 文件，减小静态资源传输体积
       new CompressionPlugin({
         algorithm: 'gzip',
         test: /\.js$|\.html$|\.css$/,

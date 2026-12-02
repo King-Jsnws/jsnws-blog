@@ -12,6 +12,7 @@
                    :value="item.classify"></el-option>
       </el-select>
       <el-button type="primary" @click="openAdd()">新增相片</el-button>
+      <el-button @click="openAlbumDialog()">相册简介</el-button>
     </div>
 
     <el-table :data="photoList" border class="table" header-cell-class-name="table-header">
@@ -112,6 +113,57 @@
         </span>
       </template>
     </el-dialog>
+
+    <el-dialog class="admin-dialog"
+               title="相册简介"
+               v-model="albumDialogVisible"
+               width="560px"
+               destroy-on-close>
+      <p class="album-intro-tip">简介显示在前台相册卡片名称下方，留空则不显示这一行。</p>
+      <div class="album-intro-list">
+        <div class="album-intro-item" v-for="album in albumDrafts" :key="'intro-' + album.classify">
+          <div class="album-intro-name">{{ album.classify || '未分类' }}</div>
+          <el-input v-model="album.slug"
+                    maxlength="60"
+                    placeholder="访问别名，如 fengjing（留空自动生成）"
+                    style="margin-bottom: 8px"></el-input>
+          <el-input v-model="album.title"
+                    maxlength="100"
+                    placeholder="详情页标题，留空沿用相册名"
+                    style="margin-bottom: 8px"></el-input>
+          <div class="album-meta-row">
+            <el-input v-model="album.shootDate" maxlength="20" placeholder="拍摄日期，如 2026-10-24"></el-input>
+            <el-input v-model="album.location" maxlength="100" placeholder="地点 / 来源，如 gpt2.5"></el-input>
+          </div>
+          <el-input v-model="album.tags"
+                    maxlength="200"
+                    placeholder="标签，逗号分隔，如：大肥鱼,GPT生图,三视图"
+                    style="margin-bottom: 8px"></el-input>
+          <el-input v-model="album.introduction"
+                    type="textarea"
+                    :rows="2"
+                    maxlength="100"
+                    show-word-limit
+                    placeholder="这个相册的一句话简介，可留空"></el-input>
+          <div class="album-private-row">
+            <el-switch v-model="album.isPrivate" active-text="私密相册" inactive-text="公开"></el-switch>
+            <el-input v-if="album.isPrivate"
+                      v-model="album.password"
+                      type="password"
+                      show-password
+                      maxlength="50"
+                      placeholder="访问密码"
+                      style="width: 200px"></el-input>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="albumDialogVisible = false">取 消</el-button>
+          <el-button type="primary" :loading="savingAlbum" @click="saveAlbums()">保 存</el-button>
+        </span>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -134,6 +186,9 @@
           total: 0
         },
         dialogVisible: false,
+        albumDialogVisible: false,
+        savingAlbum: false,
+        albumDrafts: [],
         form: this.emptyForm()
       }
     },
@@ -295,6 +350,79 @@
       handleClose() {
         this.dialogVisible = false;
         this.form = this.emptyForm();
+      },
+      openAlbumDialog() {
+        this.$http.get(this.$constant.baseURL + "/webInfo/listLoveAlbumMeta", {}, true)
+          .then((res) => {
+            const metas = this.$common.isEmpty(res.data) ? [] : res.data;
+            const metaMap = {};
+            metas.forEach((item) => {
+              metaMap[item.classify] = item;
+            });
+            this.albumDrafts = this.classifyList.map((item) => {
+              const meta = metaMap[item.classify] || {};
+              return {
+                classify: item.classify,
+                slug: meta.slug || item.slug || "",
+                title: meta.title || "",
+                shootDate: meta.shootDate || "",
+                location: meta.location || "",
+                tags: meta.tags || "",
+                introduction: meta.introduction || item.introduction || "",
+                isPrivate: Number(meta.isPrivate) === 1,
+                password: meta.password || ""
+              };
+            });
+            this.albumDialogVisible = true;
+          })
+          .catch((error) => {
+            this.$message({
+              message: error.message,
+              type: "error"
+            });
+          });
+      },
+      saveAlbums() {
+        if (this.albumDrafts.length === 0) {
+          this.albumDialogVisible = false;
+          return;
+        }
+        const invalid = this.albumDrafts.find((album) => album.isPrivate && this.$common.isEmpty(album.password));
+        if (invalid) {
+          this.$message({
+            message: "私密相册「" + invalid.classify + "」需要填写访问密码！",
+            type: "warning"
+          });
+          return;
+        }
+        this.savingAlbum = true;
+        Promise.all(this.albumDrafts.map((album) =>
+          this.$http.post(this.$constant.baseURL + "/webInfo/saveLoveAlbum", {
+            classify: album.classify,
+            slug: album.slug,
+            title: album.title,
+            shootDate: album.shootDate,
+            location: album.location,
+            tags: album.tags,
+            introduction: album.introduction,
+            isPrivate: album.isPrivate ? 1 : 0,
+            password: album.password
+          }, true)
+        )).then(() => {
+          this.albumDialogVisible = false;
+          this.getClassifyList();
+          this.$message({
+            message: "相册设置已保存！",
+            type: "success"
+          });
+        }).catch((error) => {
+          this.$message({
+            message: error.message,
+            type: "error"
+          });
+        }).finally(() => {
+          this.savingAlbum = false;
+        });
       }
     }
   }
@@ -321,6 +449,41 @@
     text-overflow: ellipsis;
     font-size: 13px;
     color: var(--admin-text-secondary);
+  }
+
+  .album-intro-tip {
+    margin: 0 0 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--admin-text-secondary);
+  }
+
+  .album-intro-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-height: 52vh;
+    overflow-y: auto;
+  }
+
+  .album-intro-name {
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--admin-text-soft);
+  }
+
+  .album-meta-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .album-private-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 10px;
   }
 
   .time-text {

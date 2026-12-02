@@ -266,7 +266,7 @@
   }
 
   .web-social a:hover {
-    color: var(--themeBackground);
+    color: var(--textBlue);
   }
 
   /* 微信/QQ/B站图标单独用各自品牌色；仅在支持 hover 的设备生效，触屏不残留悬停色 */

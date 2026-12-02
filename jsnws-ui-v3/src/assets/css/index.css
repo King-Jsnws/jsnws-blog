@@ -358,14 +358,14 @@ html body .toolbarDrawer .nav-dropdown-trigger.is-active,
 html body .toolbarDrawer .nav-dropdown .nav-dropdown-item:hover,
 html body .toolbarDrawer .nav-user-item:hover {
     background: var(--hoverBg);
-    color: var(--themeBackground);
+    color: var(--textBlue);
 }
 
 html body .toolbarDrawer .nav-pill.is-active,
 html body .toolbarDrawer .nav-pill.is-active i,
 html body .toolbarDrawer .nav-pill.is-active svg {
     background: var(--hoverBg);
-    color: var(--themeBackground);
+    color: var(--textBlue);
 }
 
 html body .toolbarDrawer .nav-dropdown .nav-dropdown-panel {
@@ -481,7 +481,7 @@ html body .toolbarDrawer .nav-dropdown .nav-dropdown-panel .panel-arrow {
 }
 
 .user-dialog .el-dialog__headerbtn:hover .el-dialog__close {
-    color: var(--themeBackground);
+    color: var(--textBlue);
 }
 
 .user-dialog .el-dialog__body {

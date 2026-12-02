@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.util.Date;
 
@@ -14,6 +15,8 @@ public class Article {
     private Long id;
     private Long userId;
     private String articleTitle;
+    /** 正文；轻量列表接口会置空，序列化时自动省略该字段 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private String articleContent;
     private String articleCover;
     private Boolean hasVideo;
@@ -40,6 +43,10 @@ public class Article {
     /** 详情返回时填充的作者昵称（非表字段） */
     @TableField(exist = false)
     private String username;
+    /** 轻量列表返回的字数（与前端归档统计口径一致，非表字段） */
+    @TableField(exist = false)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Integer wordCount;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -85,4 +92,6 @@ public class Article {
     public void setLabel(Label label) { this.label = label; }
     public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }
+    public Integer getWordCount() { return wordCount; }
+    public void setWordCount(Integer wordCount) { this.wordCount = wordCount; }
 }

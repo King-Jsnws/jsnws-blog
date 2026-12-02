@@ -53,12 +53,6 @@
         });
       })();
     </script>
-    <!-- 动画样式只服务于 WOW 入场动画，同样异步加载，不阻塞首屏 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"
-          media="print" onload="this.media='all'">
-    <noscript>
-      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
-    </noscript>
     <meta name="viewport" content="width=device-width,initial-scale=1.0">
     <!-- 站点标识：标签页标题由页面数据里的站点名称动态覆盖，这里只放通用占位，不写站长昵称 -->
     <title>博客</title>
@@ -73,8 +67,9 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://jsnws.com/">
 
-    <!-- 旧项目依赖的全局脚本已全部改为本地资源：jQuery 通过 npm 打包进 vendors，
-         WOW 未在项目里初始化，随外链一起移除；highlight.js / clipboard.js 仅文章页按需注入 -->
+    <!-- 页面依赖的全局脚本统一改为本地资源：jQuery 通过 npm 打包进 vendors，
+         WOW 与 animate.css 均已移除，入场动画统一走项目内 animation.css；
+         highlight.js / clipboard.js 仅文章页按需注入 -->
     <style>
       body {
         margin: 0;
@@ -133,13 +128,5 @@
   <body>
     <noscript>请启用 JavaScript 后再访问本应用。</noscript>
     <div id="app"></div>
-    <script>
-      // WOW 改为 defer 加载，这里等 DOM 解析完成、defer 脚本执行后再初始化
-      document.addEventListener('DOMContentLoaded', function () {
-        if (window.WOW) {
-          new WOW().init();
-        }
-      });
-    </script>
   </body>
 </html>

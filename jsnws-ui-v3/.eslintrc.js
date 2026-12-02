@@ -12,7 +12,7 @@ module.exports = {
     sourceType: 'module'
   },
   globals: {
-    // 由 public/index.html 中的 CDN 脚本提供，沿用旧项目的全局依赖
+    // 由 public/index.html 中的 CDN 脚本提供，作为全局只读依赖
     $: 'readonly',
     jQuery: 'readonly',
     anime: 'readonly',

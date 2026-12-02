@@ -1309,7 +1309,7 @@
           this.headerOnImage = false
           return
         }
-        const images = document.querySelectorAll('.background-image-index, .poem-image, .login-bg, .message-background')
+        const images = document.querySelectorAll('.background-image-index, .poem-image, .login-bg, .message-background, .gallery-hero-image')
         let overImage = false
         for (const image of images) {
           const rect = image.getBoundingClientRect()
@@ -1572,7 +1572,7 @@
     border: none;
     border-radius: 50%;
     background: var(--themeBackground);
-    color: #ffffff;
+    color: var(--ui-accent-contrast);
     font-size: var(--text-md);
     font-weight: 400;
     line-height: var(--leading-md);
@@ -1772,7 +1772,7 @@
   }
 
   .my-setting i:hover {
-    color: var(--themeBackground);
+    color: var(--textBlue);
   }
 
   .cd-top {

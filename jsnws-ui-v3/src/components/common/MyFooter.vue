@@ -329,7 +329,7 @@
     width: 11px;
     height: 11px;
     margin-left: 6px;
-    color: var(--themeBackground);
+    color: var(--textBlue);
   }
 
   .footer-stats {
@@ -448,7 +448,7 @@
 
   /* RSS / Sitemap 为真实链接：主题蓝文字 + 前置图标（与全站主色同一令牌） */
   a.meta-link {
-    color: var(--themeBackground);
+    color: var(--textBlue);
     text-decoration: none;
     cursor: pointer;
     transition: color 0.3s;
@@ -513,7 +513,7 @@
   }
 
   .icp a:hover {
-    color: var(--themeBackground);
+    color: var(--textBlue);
   }
 
   @media (max-width: 768px) {

@@ -359,7 +359,7 @@
     right: 5px;
     transform: translateY(-50%);
     padding: 6px 12px;
-    /* 描边与圆角取自参考图：1px 实线纯白、两端全圆角胶囊，底色与文字样式保持不变 */
+    /* 描边与圆角：1px 实线纯白、两端全圆角胶囊，底色与文字样式保持不变 */
     border: 1px solid #fff;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.26);
@@ -489,7 +489,7 @@
     border: 1px solid rgba(120, 120, 120, 0.16);
     border-radius: 50%;
     background: transparent;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-md);
     line-height: var(--leading-md);
     cursor: pointer;
@@ -526,7 +526,7 @@
 
   html.dark .message-bar-emoji {
     border-color: rgba(255, 255, 255, 0.16);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 2px 5px rgba(0, 0, 0, 0.3),
       0 1px 2px rgba(0, 0, 0, 0.24),
@@ -609,7 +609,7 @@
     border: 1px solid rgba(120, 120, 120, 0.16);
     border-radius: var(--radius-md);
     background: transparent;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     font-weight: 500;
@@ -627,7 +627,7 @@
   .message-bar-login:hover {
     border-style: dashed;
     border-color: rgba(120, 120, 120, 0.42);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 3px 6px rgba(38, 38, 38, 0.1),
       0 1px 2px rgba(38, 38, 38, 0.05),
@@ -648,7 +648,7 @@
 
   html.dark .message-bar-login {
     border-color: rgba(255, 255, 255, 0.16);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 2px 5px rgba(0, 0, 0, 0.3),
       0 1px 2px rgba(0, 0, 0, 0.24),
@@ -659,7 +659,7 @@
   html.dark .message-bar-login:hover,
   html.dark .message-bar-login:active {
     border-color: rgba(255, 255, 255, 0.4);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 3px 6px rgba(0, 0, 0, 0.38),
       0 1px 2px rgba(0, 0, 0, 0.28),
@@ -688,7 +688,7 @@
       0 1px 2px rgba(38, 38, 38, 0.04),
       inset 0 1px 0 rgba(255, 255, 255, 0.8),
       inset 0 -1px 0 rgba(112, 112, 112, 0.1);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     font-weight: 500;
@@ -702,7 +702,7 @@
     border-style: dashed;
     border-color: rgba(120, 120, 120, 0.42);
     background: transparent;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 3px 6px rgba(38, 38, 38, 0.1),
       0 1px 2px rgba(38, 38, 38, 0.05),
@@ -725,7 +725,7 @@
   .message-bar-publish:disabled {
     background: transparent;
     border-color: rgba(120, 120, 120, 0.16);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     opacity: 0.55;
     box-shadow: none;
     cursor: not-allowed;
@@ -733,7 +733,7 @@
 
   html.dark .message-bar-publish {
     border-color: rgba(255, 255, 255, 0.16);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 2px 5px rgba(0, 0, 0, 0.3),
       0 1px 2px rgba(0, 0, 0, 0.24),
@@ -744,7 +744,7 @@
   html.dark .message-bar-publish:hover:not(:disabled),
   html.dark .message-bar-publish:active:not(:disabled) {
     border-color: rgba(255, 255, 255, 0.4);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 3px 6px rgba(0, 0, 0, 0.38),
       0 1px 2px rgba(0, 0, 0, 0.28),
@@ -754,7 +754,7 @@
 
   html.dark .message-bar-publish:disabled {
     border-color: rgba(255, 255, 255, 0.16);
-    color: var(--themeBackground);
+    color: var(--textBlue);
   }
 
   @media screen and (max-width: 768px) {
@@ -925,7 +925,7 @@
     border: 1px solid rgba(120, 120, 120, 0.16);
     border-radius: var(--radius-md);
     background: transparent;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     font-weight: 500;
@@ -943,7 +943,7 @@
     border-style: dashed;
     border-color: rgba(120, 120, 120, 0.42);
     background: transparent;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 3px 6px rgba(38, 38, 38, 0.1),
       0 1px 2px rgba(38, 38, 38, 0.05),
@@ -966,7 +966,7 @@
   html.dark #app .message-comments .msg-card-top-btn,
   html.dark #app .message-comments .msg-card-reply-btn {
     border-color: rgba(255, 255, 255, 0.16);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 2px 5px rgba(0, 0, 0, 0.3),
       0 1px 2px rgba(0, 0, 0, 0.24),
@@ -979,7 +979,7 @@
   html.dark #app .message-comments .msg-card-top-btn:active,
   html.dark #app .message-comments .msg-card-reply-btn:active {
     border-color: rgba(255, 255, 255, 0.4);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 3px 6px rgba(0, 0, 0, 0.38),
       0 1px 2px rgba(0, 0, 0, 0.28),
@@ -1030,7 +1030,7 @@
     border: 1px solid rgba(120, 120, 120, 0.16);
     border-radius: var(--radius-md);
     background: transparent;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     font-weight: 500;
@@ -1047,7 +1047,7 @@
     border-style: dashed;
     border-color: rgba(120, 120, 120, 0.42);
     background: transparent;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 3px 6px rgba(38, 38, 38, 0.1),
       0 1px 2px rgba(38, 38, 38, 0.05),
@@ -1068,7 +1068,7 @@
 
   html.dark #app .message-comments .msg-child-toggle {
     border-color: rgba(255, 255, 255, 0.16);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 2px 5px rgba(0, 0, 0, 0.3),
       0 1px 2px rgba(0, 0, 0, 0.24),
@@ -1079,7 +1079,7 @@
   html.dark #app .message-comments .msg-child-toggle:hover,
   html.dark #app .message-comments .msg-child-toggle:active {
     border-color: rgba(255, 255, 255, 0.4);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 3px 6px rgba(0, 0, 0, 0.38),
       0 1px 2px rgba(0, 0, 0, 0.28),

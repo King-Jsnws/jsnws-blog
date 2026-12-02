@@ -17,6 +17,8 @@
 </template>
 
 <script>
+  // 后台布局样式只在进入后台路由时加载，不进入前台首屏 CSS
+  import "../assets/css/admin.css";
   import MyHeader from "../components/admin/MyHeader.vue";
   // Sidebar 与 Element Plus 内置组件重名，重命名后注册
   import AppSidebar from "../components/admin/Sidebar.vue";

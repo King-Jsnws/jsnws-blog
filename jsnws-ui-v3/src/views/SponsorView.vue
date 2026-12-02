@@ -237,7 +237,7 @@
     height: 32px;
     border-radius: var(--radius-sm);
     background: var(--ui-accent-strong);
-    color: #fff;
+    color: var(--ui-accent-contrast);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -367,7 +367,7 @@
     height: 34px;
     border-radius: var(--radius-sm);
     background: var(--ui-accent-strong);
-    color: #fff;
+    color: var(--ui-accent-contrast);
     display: flex;
     align-items: center;
     justify-content: center;

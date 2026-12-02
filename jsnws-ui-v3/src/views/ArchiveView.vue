@@ -1,5 +1,9 @@
 <template>
   <div>
+    <!-- 两句诗：与关于页、标签页共用同一组件 -->
+    <div class="my-animation-slide-top">
+      <TwoPoem :isHitokoto="false"></TwoPoem>
+    </div>
     <div class="archive-page my-animation-slide-bottom">
       <aside class="archive-aside">
         <!-- 右栏已有日历，左栏关闭日历卡，避免同页重复 -->
@@ -87,14 +91,12 @@
                     <MetaChips v-if="getSortName(article)"
                                :sort="getSortName(article)"
                                :show-tags="false"
-                               size="sm" />
+                               size="sm"
+                               variant="outline" />
                     <span class="row-title">{{ article.articleTitle }}</span>
                   </div>
                   <div class="col-tags">
-                    <MetaChips v-if="getLabelNames(article).length"
-                               :labels="getLabelNames(article)"
-                               :show-sort="false"
-                               size="sm" />
+                    <template v-if="getLabelNames(article).length">#{{ getLabelNames(article).join(' #') }}</template>
                   </div>
                 </router-link>
               </div>
@@ -118,6 +120,7 @@
   import ArchiveSidebar from '../components/common/ArchiveSidebar.vue'
   import MetaChips from '../components/common/MetaChips.vue'
   import MyFooter from '../components/common/MyFooter.vue'
+  import TwoPoem from '../components/common/TwoPoem.vue'
   import { fetchAllArticles } from '../utils/article'
   import { ArchiveSolidIcon } from '../components/common/articleMenuIcons'
 
@@ -128,6 +131,7 @@
       ArchiveSidebar,
       MetaChips,
       MyFooter,
+      TwoPoem,
       ArchiveSolidIcon
     },
     data() {
@@ -261,7 +265,7 @@
 
 <style scoped>
   .archive-page {
-    /* 非首页无横幅：内容从顶栏下方 --ui-page-top（76px）处开始 */
+    /* 有诗句横幅：与标签/分类/文章列表页一致，从横幅下方 --ui-page-top-banner（24px）开始 */
     /* 栅格：92vw（上限 112rem），<768 单列；768–1279 左+主；≥1280 三栏 280/1fr/280 */
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -270,7 +274,7 @@
     width: var(--ui-page-inline);
     max-width: var(--ui-page-width);
     margin: 0 auto;
-    padding: var(--ui-page-top) var(--ui-page-gutter) var(--ui-page-bottom);
+    padding: var(--ui-page-top-banner) var(--ui-page-gutter) var(--ui-page-bottom);
     background: var(--ui-page-bg);
     /* 文字层级：75% / 50% / 30% */
     --arch-75: rgba(0, 0, 0, 0.75);
@@ -333,7 +337,7 @@
   }
 
   .archive-card {
-    padding: var(--ui-card-padding-y) var(--ui-card-padding-x);
+    padding: 24px 32px;
     border: var(--ui-card-border);
     border-radius: var(--ui-card-radius);
     background: var(--ui-card-bg);
@@ -377,7 +381,7 @@
   }
 
   .crumb-root:hover {
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   .crumb-sep {
@@ -387,7 +391,7 @@
 
   .crumb-tag {
     overflow: hidden;
-    color: var(--ui-accent);
+    color: var(--textBlue);
     font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -480,7 +484,7 @@
   }
 
   .year-head:hover .year-num {
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   /* 年份节点：12px 圆环（3px 主色内描边） */
@@ -533,7 +537,7 @@
   }
 
   .archive-row:hover .row-date {
-    color: var(--ui-accent);
+    color: var(--textBlue);
   }
 
   /* 时间轴虚线：2px dashed，贯穿整行 */
@@ -546,20 +550,21 @@
     transform: translateX(-1px);
   }
 
-  /* 文章节点：4px 主色圆点，外圈用卡片底色垫出 4px 留白 */
+  /* 文章节点：4px 主色圆点，外圈用卡片底色垫出 4px 留白，悬停拉长成胶囊 */
   .row-dot {
     position: relative;
     z-index: 1;
     width: 4px;
     height: 4px;
-    border-radius: 50%;
+    border-radius: 2px;
     background: var(--ui-accent);
     box-shadow: 0 0 0 4px var(--cardBg);
-    transition: transform 0.2s ease;
+    transition: height 0.2s ease, width 0.2s ease, border-radius 0.2s ease;
   }
 
   .archive-row:hover .row-dot {
-    transform: scale(1.5);
+    width: 3px;
+    height: 18px;
   }
 
   .col-title {
@@ -593,35 +598,23 @@
   }
 
   .archive-row:hover .row-title {
-    color: var(--ui-accent);
-    transform: translateX(1px);
+    color: var(--textBlue);
+    transform: translateX(4px);
   }
 
+  /* 右侧标签列：纯文本 #标签 #标签，单行省略（清晰灰，字号与正文注释一致） */
   .col-tags {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    flex: 0 0 17%;
+    flex: 0 0 15%;
     width: auto;
-    height: 22px;
     min-width: 0;
+    padding-left: 8px;
     overflow: hidden;
     font-size: var(--text-sm);
-    line-height: var(--leading-sm);
-    line-height: 20px;
-    color: var(--arch-30);
+    line-height: 22px;
+    letter-spacing: 0.01em;
+    color: var(--arch-50);
+    text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  /* 归档行高 40px、标签列仅 17%：只展示首个标签，其余在详情页查看，避免图标被裁成半截 */
-  .col-tags :deep(.meta-chips),
-  .col-tags :deep(.meta-chip-list) {
-    flex-wrap: nowrap;
-    overflow: hidden;
-  }
-
-  .col-tags :deep(.meta-chip-item:not(:first-child)) {
-    display: none;
   }
 
   /* 768 起：左栏 + 主栏 */

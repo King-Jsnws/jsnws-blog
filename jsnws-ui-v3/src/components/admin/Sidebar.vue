@@ -91,6 +91,11 @@
         }, {
           title: "互动",
           items: [{
+            icon: "Notebook",
+            path: "/aboutPage",
+            title: "关于页",
+            roles: [1, 2]
+          }, {
             icon: "ChatDotRound",
             path: "/commentList",
             title: "评论管理",

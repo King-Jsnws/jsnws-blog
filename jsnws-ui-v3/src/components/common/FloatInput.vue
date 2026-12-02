@@ -1,5 +1,5 @@
 <template>
-  <div class="float-field" :class="{ 'is-filled': isFilled, 'has-fill': fill }" :style="notchStyle">
+  <div class="float-field" :class="{ 'is-filled': isFilled, 'has-fill': fill, 'has-placeholder': !!placeholder }" :style="notchStyle">
     <span class="float-border" aria-hidden="true"></span>
     <label ref="label" class="float-label" :for="inputId">{{ label }}</label>
     <!-- 默认用 el-input；留言页这类原生 input（自带按钮/独立背景）通过默认插槽替换 -->
@@ -8,6 +8,7 @@
       :id="inputId"
       class="float-input"
       :model-value="modelValue"
+      :placeholder="placeholder"
       v-bind="$attrs"
       @update:model-value="$emit('update:modelValue', $event)"
     />
@@ -46,6 +47,12 @@
       fill: {
         type: Boolean,
         default: false
+      },
+      // 可选的独立占位文案：填写后，空闲未聚焦时隐藏浮动标签、显示原生 placeholder，
+      // 聚焦或有内容时恢复标签上浮；不填则保持「标签即占位」的原有行为
+      placeholder: {
+        type: String,
+        default: ""
       }
     },
     emits: ["update:modelValue"],
@@ -210,6 +217,21 @@
 
   .float-field:focus-within .float-label {
     color: var(--float-accent-color);
+  }
+
+  /* 独立占位模式：空闲且未聚焦时标签让位给原生 placeholder */
+  .float-field.has-placeholder:not(:focus-within):not(.is-filled) .float-label {
+    opacity: 0;
+  }
+
+  .float-field.has-placeholder .float-label {
+    transition: top 0.18s ease, transform 0.18s ease, color 0.18s ease, opacity 0.18s ease;
+  }
+
+  /* 独立占位模式下，标签接管后隐藏原生 placeholder，避免两段文字重叠 */
+  .float-field.has-placeholder:focus-within :deep(input::placeholder),
+  .float-field.has-placeholder.is-filled :deep(input::placeholder) {
+    color: transparent;
   }
 
   /* 实心输入框（登录 / 注册 / 找回密码）：骑线标签的上半截落在表单面板上、

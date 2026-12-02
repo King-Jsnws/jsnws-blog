@@ -118,7 +118,7 @@ export default {
       "ol", "p", "pre", "q", "s", "small", "source", "span", "strong", "sub",
       "summary", "sup", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "u",
       "ul", "video",
-      // 正文自定义标签（joe2.0 Web Components），仅放行实际注册并渲染的标签
+      // 正文自定义标签（Web Components），仅放行实际注册并渲染的标签
       "joe-mtitle", "joe-abtn", "joe-anote", "joe-copy", "joe-cloud", "joe-dotted",
       "joe-progress", "joe-message", "joe-callout", "joe-alert", "joe-card-default",
       "joe-card-describe", "joe-card-list", "joe-timeline", "joe-collapse", "joe-tabs",

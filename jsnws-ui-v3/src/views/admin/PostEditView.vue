@@ -347,6 +347,9 @@
 <script>
   import { MdEditor, NormalToolbar, DropdownToolbar, config } from 'md-editor-v3';
   import 'md-editor-v3/lib/style.css';
+  // 编辑区预览复用前台正文排版与自定义标签样式，随后台编辑路由按需加载
+  import "../../assets/css/markdown-highlight.css";
+  import "../../assets/css/joe-components.css";
 
   import UploadPicture from "../../components/common/UploadPicture.vue";
   import EmojiPanel from "../../components/comment/EmojiPanel.vue";
@@ -743,7 +746,7 @@
       insertDivider() {
         this.insertText('\n\n---\n\n');
       },
-      // 段落缩进：对应 joe 的 <p class="indent">，样式在 markdown-highlight.css
+      // 段落缩进：插入带 .indent 的段落，样式在 markdown-highlight.css
       insertIndent() {
         this.insertText('\n<p class="indent">在这里输入缩进段落</p>\n');
       },
@@ -1190,7 +1193,7 @@
     padding: 7px;
   }
 
-  /* hover：灰阶浅底 + 主色图标（joe 控件统一反馈） */
+  /* hover：灰阶浅底 + 主色图标，工具栏控件统一反馈 */
   .editor-shell :deep(.md-editor .md-editor-toolbar-item:not([disabled]):hover) {
     color: var(--joe-theme);
     background-color: var(--joe-classD);
@@ -1211,7 +1214,7 @@
     background-color: var(--joe-classB);
   }
 
-  /* 下拉浮层：4px 圆角 + 浅边框 + joe 浮层阴影 */
+  /* 下拉浮层：4px 圆角 + 浅边框 + 浮层阴影 */
   .editor-shell :deep(.md-editor .md-editor-dropdown) {
     margin-top: 4px;
     background: var(--joe-bg);

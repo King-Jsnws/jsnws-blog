@@ -1,5 +1,5 @@
 /**
- * joe2.0 媒体组件：joe-bilibili / joe-mp3 / joe-music / joe-mlist
+ * 正文媒体组件：joe-bilibili / joe-mp3 / joe-music / joe-mlist
  *
  * - B 站视频：直接拼 player.bilibili.com 的 iframe（bvid 严格校验，拒绝任何 URL 注入）
  * - 音频：APlayer 从 public/libs/aplayer 本地加载，只有页面真的出现音频组件时才拉取

@@ -1,5 +1,9 @@
 <template>
   <div>
+    <!-- 两句诗：与关于页、标签页共用同一组件 -->
+    <div class="my-animation-slide-top">
+      <TwoPoem :isHitokoto="false"></TwoPoem>
+    </div>
     <div class="changelog-page my-animation-slide-bottom">
       <aside class="changelog-aside">
         <MyAside hide-calendar
@@ -114,6 +118,7 @@
   import MyFooter from "../components/common/MyFooter.vue";
   import MyAside from "../components/common/MyAside.vue";
   import ArchiveSidebar from "../components/common/ArchiveSidebar.vue";
+  import TwoPoem from "../components/common/TwoPoem.vue";
   import fallbackChangelog from "../assets/data/changelog.json";
   import { sharedGet } from "../utils/sharedGet";
 
@@ -122,7 +127,8 @@
     components: {
       MyFooter,
       MyAside,
-      ArchiveSidebar
+      ArchiveSidebar,
+      TwoPoem
     },
     data() {
       return {
@@ -222,7 +228,7 @@
     width: 92vw;
     max-width: 112rem;
     margin: 0 auto;
-    padding: 76px 16px clamp(48px, 5vw, 72px);
+    padding: var(--ui-page-top-banner) var(--ui-page-gutter) var(--ui-page-bottom);
     background: var(--favoriteBg);
   }
 
@@ -309,7 +315,7 @@
     margin-bottom: .8rem;
     padding: .36rem .6rem;
     border-radius: .5rem;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     background: color-mix(in oklab, var(--themeBackground) 13%, transparent);
     font-size: var(--text-xs);
     line-height: var(--leading-xs);
@@ -383,7 +389,7 @@
   }
 
   .notice-version strong {
-    color: var(--themeBackground);
+    color: var(--textBlue);
   }
 
   .notice-nav {
@@ -418,7 +424,7 @@
   }
 
   .notice-nav a:hover {
-    color: var(--themeBackground);
+    color: var(--textBlue);
     background: color-mix(in oklab, var(--themeBackground) 12%, transparent);
     transform: translate(.12rem);
   }
@@ -460,7 +466,7 @@
   .history-entry.active {
     border-color: color-mix(in oklab, var(--themeBackground) 24%, var(--cardBorder));
     background: none;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     transform: translate(.1rem);
   }
 
@@ -528,7 +534,7 @@
     min-height: 1.75rem;
     padding: .32rem .55rem;
     border-radius: var(--radius-pill);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     background: color-mix(in oklab, var(--themeBackground) 12%, transparent);
     font-size: var(--text-xs);
     line-height: var(--leading-xs);
@@ -562,7 +568,7 @@
   }
 
   .notice-main .section-index {
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-xs);
     line-height: var(--leading-xs);
     font-weight: 900;
@@ -600,7 +606,7 @@
     place-items: center;
     border-radius: .55rem;
     background: color-mix(in oklab, var(--themeBackground) 12%, transparent);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-xs);
     line-height: var(--leading-xs);
     font-weight: 900;

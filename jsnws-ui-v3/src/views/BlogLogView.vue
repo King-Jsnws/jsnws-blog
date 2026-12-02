@@ -1,5 +1,9 @@
 <template>
   <div>
+    <!-- 两句诗：与关于页、标签页共用同一组件 -->
+    <div class="my-animation-slide-top">
+      <TwoPoem :isHitokoto="false"></TwoPoem>
+    </div>
     <div class="blog-log-page my-animation-slide-bottom">
       <!-- 左栏：与项目更新日志页一致，复用全站侧栏 -->
       <aside class="blog-log-aside">
@@ -200,6 +204,7 @@
   import MyFooter from "../components/common/MyFooter.vue";
   import MyAside from "../components/common/MyAside.vue";
   import ArchiveSidebar from "../components/common/ArchiveSidebar.vue";
+  import TwoPoem from "../components/common/TwoPoem.vue";
   import fallbackChangelog from "../assets/data/changelog.json";
   import { sharedGet } from "../utils/sharedGet";
 
@@ -225,7 +230,8 @@
     components: {
       MyFooter,
       MyAside,
-      ArchiveSidebar
+      ArchiveSidebar,
+      TwoPoem
     },
     data() {
       return {
@@ -462,7 +468,7 @@
     width: 92vw;
     max-width: 112rem;
     margin: 0 auto;
-    padding: 76px 16px clamp(48px, 5vw, 72px);
+    padding: var(--ui-page-top-banner) var(--ui-page-gutter) var(--ui-page-bottom);
     background: var(--ui-page-bg);
   }
 
@@ -560,7 +566,7 @@
   }
 
   .blog-log-intro h1 svg {
-    color: var(--themeBackground);
+    color: var(--textBlue);
   }
 
   .blog-log-intro p {
@@ -661,7 +667,7 @@
   .blog-log-view-switch button[aria-pressed="true"] {
     border-color: var(--themeBackground);
     background: var(--blog-soft);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-weight: 650;
   }
 
@@ -893,7 +899,7 @@
 
   .blog-log-card:hover {
     border-color: var(--themeBackground);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     transform: translateY(-3px);
     box-shadow: 0 0.6rem 1.25rem rgba(20, 27, 45, 0.1);
   }
@@ -982,7 +988,7 @@
     padding: 0.12rem 0.5rem;
     border: 1px solid color-mix(in srgb, var(--themeBackground) 45%, transparent);
     border-radius: var(--radius-pill);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-xs);
     font-weight: 650;
     font-variant-numeric: tabular-nums;
@@ -1122,7 +1128,7 @@
   }
 
   .blog-log-entry-meta time {
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-variant-numeric: tabular-nums;
   }
 
@@ -1161,7 +1167,7 @@
   }
 
   .blog-log-version strong {
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-md);
     line-height: var(--leading-md);
     font-variant-numeric: tabular-nums;
@@ -1192,7 +1198,7 @@
     padding: 0.38rem 0.65rem;
     border-radius: var(--radius-pill);
     background: var(--blog-soft);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-xs);
     line-height: var(--leading-xs);
     font-weight: 580;
@@ -1217,7 +1223,7 @@
 
   .blog-log-details li > span {
     padding-top: 0.12rem;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-xs);
     line-height: var(--leading-xs);
     font-variant-numeric: tabular-nums;

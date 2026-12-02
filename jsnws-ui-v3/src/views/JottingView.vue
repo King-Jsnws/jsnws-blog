@@ -123,6 +123,8 @@
 </template>
 
 <script>
+  // 随笔正文里的自定义标签（joe-*）样式按需加载
+  import "../assets/css/joe-components.css";
   import { EditPen } from '@element-plus/icons-vue'
   import MyFooter from '../components/common/MyFooter.vue'
   import JottingCommentSheet from '../components/comment/JottingCommentSheet.vue'
@@ -406,7 +408,7 @@
     border: 1px solid rgba(120, 120, 120, 0.16);
     border-radius: var(--radius-md);
     background-color: transparent;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     font-weight: 500;
@@ -428,7 +430,7 @@
   .jotting-compose-btn:focus-visible {
     border-style: dashed;
     border-color: rgba(120, 120, 120, 0.42);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 3px 6px rgba(38, 38, 38, 0.1),
       0 1px 2px rgba(38, 38, 38, 0.05),
@@ -450,7 +452,7 @@
 
   html.dark .jotting-compose-btn {
     border-color: rgba(255, 255, 255, 0.16);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 2px 5px rgba(0, 0, 0, 0.3),
       0 1px 2px rgba(0, 0, 0, 0.24),
@@ -463,7 +465,7 @@
   html.dark .jotting-compose-btn:active {
     border-style: dashed;
     border-color: rgba(255, 255, 255, 0.4);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 3px 6px rgba(0, 0, 0, 0.38),
       0 1px 2px rgba(0, 0, 0, 0.28),
@@ -596,7 +598,7 @@
     border: 1px solid rgba(120, 120, 120, 0.16);
     border-radius: var(--radius-md);
     background-color: transparent;
-    color: var(--themeBackground);
+    color: var(--textBlue);
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     font-weight: 500;
@@ -614,7 +616,7 @@
   .composer-submit:focus-visible:not(:disabled) {
     border-style: dashed;
     border-color: rgba(120, 120, 120, 0.42);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 3px 6px rgba(38, 38, 38, 0.1),
       0 1px 2px rgba(38, 38, 38, 0.05),
@@ -636,7 +638,7 @@
 
   html.dark .composer-submit {
     border-color: rgba(255, 255, 255, 0.16);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 2px 5px rgba(0, 0, 0, 0.3),
       0 1px 2px rgba(0, 0, 0, 0.24),
@@ -649,7 +651,7 @@
   html.dark .composer-submit:active:not(:disabled) {
     border-style: dashed;
     border-color: rgba(255, 255, 255, 0.4);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow:
       0 3px 6px rgba(0, 0, 0, 0.38),
       0 1px 2px rgba(0, 0, 0, 0.28),
@@ -1024,7 +1026,7 @@
 
   .pagination:hover {
     border: 1px solid var(--themeBackground);
-    color: var(--themeBackground);
+    color: var(--textBlue);
     box-shadow: 0 0 5px var(--themeBackground);
   }
 

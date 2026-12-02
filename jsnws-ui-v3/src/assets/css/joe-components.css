@@ -1,6 +1,6 @@
 /* ==========================================================================
-   joe2.0 正文自定义标签样式
-   源码依据：halo-theme-joe2.0/source/css/global.less 中的 `.joe_*` 规则
+   正文自定义标签样式
+   覆盖正文中所有 joe-* 标签及 .joe_* 内部结构
    作用域与 markdown-highlight.css 保持一致：
    - 前台 `.entry-content`
    - 后台编辑器预览 `.md-editor-preview`

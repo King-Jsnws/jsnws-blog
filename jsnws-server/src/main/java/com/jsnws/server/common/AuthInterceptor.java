@@ -6,10 +6,14 @@ import com.jsnws.server.mapper.SysUserMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.util.UriUtils;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.Deque;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -49,6 +53,8 @@ public class AuthInterceptor implements HandlerInterceptor {
             "/webInfo/saveTreeHole",
             "/webInfo/listAdminLovePhoto",
             "/webInfo/listResourcePath",
+            "/webInfo/openLoveAlbum",
+            "/webInfo/getLoveAlbumBySlug",
             "/webInfo/listFunny",
             "/webInfo/getAdmire",
             "/webInfo/listChangelog",
@@ -67,6 +73,7 @@ public class AuthInterceptor implements HandlerInterceptor {
             "/friendFeed/stats",
             // 前台文章
             "/article/listArticle",
+            "/article/listArticleBrief",
             "/article/listSortArticle",
             "/article/getArticleById",
             // 前台评论与随笔
@@ -120,6 +127,8 @@ public class AuthInterceptor implements HandlerInterceptor {
             "/webInfo/saveResourcePath",
             "/webInfo/updateResourcePath",
             "/webInfo/deleteResourcePath",
+            "/webInfo/saveLoveAlbum",
+            "/webInfo/listLoveAlbumMeta",
             // 娱乐-视频/资源（管理端）
             "/resource/deleteResource",
             "/resource/changeResourceStatus",
@@ -199,18 +208,32 @@ public class AuthInterceptor implements HandlerInterceptor {
         if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
             return true;
         }
-        String path = request.getRequestURI().substring(request.getContextPath().length());
+        // 先规范化路径：去除矩阵参数（;jsessionid=...）、尾斜杠、重复斜杠，并解析 . 与 ..
+        String path = normalizePath(request.getRequestURI().substring(request.getContextPath().length()));
         if (path.startsWith("/resource/file/") || "/error".equals(path)) {
             return true;
         }
 
+        // 校验 token 签名、有效期，并确认账号仍启用、密码未变更（密码变更后旧 token 立即失效）
         String token = request.getHeader("Authorization");
-        Long userId = tokenUtil.verify(token);
+        TokenUtil.TokenPayload payload = tokenUtil.verifyPayload(token);
+        SysUser authUser = null;
+        Long userId = null;
+        if (payload != null) {
+            authUser = userMapper.selectById(payload.getUserId());
+            if (authUser != null
+                    && !Boolean.FALSE.equals(authUser.getUserStatus())
+                    && tokenUtil.matchesPassword(payload.getPasswordFingerprint(), authUser.getPassword())) {
+                userId = authUser.getId();
+            } else {
+                authUser = null;
+            }
+        }
         request.setAttribute(USER_ID, userId);
-        int role = resolveRole(userId);
-        request.setAttribute(USER_ROLE, role);
 
         if (path.startsWith("/admin/")) {
+            int role = resolveRole(userId, authUser);
+            request.setAttribute(USER_ROLE, role);
             if (userId == null) {
                 return reject(response, "登录已失效");
             }
@@ -227,15 +250,26 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        // 维护模式：只拦截前台访客（匿名与普通用户）。
-        // 登录入口、站点状态、RSS/Sitemap 放行；管理员/作者与主理人继续走后续鉴权，后台可正常使用。
-        if (role == UserRole.USER && !MAINTENANCE_ALLOWED.contains(path) && maintenanceService.isMaintenanceOn()) {
-            return rejectMaintenance(response);
+        if (PUBLIC_PATHS.contains(path)) {
+            // 公开接口：正常运行时不需要区分角色，直接放行（省去登录用户的一次用户表查询）；
+            // 维护模式下才需要判断是否为管理员/作者，普通访客按维护拦截
+            if (!maintenanceService.isMaintenanceOn() || MAINTENANCE_ALLOWED.contains(path)) {
+                return true;
+            }
+            int role = resolveRole(userId, authUser);
+            request.setAttribute(USER_ROLE, role);
+            if (role == UserRole.USER) {
+                return rejectMaintenance(response);
+            }
+            return true;
         }
 
-        // 公开接口直接放行
-        if (PUBLIC_PATHS.contains(path)) {
-            return true;
+        int role = resolveRole(userId, authUser);
+        request.setAttribute(USER_ROLE, role);
+
+        // 维护模式：只拦截前台访客（匿名与普通用户）；放行路径与后台角色继续走后续鉴权
+        if (role == UserRole.USER && !MAINTENANCE_ALLOWED.contains(path) && maintenanceService.isMaintenanceOn()) {
+            return rejectMaintenance(response);
         }
 
         // 默认拒绝：未登记为公开的接口一律要求登录
@@ -269,16 +303,53 @@ public class AuthInterceptor implements HandlerInterceptor {
     }
 
     /**
+     * 路径规范化：先 URL 解码，再去掉矩阵参数（;jsessionid=...）、重复斜杠、尾斜杠，
+     * 并解析 . 与 ..，保证白名单/角色判断与真实路由一致，避免尾斜杠或矩阵参数绕过。
+     */
+    private String normalizePath(String rawPath) {
+        if (rawPath == null || rawPath.isEmpty()) {
+            return "/";
+        }
+        String decoded;
+        try {
+            decoded = UriUtils.decode(rawPath, StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            // 非法编码不尝试匹配任何白名单，后续按默认拒绝处理
+            return "/__invalid_path__";
+        }
+        decoded = decoded.replace('\\', '/');
+        Deque<String> segments = new ArrayDeque<>();
+        for (String segment : decoded.split("/", -1)) {
+            int matrixIndex = segment.indexOf(';');
+            String value = matrixIndex >= 0 ? segment.substring(0, matrixIndex) : segment;
+            if (value.isEmpty() || ".".equals(value)) {
+                continue;
+            }
+            if ("..".equals(value)) {
+                if (!segments.isEmpty()) {
+                    segments.removeLast();
+                }
+                continue;
+            }
+            segments.addLast(value);
+        }
+        if (segments.isEmpty()) {
+            return "/";
+        }
+        StringBuilder normalized = new StringBuilder();
+        for (String segment : segments) {
+            normalized.append('/').append(segment);
+        }
+        return normalized.toString();
+    }
+
+    /**
      * 解析角色：主理人需满足「配置的 id」，且账号名与配置一致或 user_type=1
      * （站长可自助改用户名，配置项不会随改；不改配置也不应失去主理人权限）；
      * 其余按 user_type 归一化。被禁用或不存在的账号一律按普通用户处理。
      */
-    private int resolveRole(Long userId) {
-        if (userId == null) {
-            return UserRole.USER;
-        }
-        SysUser user = userMapper.selectById(userId);
-        if (user == null || Boolean.FALSE.equals(user.getUserStatus())) {
+    private int resolveRole(Long userId, SysUser user) {
+        if (userId == null || user == null || Boolean.FALSE.equals(user.getUserStatus())) {
             return UserRole.USER;
         }
         if (bossUserId.equals(userId)

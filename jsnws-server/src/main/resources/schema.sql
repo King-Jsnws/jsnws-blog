@@ -13,6 +13,23 @@ CREATE TABLE web_info (
     web_title VARCHAR(50) DEFAULT NULL COMMENT '标题（字符串，前端逐字渲染）',
     tab_title VARCHAR(50) DEFAULT NULL COMMENT '浏览器标签页标题，空则回退站点名称',
     description VARCHAR(255) DEFAULT NULL COMMENT '站点描述（侧栏个人信息卡片）',
+    interest_desc VARCHAR(255) DEFAULT NULL COMMENT '关于页「正在关注」简介',
+    interest_tags VARCHAR(500) DEFAULT NULL COMMENT '关于页「正在关注」标签，逗号/顿号分隔',
+    readme_quote VARCHAR(255) DEFAULT NULL COMMENT '关于页 README 引言',
+    readme_about_me VARCHAR(500) DEFAULT NULL COMMENT '关于页 README：关于我',
+    readme_about_site VARCHAR(500) DEFAULT NULL COMMENT '关于页 README：关于本站',
+    readme_tech VARCHAR(500) DEFAULT NULL COMMENT '关于页 README：技术栈',
+    readme_meta VARCHAR(100) DEFAULT NULL COMMENT '关于页 README 面板：标题右侧 meta 文案',
+    readme_markdown TEXT COMMENT '关于页 README 面板：Markdown 正文',
+    readme_author_avatar VARCHAR(500) DEFAULT NULL COMMENT '关于页 README 面板：作者悬浮卡头像',
+    readme_author_name VARCHAR(100) DEFAULT NULL COMMENT '关于页 README 面板：作者名',
+    readme_author_role VARCHAR(100) DEFAULT NULL COMMENT '关于页 README 面板：作者角色',
+    readme_author_bio VARCHAR(255) DEFAULT NULL COMMENT '关于页 README 面板：作者简介',
+    tech_stack VARCHAR(500) DEFAULT NULL COMMENT '关于页技术轨迹：标签，逗号/顿号分隔',
+    tech_note VARCHAR(255) DEFAULT NULL COMMENT '关于页技术轨迹：底部备注',
+    profile_handle VARCHAR(120) DEFAULT NULL COMMENT '关于页个人卡片：身份行（名字 · 角色）',
+    profile_lead VARCHAR(255) DEFAULT NULL COMMENT '关于页个人卡片：一句话简介',
+    profile_status VARCHAR(255) DEFAULT NULL COMMENT '关于页个人卡片：状态文案',
     notices TEXT COMMENT '公告，JSON 数组字符串',
     random_cover TEXT COMMENT '随机封面，JSON 数组字符串',
     random_avatar TEXT COMMENT '随机头像，JSON 数组字符串',
@@ -143,7 +160,8 @@ CREATE TABLE article (
     tips VARCHAR(100) DEFAULT NULL COMMENT '密码错误提示语',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     KEY idx_sort (sort_id),
-    KEY idx_label (label_id)
+    KEY idx_label (label_id),
+    KEY idx_list (view_status, is_top, create_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文章';
 
 -- 评论（article/love/message 三种类型；floor_comment_id 为 null 表示一楼主评论）
@@ -170,7 +188,8 @@ CREATE TABLE comment (
     like_count INT NOT NULL DEFAULT 0 COMMENT '点赞数',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     KEY idx_source (source, comment_type),
-    KEY idx_floor (floor_comment_id)
+    KEY idx_floor (floor_comment_id),
+    KEY idx_floor_time (floor_comment_id, create_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='评论';
 
 -- 评论点赞（同一用户对同一评论只保留一条，取消点赞即删除）
@@ -262,9 +281,30 @@ CREATE TABLE resource_path (
     type VARCHAR(50) NOT NULL COMMENT 'lovePhoto/funny/favorites/friendUrl',
     remark VARCHAR(255) DEFAULT NULL,
     status TINYINT(1) NOT NULL DEFAULT 1,
+    width INT DEFAULT NULL COMMENT '图片原始宽度，详情页预留宽高比',
+    height INT DEFAULT NULL COMMENT '图片原始高度，详情页预留宽高比',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     KEY idx_type (type)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='资源路径';
+
+-- 相册简介与私密设置（相册索引卡片上的一行简介，私密相册需密码访问）
+DROP TABLE IF EXISTS love_album;
+CREATE TABLE love_album (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    classify VARCHAR(50) NOT NULL COMMENT '相册分类名，对应 resource_path.classify',
+    introduction VARCHAR(500) DEFAULT NULL COMMENT '相册简介，留空则前台不显示',
+    title VARCHAR(100) DEFAULT NULL COMMENT '详情页展示标题，留空沿用分类名',
+    shoot_date VARCHAR(20) DEFAULT NULL COMMENT '详情页拍摄日期 yyyy-MM-dd',
+    location VARCHAR(100) DEFAULT NULL COMMENT '详情页地点 / 来源',
+    tags VARCHAR(200) DEFAULT NULL COMMENT '详情页标签，英文逗号分隔',
+    slug VARCHAR(80) DEFAULT NULL COMMENT '相册访问别名，前台 /travel/{slug}',
+    is_private TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否私密相册（0公开/1私密）',
+    password VARCHAR(100) DEFAULT NULL COMMENT '私密相册访问密码',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_classify (classify),
+    UNIQUE KEY uk_slug (slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='相册简介与私密设置';
 
 -- 友链
 DROP TABLE IF EXISTS friend;
