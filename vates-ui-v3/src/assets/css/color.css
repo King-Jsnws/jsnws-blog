@@ -1,0 +1,275 @@
+:root {
+    /* ===== 设计令牌：字号 / 圆角 / 间距 / 表面 =====
+       全站唯一来源，页面与组件不要再写死 11/13/15/17/18/22/24px、3/8/10/15px 等杂档。
+       字号阶梯配套行高；元信息用 --text-xs，正文用 --text-md。 */
+    --text-xs: 12px;
+    --text-sm: 14px;
+    --text-md: 16px;
+    --text-lg: 20px;
+    --text-xl: 28px;
+
+    --leading-xs: 1.6;
+    --leading-sm: 1.6;
+    --leading-md: 1.7;
+    --leading-lg: 1.4;
+    --leading-xl: 1.25;
+
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-pill: 999px;
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+
+    /* 表面：页面底 / 卡片 / 浮层；浅色统一纯白，深色在 html.dark 中整体替换。
+       页面与卡片同为 #fff，层级改由描边与轻投影承担。 */
+    --surface-0: #ffffff;
+    --surface-1: #ffffff;
+    --surface-2: #ffffff;
+    --border-subtle: #e8ecf3;
+    --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-float: 0 4px 14px rgba(0, 0, 0, 0.08);
+
+    /* 背景 */
+    --background: white;
+    --favoriteBg: var(--surface-0);
+
+    /* 字体 */
+    --fontColor: #1a222b;
+    /* 边框 */
+    --borderColor: rgba(0, 0, 0, 0.5);
+    /* 边框 */
+    --borderHoverColor: rgba(110, 110, 110, 0.4);
+    /* 文章正文色 */
+    --articleFontColor: #364153;
+    /* 文章次级文字色 */
+    --articleGreyFontColor: #4a5565;
+    /* 评论背景颜色：与页面统一纯白 */
+    --commentContent: #ffffff;
+
+
+    /* 主题色：白底对比度仅 2.66:1，按现状保留，不压深、不派生；
+       图标/控件场景低于 3:1 时改用下方 --themeBackgroundDeep。 */
+    --themeBackground: #53a3f2;
+    /* 图标默认色：全站单色图标统一取主题色，新增图标继承 --iconColor 即可，不要在组件里写死色值。
+       语义色图标（危险红 / 成功绿 / 导航白等）请在自身或容器上显式 color 覆盖。
+       深色模式随 --themeBackground 自动切到 #63b3ff */
+    --iconColor: var(--themeBackground);
+    /* 灰底（#eee）上的图标 / 徽标：主色只有 2.29:1，改用深一档同色相 #4f84ba
+       （#eee 上 3.39:1、白底 3.93:1）；深色主题直接沿用主色 #63b3ff（#333 上 5.67:1）。 */
+    --themeBackgroundDeep: #4f84ba;
+
+    /* 导航栏字体 */
+    --toolbarFont: #1a222b;
+    /* 导航栏背景 */
+    --toolbarBackground: rgba(255, 255, 255, 1);
+    /* 灰色字体：白底 3.95:1（恢复改动前取值） */
+    --greyFont: #808080;
+    /* 灰底中性文字：同一档灰在 #eee 上 3.40:1 */
+    --greyFontOnGray: #808080;
+    /* 较重灰字：白底 10.37:1 */
+    --maxGreyFont: #404040;
+    /* 次级灰字：并入 --greyFont，不另造更浅一档 */
+    --greyFontColor: #808080;
+    /* 文字蓝：链接、次级蓝字与图标专用；恢复改动前的主题蓝 #53a3f2 */
+    --textBlue: #53a3f2;
+    /* footer背景 */
+    --gradientBG: linear-gradient(-90deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+    /* 白色遮罩 */
+    --whiteMask: rgba(255, 255, 255, 0.3);
+    /* max白色遮罩 */
+    --maxWhiteMask: rgba(255, 255, 255, 0.5);
+    --maxMaxWhiteMask: rgba(255, 255, 255, 0.7);
+    /* 后台登录页背景图：给全局兜底值，不依赖布局组件写入 */
+    --backgroundPicture: url('/images/login-bg.4f8a16.webp');
+    /* mini白色遮罩 */
+    --miniWhiteMask: rgba(255, 255, 255, 0.15);
+    /* 透明 */
+    --transparent: rgba(0, 0, 0, 0);
+    /* mini黑色遮罩 */
+    --miniMask: rgba(0, 0, 0, 0.15);
+    /* 黑色遮罩 */
+    --mask: rgba(0, 0, 0, 0.3);
+    /* 半透明 */
+    --translucent: rgba(0, 0, 0, 0.5);
+    /* 深黑遮罩 */
+    --maxMask: rgba(0, 0, 0, 0.7);
+
+
+    --white: white;
+
+    --red: red;
+    --lightRed: #ff4b2b;
+    --maxLightRed: #ff416c;
+    --orangeRed: #EF794F;
+
+    --azure: #ECF7FE;
+    --blue: rgb(3, 169, 244);
+
+    --lightGray: #DDDDDD;
+    --maxLightGray: #EEEEEE;
+    --maxMaxLightGray: rgba(242, 242, 242, 0.5);
+
+    --lightGreen: #39c5bb;
+
+    --green: #67C23A;
+    --black: black;
+    --lightYellow: #F4E1C0;
+
+    /* 全站字体统一入口：完整回退栈定义在 index.css 的 --font-sans，此处仅做别名，
+       不要再写具体字体名，避免两处不一致 */
+    --globalFont: var(--font-sans);
+
+    /* 首页 / 留言页大图遮罩：同一套暗度，黑夜模式加深保证白字对比度 */
+    --heroMask: rgba(0, 0, 0, 0.35);
+
+    /* ===== 主题语义色：白天值，黑夜模式在下方 html.dark 中整体替换 ===== */
+    /* 卡片 / 面板表面 */
+    --cardBg: var(--surface-1);
+    --cardBorder: var(--border-subtle);
+    --subtleBg: #f4f4f4;
+    --hoverBg: #f5f7fa;
+    /* 导航下拉面板 / 头像卡片 */
+    --panelBg: var(--surface-2);
+    --panelBorder: #1f1f1f;
+    --panelText: #1a222b;
+    --panelTextSecondary: #4a5565;
+    --panelHoverBg: #f5f7fa;
+    --panelDivider: #f0f0f0;
+    --panelIconBg: #f3f4f6;
+    --panelIconHoverBg: #e9ebef;
+    /* 下拉面板：悬停项 / 当前项浅蓝底 */
+    --panelActiveBg: #dbeafe;
+    /* 首页左侧卡片统计项描边 */
+    --statBorder: #dcdfe6;
+    /* 蓝色弱底（音乐播放器等） */
+    --blueSoftBg: #eef5ff;
+    --blueSoftBorder: #cfe0f7;
+    --blueSoftHoverBg: #e0eeff;
+    /* 进度条 / 音量条轨道与歌词弱化色 */
+    --trackBg: #e8eaee;
+    --lyricColor: #cfcfcf;
+    --lyricNearColor: #b4b4b4;
+    /* 登录 / 注册毛玻璃卡片 */
+    --glassBg: rgba(255, 255, 255, 0.88);
+    --glassInputBg: rgba(255, 255, 255, 0.95);
+    /* 浮动标签压在边框上时的聚焦强调色（与主色一致） */
+    --floatAccent: #53a3f2;
+
+    /* ===== 前台统一页面外壳：所有内容页共用这一组变量，页面内不要再写死宽度/圆角/描边/阴影 ===== */
+    /* 页面容器铺满视口：宽度 100%，只保留左右统一内边距 */
+    --ui-page-width: 100%;
+    --ui-page-inline: 100%;
+    --ui-page-gutter: clamp(16px, 2vw, 32px);
+    --ui-page-gap: var(--space-4);
+    /* 无诗句横幅的内容页需避让固定导航；有横幅的页面从横幅下方 24px 开始 */
+    --ui-page-top: 76px;
+    --ui-page-top-banner: 24px;
+    --ui-page-bottom: clamp(48px, 5vw, 72px);
+    --ui-aside-width: 280px;
+    --ui-card-bg: var(--cardBg);
+    --ui-card-border-color: var(--cardBorder);
+    --ui-card-border: 1px solid var(--ui-card-border-color);
+    --ui-card-radius: var(--radius-lg);
+    --ui-card-padding-y: var(--space-5);
+    --ui-card-padding-x: var(--space-6);
+    --ui-card-shadow: var(--shadow-card);
+    --ui-card-shadow-hover: var(--shadow-float);
+    --ui-title-size: var(--text-xl);
+    --ui-title-weight: 700;
+    --ui-title-color: var(--themeBackground);
+    --ui-subtitle-size: var(--text-sm);
+    --ui-subtitle-color: var(--greyFont);
+    --ui-page-bg: var(--favoriteBg);
+}
+
+/* 黑夜模式：同一套变量整体替换，页面无需感知主题 */
+html.dark {
+    /* 表面：深色下压暗，卡片与浮层逐级提亮，靠明度差而非阴影区分层级 */
+    --surface-0: #141414;
+    --surface-1: #1f1f1f;
+    --surface-2: #2a2a2a;
+    --border-subtle: #3a3a3a;
+    --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.45);
+
+    /* 深色主题主色 */
+    --themeBackground: #63b3ff;
+    /* 灰底图标/徽标：深色 #63b3ff 在 #333 上 5.67:1，直接沿用主题蓝 */
+    --themeBackgroundDeep: #63b3ff;
+
+    --background: #272727;
+    --favoriteBg: var(--surface-0);
+
+    --fontColor: #dde6ee;
+    /* 暗色下用低透明度白色同时充当分隔线与柔光投影，避免黑色投影不可见 */
+    --borderColor: rgba(255, 255, 255, 0.1);
+    --borderHoverColor: rgba(255, 255, 255, 0.16);
+    /* 文章正文色（深色） */
+    --articleFontColor: #d1d5dc;
+    /* 文章次级文字色（深色） */
+    --articleGreyFontColor: #99a1af;
+    --commentContent: #242424;
+
+    --toolbarFont: #dde6ee;
+    /* 灰色字体：白色 50% 合成到 #272727 的实色 */
+    --greyFont: #939393;
+    /* 灰底中性文字：白色 50% 在 #333 上的合成实色 #999999 */
+    --greyFontOnGray: #999999;
+    /* 较重灰字：白色 75% 在 #272727 上的合成实色 #c9c9c9 */
+    --maxGreyFont: #c9c9c9;
+    /* 次级灰字：与 --greyFont 同档 */
+    --greyFontColor: #939393;
+    /* 深色主题文字蓝：恢复改动前的深色主题蓝 */
+    --textBlue: #63b3ff;
+
+    --lightGray: #3c3c3c;
+    --maxLightGray: #333333;
+    --maxMaxLightGray: rgba(255, 255, 255, 0.06);
+    --azure: #17222c;
+    --lightYellow: #3a3327;
+
+    --cardBg: var(--surface-1);
+    --cardBorder: var(--border-subtle);
+    --subtleBg: #2b2b2b;
+    --hoverBg: #303030;
+
+    --panelBg: var(--surface-2);
+    --panelBorder: #4b4b4b;
+    --panelText: #dde6ee;
+    --panelTextSecondary: #99a1af;
+    --panelHoverBg: #2e2f33;
+    --panelDivider: #34363a;
+    --panelIconBg: #2c2d31;
+    --panelIconHoverBg: #383a3f;
+    /* 深色下低饱和蓝，避免整块亮蓝刺眼 */
+    --panelActiveBg: rgba(96, 165, 250, 0.16);
+
+    --statBorder: #3a3a3a;
+
+    --blueSoftBg: rgba(59, 130, 246, 0.16);
+    --blueSoftBorder: rgba(59, 130, 246, 0.4);
+    --blueSoftHoverBg: rgba(59, 130, 246, 0.26);
+
+    --trackBg: #3a3a3a;
+    --lyricColor: #8c8c8c;
+    --lyricNearColor: #a8a8a8;
+
+    --glassBg: rgba(24, 24, 27, 0.9);
+    --glassInputBg: rgba(40, 40, 45, 0.95);
+    --floatAccent: #63b3ff;
+
+    /* 后台登录卡片：深色下换成深色面板，避免半透明白块 */
+    --maxWhiteMask: rgba(24, 24, 27, 0.9);
+
+    --heroMask: rgba(0, 0, 0, 0.5);
+
+    /* 深色下卡片阴影改用黑色，避免低透明度白影不可见 */
+    --ui-card-shadow: var(--shadow-card);
+    --ui-card-shadow-hover: var(--shadow-float);
+}

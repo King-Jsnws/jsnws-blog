@@ -1,9 +1,9 @@
-# jsnws 博客
+# Vates 博客
 
 一个前后端分离的个人博客系统：
 
-- **jsnws-server**：Spring Boot 后端，提供前台/后台全部接口。
-- **jsnws-ui-v3**：Vue 3 前端，包含博客前台与内容管理后台。
+- **vates-server**：Spring Boot 后端，提供前台/后台全部接口。
+- **vates-ui-v3**：Vue 3 前端，包含博客前台与内容管理后台。
 
 前端默认 `http://localhost:8080`，后端默认 `http://localhost:8081`。
 
@@ -13,20 +13,20 @@
 
 | 端 | 技术 |
 | --- | --- |
-| jsnws-server | Java 17、Spring Boot 2.7.18、MyBatis-Plus 3.5.7、MySQL 8、Maven |
-| jsnws-ui-v3 | Vue 3.5、Vue CLI 4.5（webpack 4）、Element Plus 2.4.4、Vuex 4、Vue Router 4、axios、md-editor-v3 |
+| vates-server | Java 17、Spring Boot 2.7.18、MyBatis-Plus 3.5.7、MySQL 8、Maven |
+| vates-ui-v3 | Vue 3.5、Vue CLI 4.5（webpack 4）、Element Plus 2.4.4、Vuex 4、Vue Router 4、axios、md-editor-v3 |
 
 ---
 
 ## 目录结构
 
 ```
-jsnws-bk/
+vates/
 ├── README.md
-├── jsnws-server/                 # 后端
+├── vates-server/                 # 后端
 │   ├── pom.xml
 │   └── src/main/
-│       ├── java/com/jsnws/server/
+│       ├── java/com/vates/server/
 │       │   ├── BlogApplication.java
 │       │   ├── common/           # Result、异常、AES、Token、拦截器
 │       │   ├── config/           # CORS、MyBatis-Plus、静态资源映射
@@ -36,7 +36,7 @@ jsnws-bk/
 │       └── resources/
 │           ├── application.yml   # 端口、数据库、上传、密钥等配置
 │           └── schema.sql        # 建库建表 + 初始数据
-└── jsnws-ui-v3/                  # 前端
+└── vates-ui-v3/                  # 前端
     ├── package.json
     ├── vue.config.js             # devServer / 构建兼容配置
     └── src/
@@ -63,23 +63,23 @@ jsnws-bk/
 ### 2. 初始化数据库
 
 ```bash
-mysql -uroot -p < jsnws-server/src/main/resources/schema.sql
+mysql -uroot -p < vates-server/src/main/resources/schema.sql
 ```
 
-脚本会创建 `jsnws` 库、全部数据表并写入初始数据。
+脚本会创建 `vates` 库、全部数据表并写入初始数据。
 
-默认数据库连接（见 `application.yml`）：`localhost:3306/jsnws`，账号 `root`，密码 `root`。
+默认数据库连接（见 `application.yml`）：`localhost:3306/vates`，账号 `root`，密码 `root`。
 
-默认管理员：**账号 `jsnws` / 密码 `123456`**（登录后可修改）。
+默认管理员：**账号 `vates` / 密码 `123456`**（登录后可修改）。
 
 ### 3. 启动后端
 
 ```bash
-cd jsnws-server
+cd vates-server
 mvn spring-boot:run
 # 或打包运行
 mvn -DskipTests package
-java -jar target/jsnws-server-1.0.0.jar
+java -jar target/vates-server-1.0.0.jar
 ```
 
 启动后监听 `8081`，浏览器访问 `http://localhost:8081/webInfo/getWebInfo` 可验证。
@@ -87,7 +87,7 @@ java -jar target/jsnws-server-1.0.0.jar
 ### 4. 启动前端
 
 ```bash
-cd jsnws-ui-v3
+cd vates-ui-v3
 npm install
 npm run serve      # 开发模式，http://localhost:8080
 npm run build      # 生产构建，产物在 dist/
@@ -106,18 +106,18 @@ npm run build      # 生产构建，产物在 dist/
 | `server.port` | 后端端口，默认 `8081` |
 | `spring.datasource.*` | MySQL 连接信息 |
 | `spring.servlet.multipart.*` | 上传大小限制（单文件 100MB / 请求 200MB） |
-| `jsnws.upload-base-dir` | 上传文件落盘根目录，默认 `./resource` |
-| `jsnws.upload-url-prefix` | 上传文件访问前缀 |
-| `jsnws.crypto-key` | 密码 AES 密钥，必须与前端 `cryptojs_key` 一致 |
-| `jsnws.token-secret` / `token-expire` | 登录 token 签名密钥与有效期（默认 30 天）；密钥必须通过 `JSNWS_TOKEN_SECRET` 显式配置，缺失或使用历史默认值将拒绝启动 |
-| `jsnws.boss-user-id` | 站长用户 id（默认 1），后台接口仅该用户可访问 |
-| `jsnws.mail-enabled` | 是否启用邮件验证码；`false` 时验证码打印到控制台且校验放行 |
+| `vates.upload-base-dir` | 上传文件落盘根目录，默认 `./resource` |
+| `vates.upload-url-prefix` | 上传文件访问前缀 |
+| `vates.crypto-key` | 密码 AES 密钥，必须与前端 `cryptojs_key` 一致 |
+| `vates.token-secret` / `token-expire` | 登录 token 签名密钥与有效期（默认 30 天）；密钥必须通过 `VATES_TOKEN_SECRET` 显式配置，缺失或使用历史默认值将拒绝启动 |
+| `vates.boss-user-id` | 站长用户 id（默认 1），后台接口仅该用户可访问 |
+| `vates.mail-enabled` | 是否启用邮件验证码；`false` 时验证码打印到控制台且校验放行 |
 
 ### 前端 `src/utils/constant.js`
 
 - `baseURL`：后端接口地址。
 - `cryptojs_key`：与后端一致的 AES 密钥。
-- `userId`：站长用户 id，与 `jsnws.boss-user-id` 对应。
+- `userId`：站长用户 id，与 `vates.boss-user-id` 对应。
 - `weatherCity`、`hitokoto` 等：前台展示类配置。
 
 ---
@@ -164,7 +164,7 @@ npm run build      # 生产构建，产物在 dist/
   - `/admin/**` 仅站长 token 可访问。
   - 登录失效或权限不足返回 `code=300`，前端清除 token 并跳转登录。
 - 密码：前端使用 AES/ECB/PKCS7（key=`sarasarasarasara`）加密，Base64 后把 `/` 替换为 `_`、`+` 替换为 `-`，后端直接密文比对。
-- 上传：`POST /resource/upload`，文件落盘到 `jsnws.upload-base-dir`，通过 `/resource/file/**` 访问；资源记录写入 `resource` 表。
+- 上传：`POST /resource/upload`，文件落盘到 `vates.upload-base-dir`，通过 `/resource/file/**` 访问；资源记录写入 `resource` 表。
 
 ---
 
@@ -191,13 +191,30 @@ npm run build      # 生产构建，产物在 dist/
 
 ```bash
 # 后端
-cd jsnws-server
+cd vates-server
 mvn -DskipTests package
-java -jar target/jsnws-server-1.0.0.jar
+java -jar target/vates-server-1.0.0.jar
 
 # 前端
-cd jsnws-ui-v3
+cd vates-ui-v3
 npm run build
 ```
 
-将 `jsnws-ui-v3/dist` 交给 Nginx 等静态服务器托管，并把接口地址（`constant.js` 的 `baseURL`）改为线上后端地址或同域 `/api`；后端部署时同步修改 `application.yml` 中的数据库、上传目录与对外地址前缀。
+将 `vates-ui-v3/dist` 交给 Nginx 等静态服务器托管，并把接口地址（`constant.js` 的 `baseURL`）改为线上后端地址或同域 `/api`；后端部署时同步修改 `application.yml` 中的数据库、上传目录与对外地址前缀。
+
+### 上传图片与前端发版的隔离
+
+后台/手工上传、且数据库里以 `/images/...` 引用的图片不能放进 `dist`，否则每次发版替换 `/opt/vates/web` 时都会被清掉。线上统一放在独立的持久目录 `/opt/vates/media/`，由 Nginx 映射：
+
+```nginx
+location ^~ /images/reference-album/ {
+    alias /opt/vates/media/reference-album/;
+}
+location = /images/home-default-bg.jpg {
+    alias /opt/vates/media/home-default-bg.jpg;
+}
+```
+
+- 发版只替换 `/opt/vates/web`，不会影响 `/opt/vates/media`；部署脚本无需再拷贝这些图片。
+- 必须使用 `^~` 前缀匹配，避免被 `location ~* \.(png|jpe?g|webp...)$` 的静态资源规则优先命中。
+- 新增同类上传图片时，放入 `/opt/vates/media/...` 并在 Nginx 增加对应 `location` 即可。

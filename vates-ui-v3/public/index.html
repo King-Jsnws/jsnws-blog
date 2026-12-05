@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <!-- 站点图标：C 版品牌标识。ico 内含多尺寸，32 PNG 给现代浏览器，apple-touch-icon 给 iOS 添加到主屏 -->
+    <link rel="icon" href="<%= BASE_URL %>favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="<%= BASE_URL %>favicon-32x32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="<%= BASE_URL %>apple-touch-icon.png">
+    <!-- 全站正文字体：LXGW WenKai Screen 自托管（CSS 声明 97 个 unicode-range 子集，整包 4.87MB）。
+         浏览器只会按页面实际用到的字符下载对应子集（首屏实测 15-17 个），不会全量拉取；
+         但字体子集仍会和首屏图片、接口抢带宽，所以改为首屏内容绘制（FCP）之后再插入样式表，
+         字体请求不参与首屏并发；字体到达前由 --font-sans 的通用族兜底，最终仍落到本字体。
+         font-display: swap 见字体 CSS，避免等待字体时白屏。 -->
+    <noscript>
+      <link rel="stylesheet" href="<%= BASE_URL %>fonts/lxgw-wenkai-screen/lxgw-wenkai-screen.css">
+    </noscript>
+    <script>
+      (function () {
+        var fontCss = '<%= BASE_URL %>fonts/lxgw-wenkai-screen/lxgw-wenkai-screen.css';
+        var started = false;
+        function loadFontCss() {
+          if (started) {
+            return;
+          }
+          started = true;
+          var link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = fontCss;
+          document.head.appendChild(link);
+        }
+        if (window.PerformanceObserver) {
+          try {
+            var observer = new PerformanceObserver(function (list, obs) {
+              var entries = list.getEntries();
+              for (var i = 0; i < entries.length; i++) {
+                if (entries[i].name === 'first-contentful-paint') {
+                  obs.disconnect();
+                  loadFontCss();
+                  return;
+                }
+              }
+            });
+            observer.observe({type: 'paint', buffered: true});
+          } catch (e) {
+            window.addEventListener('load', loadFontCss);
+          }
+        } else {
+          window.addEventListener('load', loadFontCss);
+        }
+        // 兜底：后台标签页等没有 paint 回调时，load 之后也要把字体接上
+        window.addEventListener('load', function () {
+          setTimeout(loadFontCss, 0);
+        });
+      })();
+    </script>
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <!-- 站点标识：标签页标题由页面数据里的站点名称动态覆盖，这里只放通用占位，不写站长昵称 -->
+    <title>Vates</title>
+    <!-- SEO：站点关键词与简介，全站仅此一份，不要在其他模板里再写同名 meta -->
+    <meta name="keywords" content="Vates,个人博客,个人网站,生活笔记,记录生活,技术博客,Java,SpringBoot,Vue3,MySQL,前端开发">
+    <meta name="description" content="Vates 的个人网站，记录生活与技术的点滴。这里有日常随笔、阅读笔记与项目复盘，也有 Java、SpringBoot、Vue3、MySQL 的开发实践，把值得留存的片段安静写下来。">
+    <meta name="author" content="Vates">
+
+    <!-- 社交分享：og 基础标签，title 与 description 和上面的 SEO 两项保持一致，og:url 为站点正式域名 -->
+    <meta property="og:title" content="Vates">
+    <meta property="og:description" content="Vates 的个人网站，记录生活与技术的点滴。这里有日常随笔、阅读笔记与项目复盘，也有 Java、SpringBoot、Vue3、MySQL 的开发实践，把值得留存的片段安静写下来。">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://jsnws.com/">
+
+    <!-- 页面依赖的全局脚本统一改为本地资源：jQuery 通过 npm 打包进 vendors，
+         WOW 与 animate.css 均已移除，入场动画统一走项目内 animation.css；
+         highlight.js / clipboard.js 仅文章页按需注入 -->
+    <style>
+      body {
+        margin: 0;
+      }
+    </style>
+
+    <!-- 首屏主题：避免等待 JS 包加载时先闪一下浅色；规则与 src/utils/theme.js 保持一致 -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('theme');
+          var dark;
+          if (stored) {
+            dark = stored === 'dark';
+          } else {
+            // 与 src/utils/theme.js 一致：按北京时间 22:00 - 07:00 判断黑夜
+            var hour = new Date(Date.now() + 8 * 3600000).getUTCHours();
+            dark = hour >= 22 || hour < 7;
+          }
+          if (dark) {
+            document.documentElement.classList.add('dark');
+          }
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        } catch (e) {
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>请启用 JavaScript 后再访问本应用。</noscript>
+    <div id="app"></div>
+  </body>
+</html>

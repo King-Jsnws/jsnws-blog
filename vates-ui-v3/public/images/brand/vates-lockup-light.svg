@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="257" height="66" viewBox="0 0 257 66" role="img" aria-label="Vates">
+<title>Vates</title>
+<path d="M12 16 L30 50 L48 16" fill="none" stroke="#2F5FD0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="30" cy="54" r="3" fill="#2F5FD0"/>
+<text x="64" y="47" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="38" font-weight="700" letter-spacing="1.5" fill="#121212">Vates</text>
+</svg>

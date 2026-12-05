@@ -1,0 +1,19 @@
+package com.vates.server;
+
+import org.mybatis.spring.annotation.MapperScan;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableScheduling;
+
+/**
+ * Vates 博客后台启动类，对接 vates-ui-v3 前端（baseURL: http://localhost:8081）
+ */
+@SpringBootApplication
+@EnableScheduling
+@MapperScan("com.vates.server.mapper")
+public class BlogApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(BlogApplication.class, args);
+    }
+}

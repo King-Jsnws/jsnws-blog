@@ -1,7 +1,7 @@
 # 依赖与构建产物
 node_modules/
-jsnws-ui-v3/dist/
-jsnws-server/target/
+vates-ui-v3/dist/
+vates-server/target/
 
 # 日志
 *.log
@@ -30,9 +30,9 @@ resource/
 /moments-preview/
 /perf-evidence/
 /.trae/
-/jsnws-ui-v3/ref-*.html
-/jsnws-ui-v3/ref-*.txt
-/jsnws-ui-v3/public/images/brand/lockup-preview.png
+/vates-ui-v3/ref-*.html
+/vates-ui-v3/ref-*.txt
+/vates-ui-v3/public/images/brand/lockup-preview.png
 
 # 本地数据库备份（仅忽略仓库根目录，保留 resources/sql 下的建表脚本）
 /*.sql
