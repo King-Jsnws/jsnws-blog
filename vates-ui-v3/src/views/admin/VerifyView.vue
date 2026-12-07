@@ -1,6 +1,7 @@
 <template>
   <div class="myCenter verify-container">
     <div class="verify-content">
+      <div style="font-size: 20px; font-weight: 700; letter-spacing: 1px; margin-bottom: 6px;">Vates 管理后台</div>
       <div>
         <el-avatar :size="50" :src="$store.state.webInfo.avatar"></el-avatar>
       </div>
