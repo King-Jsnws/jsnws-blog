@@ -13,6 +13,12 @@
         </router-view>
       </main>
     </div>
+    <!-- 轻量图片预览：与前台 #outerImg 同一套结构，仅居中展示大图，点击关闭 -->
+    <div id="outerImg">
+      <div id="innerImg" style="position:absolute">
+        <img id="bigImg" src=""/>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -22,6 +28,8 @@
   import MyHeader from "../components/admin/MyHeader.vue";
   // Sidebar 与 Element Plus 内置组件重名，重命名后注册
   import AppSidebar from "../components/admin/Sidebar.vue";
+  import { fetchWebInfo } from "../utils/siteInfo";
+  import { resolveSiteName, resolveSiteTabTitle } from "../utils/siteBrand";
   import { getCurrentInstance } from "vue";
   import {
     ChatDotRound,
@@ -50,8 +58,7 @@
     Setting,
     Sugar,
     Tickets,
-    UserFilled,
-    VideoCamera
+    UserFilled
   } from "@element-plus/icons-vue";
   import {
     ElDatePicker,
@@ -132,8 +139,7 @@
     Setting,
     Sugar,
     Tickets,
-    UserFilled,
-    VideoCamera
+    UserFilled
   };
 
   // 顶栏面包屑标题
@@ -144,8 +150,9 @@
     "/postEdit": "文章编辑",
     "/sortList": "分类管理",
     "/resourceList": "资源管理",
-    "/animeList": "追番管理",
+    "/animeList": "哔哩哔哩",
     "/musicList": "音乐管理",
+    "/deviceList": "我的设备",
     "/friendList": "友链管理",
     "/sponsorList": "赞助记录",
     "/photoList": "相片管理",
@@ -177,12 +184,42 @@
     },
 
     computed: {
+      siteName() {
+        return resolveSiteName(this.$store.state.webInfo);
+      },
+
       pageTitle() {
-        return PAGE_TITLES[this.$route.path] || "Vates 后台管理";
+        return PAGE_TITLES[this.$route.path] || this.siteName + " 后台管理";
+      },
+
+      // 浏览器标题与前台同源：标签页标题 → 站点名称
+      documentTitle() {
+        return resolveSiteTabTitle(this.$store.state.webInfo);
+      }
+    },
+
+    watch: {
+      documentTitle: {
+        immediate: true,
+        handler(title) {
+          if (!this.$common.isEmpty(title)) {
+            document.title = title;
+          }
+        }
       }
     },
 
     created() {
+      // 进入后台先同步一次站点信息，避免 localStorage 里的旧站名/LOGO 一直占着侧栏与头部
+      fetchWebInfo()
+        .then((data) => {
+          if (!this.$common.isEmpty(data)) {
+            this.$store.commit("loadWebInfo", data);
+          }
+        })
+        .catch(() => {
+        });
+
       const app = getCurrentInstance().appContext.app;
       ADMIN_COMPONENTS.forEach(component => {
         app.component(component.name, component);

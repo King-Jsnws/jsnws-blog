@@ -163,6 +163,7 @@
   import MyAside from "../components/common/MyAside.vue";
   import ArchiveSidebar from "../components/common/ArchiveSidebar.vue";
   import { afterFirstPaint } from "../utils/afterPaint";
+  import { pickHeroBackground, markHeroVisited } from "../utils/siteBackground";
 
   export default {
     components: {
@@ -198,6 +199,8 @@
           "author": "",
           "category": ""
         },
+        // 首屏背景：created 里定稿，首次访问是后台配置的默认图，之后是随机背景
+        indexBackground: "",
         articles: [],
         homeArticles: []
       };
@@ -207,6 +210,9 @@
 
     created() {
       // 首屏是背景与标题：诗句保留（直接决定首屏文字），文章流等首帧后再取
+      // 背景要在首帧前定稿，避免先渲染随机图再换回默认图
+      this.indexBackground = pickHeroBackground(this.$store.state.webInfo);
+      markHeroVisited();
       this.getGuShi();
       afterFirstPaint(() => {
         this.getHomeArticles();
@@ -214,20 +220,6 @@
     },
 
     computed: {
-      // 首页背景：后台指定的背景 > 后台随机封面 > 本地默认图
-      indexBackground() {
-        const webInfo = this.$store.state.webInfo;
-        if (!this.$common.isEmpty(webInfo.backgroundImage)) {
-          // 老配置存的是未压缩的默认图路径，统一换成体积更小的 webp 版本
-          return webInfo.backgroundImage === '/images/home-default-bg.jpg'
-            ? '/images/home-default-bg.webp'
-            : webInfo.backgroundImage;
-        }
-        if (!this.$common.isEmpty(webInfo.randomCover)) {
-          return webInfo.randomCover[Math.floor(Math.random() * webInfo.randomCover.length)];
-        }
-        return '/images/home-default-bg.webp';
-      },
       // 首页打字机诗句开关，默认开启
       printerEnabled() {
         return this.$store.state.sysConfig.printerEnabled !== '0';

@@ -42,6 +42,11 @@ public class Comment {
     private Integer isAnonymous;
     /** 匿名留言随机头像地址（仅匿名时写入，来自前端本地素材） */
     private String anonymousAvatar;
+    /** 游客留言填写的邮箱（仅留言页游客留言写入，用于生成 Gravatar，不随接口返回） */
+    @JsonIgnore
+    private String email;
+    /** 游客留言填写的个人网址（仅留言页游客留言写入） */
+    private String website;
     /** 点赞数 */
     private Integer likeCount;
 
@@ -67,6 +72,9 @@ public class Comment {
     /** 后台评论/留言列表展示用 IP（仅 /admin/comment/** 填充，前台接口恒为 null） */
     @TableField(exist = false)
     private String ipAddress;
+    /** 后台留言列表展示用游客邮箱（email 带 @JsonIgnore，仅 /admin/comment/** 回填该字段） */
+    @TableField(exist = false)
+    private String emailAddress;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -106,6 +114,10 @@ public class Comment {
     public void setIsAnonymous(Integer isAnonymous) { this.isAnonymous = isAnonymous; }
     public String getAnonymousAvatar() { return anonymousAvatar; }
     public void setAnonymousAvatar(String anonymousAvatar) { this.anonymousAvatar = anonymousAvatar; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+    public String getWebsite() { return website; }
+    public void setWebsite(String website) { this.website = website; }
     public Integer getLikeCount() { return likeCount; }
     public void setLikeCount(Integer likeCount) { this.likeCount = likeCount; }
     public List<Comment> getChildComments() { return childComments; }
@@ -124,4 +136,6 @@ public class Comment {
     public void setUserType(Integer userType) { this.userType = userType; }
     public String getIpAddress() { return ipAddress; }
     public void setIpAddress(String ipAddress) { this.ipAddress = ipAddress; }
+    public String getEmailAddress() { return emailAddress; }
+    public void setEmailAddress(String emailAddress) { this.emailAddress = emailAddress; }
 }

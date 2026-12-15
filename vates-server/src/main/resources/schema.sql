@@ -108,6 +108,7 @@ CREATE TABLE sys_user (
     avatar VARCHAR(500) DEFAULT NULL COMMENT '头像',
     gender INT DEFAULT NULL COMMENT '性别 0 保密 1 男 2 女',
     introduction VARCHAR(500) DEFAULT NULL COMMENT '个性签名',
+    website VARCHAR(255) DEFAULT NULL COMMENT '个人网站（http/https 绝对地址）',
     email VARCHAR(100) DEFAULT NULL,
     phone_number VARCHAR(20) DEFAULT NULL,
     subscribe TEXT COMMENT '订阅的分类/标签 id，JSON 数组字符串',
@@ -191,11 +192,14 @@ CREATE TABLE comment (
     top_time DATETIME DEFAULT NULL COMMENT '置顶时间，取消置顶时置空',
     is_anonymous TINYINT(1) NOT NULL DEFAULT 0 COMMENT '匿名标记：1匿名（昵称固定「匿名网友」，头像取本地随机素材）0普通',
     anonymous_avatar VARCHAR(255) DEFAULT NULL COMMENT '匿名留言随机头像地址（本地素材，仅匿名时写入）',
+    email VARCHAR(100) DEFAULT NULL COMMENT '游客留言邮箱（仅留言页游客留言写入，用于 Gravatar）',
+    website VARCHAR(255) DEFAULT NULL COMMENT '游客留言个人网址（仅留言页游客留言写入，http/https）',
     like_count INT NOT NULL DEFAULT 0 COMMENT '点赞数',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
     KEY idx_source (source, comment_type),
     KEY idx_floor (floor_comment_id),
-    KEY idx_floor_time (floor_comment_id, create_time)
+    KEY idx_floor_time (floor_comment_id, create_time),
+    KEY idx_user_time (user_id, create_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='评论';
 
 -- 评论点赞（同一用户对同一评论只保留一条，取消点赞即删除）

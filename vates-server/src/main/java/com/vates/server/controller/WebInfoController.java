@@ -21,6 +21,7 @@ import com.vates.server.entity.Friend;
 import com.vates.server.entity.History;
 import com.vates.server.entity.Label;
 import com.vates.server.entity.LoveAlbum;
+import com.vates.server.entity.ResourceInfo;
 import com.vates.server.entity.ResourcePath;
 import com.vates.server.entity.Sort;
 import com.vates.server.entity.SysUser;
@@ -33,6 +34,7 @@ import com.vates.server.mapper.FriendMapper;
 import com.vates.server.mapper.HistoryMapper;
 import com.vates.server.mapper.LabelMapper;
 import com.vates.server.mapper.LoveAlbumMapper;
+import com.vates.server.mapper.ResourceMapper;
 import com.vates.server.mapper.ResourcePathMapper;
 import com.vates.server.mapper.SortMapper;
 import com.vates.server.mapper.SysUserMapper;
@@ -87,6 +89,7 @@ public class WebInfoController extends BaseController {
     private final SysUserMapper userMapper;
     private final TreeHoleMapper treeHoleMapper;
     private final ResourcePathMapper resourcePathMapper;
+    private final ResourceMapper resourceMapper;
     private final LoveAlbumMapper loveAlbumMapper;
     private final FriendMapper friendMapper;
     private final FriendMonitorJob friendMonitorJob;
@@ -139,7 +142,8 @@ public class WebInfoController extends BaseController {
 
     public WebInfoController(WebInfoMapper webInfoMapper, SortMapper sortMapper, LabelMapper labelMapper,
                              ArticleMapper articleMapper, SysUserMapper userMapper, TreeHoleMapper treeHoleMapper,
-                             ResourcePathMapper resourcePathMapper, LoveAlbumMapper loveAlbumMapper,
+                             ResourcePathMapper resourcePathMapper, ResourceMapper resourceMapper,
+                             LoveAlbumMapper loveAlbumMapper,
                              FriendMapper friendMapper,
                              FriendMonitorJob friendMonitorJob,
                              HistoryMapper historyMapper, CommentMapper commentMapper,
@@ -154,6 +158,7 @@ public class WebInfoController extends BaseController {
         this.userMapper = userMapper;
         this.treeHoleMapper = treeHoleMapper;
         this.resourcePathMapper = resourcePathMapper;
+        this.resourceMapper = resourceMapper;
         this.loveAlbumMapper = loveAlbumMapper;
         this.friendMapper = friendMapper;
         this.friendMonitorJob = friendMonitorJob;
@@ -176,7 +181,28 @@ public class WebInfoController extends BaseController {
         if (webInfo != null && maintenanceService.isForceOpen() && Boolean.FALSE.equals(webInfo.getStatus())) {
             webInfo.setStatus(true);
         }
+        if (webInfo != null) {
+            webInfo.setRandomBackground(randomBackgroundJson());
+        }
         return Result.ok(webInfo);
+    }
+
+    /** 站点随机背景：取资源管理里 type=randomBackground 且已启用的资源地址 */
+    private String randomBackgroundJson() {
+        List<String> paths = resourceMapper.selectList(new QueryWrapper<ResourceInfo>()
+                        .eq("type", "randomBackground")
+                        .eq("status", true)
+                        .orderByDesc("create_time"))
+                .stream()
+                .map(ResourceInfo::getPath)
+                .filter(path -> path != null && !path.trim().isEmpty())
+                .collect(Collectors.toList());
+        try {
+            return objectMapper.writeValueAsString(paths);
+        } catch (Exception e) {
+            log.warn("序列化随机背景列表失败", e);
+            return "[]";
+        }
     }
 
     /** 访问埋点：前台每次路由切换上报当前路径与来源主机名 */
@@ -282,7 +308,12 @@ public class WebInfoController extends BaseController {
             userMapper.selectBatchIds(userIds).forEach(u -> userMap.put(u.getId(), u));
         }
         for (TreeHole treeHole : list) {
-            treeHole.setNickname(displayName(userMap.get(treeHole.getUserId())));
+            // 访客自填名称优先，未填时按关联用户补齐展示名
+            if (treeHole.getNickname() == null || treeHole.getNickname().trim().isEmpty()) {
+                treeHole.setNickname(displayName(userMap.get(treeHole.getUserId())));
+            }
+            // 邮箱只给后台看，前台列表不返回
+            treeHole.setEmail(null);
         }
         return Result.ok(list);
     }
@@ -290,6 +321,16 @@ public class WebInfoController extends BaseController {
     /** 树洞匿名发言频率限制：同一 IP 10 秒内只允许 1 条 */
     private static final long TREE_HOLE_INTERVAL_MS = 10_000L;
     private static final int TREE_HOLE_MAX_LENGTH = 200;
+    private static final int TREE_HOLE_NAME_MAX_LENGTH = 32;
+    private static final int TREE_HOLE_EMAIL_MAX_LENGTH = 128;
+    /** 留言分类（与前端留言墙筛选标签一一对应） */
+    private static final java.util.Set<String> TREE_HOLE_CATEGORIES =
+            new java.util.HashSet<>(java.util.Arrays.asList("info", "suggest", "bug", "features", "other"));
+    /** 留言墙便签配色：统一主题蓝色系五档浅蓝 */
+    private static final java.util.Set<String> TREE_HOLE_COLORS =
+            new java.util.HashSet<>(java.util.Arrays.asList("blue1", "blue2", "blue3", "blue4", "blue5"));
+    private static final java.util.regex.Pattern TREE_HOLE_EMAIL_PATTERN =
+            java.util.regex.Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
     private static final Map<String, Long> TREE_HOLE_LAST_POST = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** 保存树洞（游客可用；头像只由服务端决定，忽略客户端传入） */
@@ -301,6 +342,25 @@ public class WebInfoController extends BaseController {
         }
         if (message.length() > TREE_HOLE_MAX_LENGTH) {
             throw new ApiException("树洞内容不能超过 " + TREE_HOLE_MAX_LENGTH + " 个字符！");
+        }
+        String nickname = trimToNull(params.get("nickname"));
+        if (nickname != null && nickname.length() > TREE_HOLE_NAME_MAX_LENGTH) {
+            throw new ApiException("名称不能超过 " + TREE_HOLE_NAME_MAX_LENGTH + " 个字符！");
+        }
+        String email = trimToNull(params.get("email"));
+        if (email != null && (email.length() > TREE_HOLE_EMAIL_MAX_LENGTH
+                || !TREE_HOLE_EMAIL_PATTERN.matcher(email).matches())) {
+            throw new ApiException("邮箱格式不正确！");
+        }
+        String category = trimToNull(params.get("category"));
+        if (category == null) {
+            category = "other";
+        } else if (!TREE_HOLE_CATEGORIES.contains(category)) {
+            throw new ApiException("留言分类不正确！");
+        }
+        String color = trimToNull(params.get("color"));
+        if (color != null && !TREE_HOLE_COLORS.contains(color)) {
+            throw new ApiException("留言墙颜色不正确！");
         }
         String ip = clientIp(request);
         long now = System.currentTimeMillis();
@@ -315,6 +375,10 @@ public class WebInfoController extends BaseController {
         TreeHole treeHole = new TreeHole();
         treeHole.setUserId(userId);
         treeHole.setMessage(message);
+        treeHole.setNickname(nickname);
+        treeHole.setEmail(email);
+        treeHole.setCategory(category);
+        treeHole.setColor(color);
         if (user != null) {
             // 登录用户一律使用库中头像，防止冒充他人
             String avatar = user.getAvatar();
@@ -332,7 +396,10 @@ public class WebInfoController extends BaseController {
         treeHole.setIp(ip);
         treeHoleMapper.insert(treeHole);
         TREE_HOLE_LAST_POST.put(ip, now);
-        treeHole.setNickname(displayName(user));
+        // 返回给发帖人：访客自填名称优先，未填时用关联用户展示名
+        if (treeHole.getNickname() == null || treeHole.getNickname().trim().isEmpty()) {
+            treeHole.setNickname(displayName(user));
+        }
         return Result.ok(treeHole);
     }
 
@@ -1568,6 +1635,15 @@ public class WebInfoController extends BaseController {
             return null;
         }
         return trimmed.length() > maxLength ? trimmed.substring(0, maxLength) : trimmed;
+    }
+
+    /** 仅去空格并转 null，长度校验交给调用方报错（树洞访客名称/邮箱等） */
+    private String trimToNull(Object value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = String.valueOf(value).trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private String clientIp(HttpServletRequest request) {

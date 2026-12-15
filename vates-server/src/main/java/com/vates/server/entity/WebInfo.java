@@ -1,6 +1,7 @@
 package com.vates.server.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 
@@ -43,6 +44,9 @@ public class WebInfo {
     private String profileStatus;
     private String notices;
     private String randomCover;
+    /** 站点随机背景图（资源管理 type=randomBackground 的已启用资源），仅接口返回，不入库 */
+    @TableField(exist = false)
+    private String randomBackground;
     private String randomAvatar;
     private String randomName;
     private String footer;
@@ -111,6 +115,8 @@ public class WebInfo {
     public void setNotices(String notices) { this.notices = notices; }
     public String getRandomCover() { return randomCover; }
     public void setRandomCover(String randomCover) { this.randomCover = randomCover; }
+    public String getRandomBackground() { return randomBackground; }
+    public void setRandomBackground(String randomBackground) { this.randomBackground = randomBackground; }
     public String getRandomAvatar() { return randomAvatar; }
     public void setRandomAvatar(String randomAvatar) { this.randomAvatar = randomAvatar; }
     public String getRandomName() { return randomName; }

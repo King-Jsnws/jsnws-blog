@@ -3,7 +3,6 @@ package com.vates.server.controller;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.vates.server.common.AnonymousAvatars;
 import com.vates.server.common.ApiException;
 import com.vates.server.common.IpLocationUtil;
 import com.vates.server.common.Result;
@@ -13,13 +12,10 @@ import com.vates.server.entity.Article;
 import com.vates.server.entity.Comment;
 import com.vates.server.entity.CommentLike;
 import com.vates.server.entity.SysUser;
-import com.vates.server.entity.WebInfo;
 import com.vates.server.mapper.ArticleMapper;
 import com.vates.server.mapper.CommentLikeMapper;
 import com.vates.server.mapper.CommentMapper;
 import com.vates.server.mapper.SysUserMapper;
-import com.vates.server.mapper.WebInfoMapper;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import javax.servlet.http.HttpServletRequest;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -47,46 +43,50 @@ public class CommentController extends BaseController {
     private final CommentLikeMapper commentLikeMapper;
     private final SysUserMapper userMapper;
     private final ArticleMapper articleMapper;
-    private final WebInfoMapper webInfoMapper;
     private final IpLocationUtil ipLocationUtil;
-    private final ObjectMapper objectMapper;
 
-    /** 未登录匿名留言的轻量频率限制：同一 IP 10 秒内只允许 1 条 */
-    private static final long ANONYMOUS_INTERVAL_MS = 10_000L;
-    private static final Map<String, Long> ANONYMOUS_LAST_POST = new java.util.concurrent.ConcurrentHashMap<>();
     /** 楼层主评论默认带回的第一页子评论数量 */
     private static final int CHILD_PAGE_SIZE = 10;
+    /** 游客留言邮箱格式 */
+    private static final java.util.regex.Pattern EMAIL_PATTERN =
+            java.util.regex.Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+    /** 游客留言个人网址：仅允许 http/https 绝对地址 */
+    private static final java.util.regex.Pattern WEBSITE_PATTERN =
+            java.util.regex.Pattern.compile("^https?://[^\\s]{1,190}$", java.util.regex.Pattern.CASE_INSENSITIVE);
+    /** 游客留言频率限制：同一 IP 15 秒内只允许 1 条 */
+    private static final long GUEST_INTERVAL_MS = 15_000L;
+    private static final Map<String, Long> GUEST_LAST_POST = new java.util.concurrent.ConcurrentHashMap<>();
 
     public CommentController(CommentMapper commentMapper, CommentLikeMapper commentLikeMapper,
                              SysUserMapper userMapper, ArticleMapper articleMapper,
-                             WebInfoMapper webInfoMapper, IpLocationUtil ipLocationUtil, ObjectMapper objectMapper) {
+                             IpLocationUtil ipLocationUtil) {
         this.commentMapper = commentMapper;
         this.commentLikeMapper = commentLikeMapper;
         this.userMapper = userMapper;
         this.articleMapper = articleMapper;
-        this.webInfoMapper = webInfoMapper;
         this.ipLocationUtil = ipLocationUtil;
-        this.objectMapper = objectMapper;
     }
 
-    /** 匿名头像优先取后台「随机头像」配置，未配置时回落到本地匿名头像素材 */
-    private String randomAnonymousAvatar() {
-        String json = null;
-        WebInfo webInfo = webInfoMapper.selectById(1L);
-        if (webInfo != null) {
-            json = webInfo.getRandomAvatar();
+    /** 游客留言频率限制：同一 IP 15 秒内只允许 1 条 */
+    private void checkGuestRate(String ip) {
+        long now = System.currentTimeMillis();
+        String key = ip == null ? "unknown" : ip;
+        Long last = GUEST_LAST_POST.get(key);
+        if (last != null && now - last < GUEST_INTERVAL_MS) {
+            throw new ApiException("留言太频繁，请稍后再试！");
         }
-        try {
-            if (json != null && !json.isEmpty()) {
-                List<String> list = objectMapper.readValue(json,
-                        new com.fasterxml.jackson.core.type.TypeReference<List<String>>() {});
-                if (!list.isEmpty()) {
-                    return list.get(new java.util.Random().nextInt(list.size()));
-                }
-            }
-        } catch (Exception ignored) {
+        GUEST_LAST_POST.put(key, now);
+        if (GUEST_LAST_POST.size() > 2000) {
+            GUEST_LAST_POST.entrySet().removeIf(entry -> now - entry.getValue() > GUEST_INTERVAL_MS);
         }
-        return AnonymousAvatars.random();
+    }
+
+    /** 游客头像：按填写的邮箱生成 Gravatar（cravatar 国内镜像，无头像时回落 identicon）
+     *  s=200：评论头像最大显示 52px，覆盖 3x 屏（前端还会按 srcset 改写 s 参数） */
+    private String gravatarUrl(String email) {
+        String hash = org.springframework.util.DigestUtils
+                .md5DigestAsHex(email.trim().toLowerCase().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return "https://cravatar.cn/avatar/" + hash + "?s=200&d=identicon&r=g";
     }
 
     /** 评论总数 */
@@ -241,20 +241,52 @@ public class CommentController extends BaseController {
             throw new ApiException("评论内容不完整！");
         }
 
-        // 留言页主留言：允许无 token / token 失效直接提交，服务端按匿名规则落库；
-        // 文章评论、回复（floorCommentId 非空）仍保持原有登录校验与 300 语义
+        // 留言页主留言支持游客发表：必须填昵称 + 邮箱（服务端校验邮箱格式，头像走 Gravatar）；
+        // 文章评论与楼中楼回复仍要求登录，保持原有校验与 300 语义
         boolean messageType = "message".equals(commentType);
-        boolean anonymous = messageType && params.get("floorCommentId") == null && user == null;
-        if (user == null && !anonymous) {
+        boolean guest = messageType && params.get("floorCommentId") == null && user == null;
+        if (user == null && !guest) {
             return Result.tokenInvalid("登录已失效");
         }
         if (messageType && content.length() > 300) {
             throw new ApiException("留言内容不能超过300字！");
         }
 
+        String guestNickname = null;
+        String guestEmail = null;
+        String guestWebsite = null;
+        if (guest) {
+            guestNickname = strVal(params.get("nickname"));
+            if (guestNickname == null || guestNickname.trim().isEmpty()) {
+                throw new ApiException("请填写昵称！");
+            }
+            guestNickname = guestNickname.trim();
+            if (guestNickname.length() > 20) {
+                throw new ApiException("昵称不能超过20个字！");
+            }
+            guestEmail = strVal(params.get("email"));
+            if (guestEmail == null || guestEmail.trim().isEmpty()) {
+                throw new ApiException("请填写邮箱！");
+            }
+            guestEmail = guestEmail.trim();
+            if (!EMAIL_PATTERN.matcher(guestEmail).matches() || guestEmail.length() > 100) {
+                throw new ApiException("邮箱格式不正确！");
+            }
+            guestWebsite = strVal(params.get("website"));
+            if (guestWebsite != null && !guestWebsite.trim().isEmpty()) {
+                guestWebsite = guestWebsite.trim();
+                if (guestWebsite.length() > 200 || !WEBSITE_PATTERN.matcher(guestWebsite).matches()) {
+                    throw new ApiException("网址格式不正确（需以 http:// 或 https:// 开头）！");
+                }
+            } else {
+                guestWebsite = null;
+            }
+        }
+
         String ip = clientIp(request);
-        if (anonymous) {
-            checkAnonymousRate(ip);
+        if (guest) {
+            // 游客留言按 IP 做轻量频率限制，避免被刷
+            checkGuestRate(ip);
         }
 
         // 文章评论：校验目标文章存在且允许评论，避免给不可见/关闭评论的文章刷评论
@@ -273,15 +305,18 @@ public class CommentController extends BaseController {
         }
 
         Comment comment = new Comment();
-        comment.setUserId(user == null ? 0L : user.getId());
-        comment.setUsername(user == null ? "匿名网友" : user.getUsername());
-        comment.setAvatar(user == null ? null : user.getAvatar());
-        comment.setIsAnonymous(0);
-        if (anonymous) {
-            comment.setUsername("匿名网友");
-            comment.setAvatar(null);
+        if (guest) {
+            comment.setUserId(0L);
+            comment.setUsername(guestNickname);
+            comment.setAvatar(gravatarUrl(guestEmail));
+            comment.setEmail(guestEmail);
+            comment.setWebsite(guestWebsite);
             comment.setIsAnonymous(1);
-            comment.setAnonymousAvatar(randomAnonymousAvatar());
+        } else {
+            comment.setUserId(user.getId());
+            comment.setUsername(user.getUsername());
+            comment.setAvatar(user.getAvatar());
+            comment.setIsAnonymous(0);
         }
         comment.setCommentContent(content);
         comment.setSource(source);
@@ -305,7 +340,7 @@ public class CommentController extends BaseController {
         comment.setBrowser(resolveBrowser(userAgent));
         comment.setOs(resolveOs(userAgent));
         comment.setCreateTime(new Date());
-        comment.setNickname(user == null ? null : user.getNickname());
+        comment.setNickname(guest ? guestNickname : user.getNickname());
         commentMapper.insert(comment);
 
         // 文章评论数维护：只更新计数列，避免把整篇文章正文重写一遍
@@ -315,22 +350,6 @@ public class CommentController extends BaseController {
             articleMapper.update(null, counter);
         }
         return Result.ok(comment);
-    }
-
-    /**
-     * 未登录匿名留言的轻量防刷：同一 IP 10 秒内只允许提交 1 条。
-     * 仅用内存 Map 记录最近提交时间，无新增组件；超过 2000 条时顺带清理 10 分钟前的记录。
-     */
-    private void checkAnonymousRate(String ip) {
-        long now = System.currentTimeMillis();
-        Long last = ANONYMOUS_LAST_POST.get(ip);
-        if (last != null && now - last < ANONYMOUS_INTERVAL_MS) {
-            throw new ApiException("操作太频繁，请稍后再试！");
-        }
-        ANONYMOUS_LAST_POST.put(ip, now);
-        if (ANONYMOUS_LAST_POST.size() > 2000) {
-            ANONYMOUS_LAST_POST.entrySet().removeIf(entry -> now - entry.getValue() > 600000L);
-        }
     }
 
     /** 置顶 / 取消置顶留言：仅站长可操作 */
@@ -402,8 +421,12 @@ public class CommentController extends BaseController {
         }
         wrapper.orderByDesc("create_time");
         Page<Comment> result = commentMapper.selectPage(page, wrapper);
-        // 后台列表额外提供 IP 字段（实体中 ip 带 @JsonIgnore，避免前台接口泄露）
-        result.getRecords().forEach(item -> item.setIpAddress(item.getIp()));
+        // 后台列表额外提供昵称、游客邮箱与 IP（实体中 email/ip 带 @JsonIgnore，避免前台接口泄露）
+        fillNickname(result.getRecords());
+        result.getRecords().forEach(item -> {
+            item.setIpAddress(item.getIp());
+            item.setEmailAddress(item.getEmail());
+        });
         return Result.ok(result);
     }
 

@@ -40,6 +40,8 @@ vates:
   upload-base-dir: ./resource
   # 上传文件对外访问地址前缀，与下方 resource-handler 映射保持一致
   upload-url-prefix: http://localhost:8081/resource/file
+  # 音乐文件存放目录（音乐管理上传/存放位置），线上由 nginx 以 /media/music/ 暴露
+  media-music-dir: ./media/music
   # 登录密码 AES 密钥（与前端 utils/constant.js 中 cryptojs_key 一致，不要修改）
   crypto-key: sarasarasarasara
   # 登录 token 签名密钥：必须通过环境变量 VATES_TOKEN_SECRET 显式配置（缺失或等于历史默认值将拒绝启动）
@@ -75,6 +77,20 @@ vates:
     # 轮询间隔：2 小时
     interval-ms: 7200000
     initial-delay-ms: 120000
+  # 评论者卡片：个人网站在线状态（5 分钟缓存）与 RSS 最新文章（6 小时缓存）
+  commenter-card:
+    # 站点在线状态探测超时
+    online-timeout-ms: 4000
+    # RSS/Atom 抓取超时
+    rss-timeout-ms: 5000
+    # 启动后首次预热延迟
+    warmup-delay-ms: 8000
+    # 定时刷新间隔：5 分钟（在线状态过期即刷新，RSS 仍按 6 小时）
+    refresh-interval-ms: 300000
+  # 在线人数：3 分钟未心跳视为离线，清理任务每分钟执行一次
+  online:
+    cleanup-initial-delay-ms: 60000
+    cleanup-interval-ms: 60000
   # 追番数据同步：拉取指定 B 站账号的追番列表（全部可覆盖）
   bilibili:
     enabled: true

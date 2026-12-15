@@ -78,6 +78,7 @@ import store from './store'
 import http from './utils/request'
 import common from './utils/common'
 import constant from './utils/constant'
+import avatar from './utils/avatar'
 import { applyTheme, startAutoTheme } from './utils/theme'
 // 注册正文自定义标签（joe-mtitle / joe-abtn / ...），供 v-html 渲染时自动升级
 import './utils/joeComponents'
@@ -143,6 +144,7 @@ provideGlobalConfig({ locale: zhCn }, app, true)
 app.config.globalProperties.$http = http
 app.config.globalProperties.$common = common
 app.config.globalProperties.$constant = constant
+app.config.globalProperties.$avatar = avatar
 
 // Element Plus 的全局方法（等价于全量安装时挂载的那几个）
 app.config.globalProperties.$message = ElMessage

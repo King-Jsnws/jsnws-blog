@@ -93,7 +93,7 @@
                 style="position: absolute"
                 v-once
                 lazy
-                :src="$store.state.webInfo.randomCover[Math.floor(Math.random() * $store.state.webInfo.randomCover.length)]"
+                :src="loginCover"
                 fit="cover">
         <template #error>
           <div class="image-slot"></div>
@@ -103,7 +103,7 @@
         <div class="user-header">
           <span class="identity-v-wrap">
             <el-avatar class="user-avatar" @click="changeDialog('修改头像')" :size="64"
-                       :src="currentUser.avatar"></el-avatar>
+                       :src="currentUser.avatar" :src-set="$avatar.srcSet(currentUser.avatar, 64)"></el-avatar>
             <span class="identity-v-badge" v-if="isBoss || isAiOwner || isAdmin" title="认证身份">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
             </span>
@@ -179,6 +179,12 @@
                       type="textarea"
                       show-word-limit></el-input>
           </div>
+          <div class="user-field">
+            <div class="user-label">个人网站</div>
+            <el-input v-model="currentUser.website"
+                      maxlength="255"
+                      placeholder="https://example.com（评论者卡片展示在线状态与最新文章）"></el-input>
+          </div>
         </div>
 
         <div class="user-actions">
@@ -248,7 +254,7 @@
           <el-button class="dialog-btn dialog-btn-secondary"
                      v-show="dialogTitle === '修改手机号' || dialogTitle === '绑定手机号' || dialogTitle === '修改邮箱' || dialogTitle === '绑定邮箱' || dialogTitle === '找回密码' || dialogTitle === '邮箱验证码'"
                      :disabled="codeString !== '验证码'"
-                     @click="getCode()">{{ codeString }}</el-button>
+                     @click="getCode()">{{ dialogTitle === '找回密码' && codeString === '验证码' ? '获取验证码' : codeString }}</el-button>
           <el-button class="dialog-btn dialog-btn-primary" @click="submitDialog()">提交</el-button>
         </div>
       </div>
@@ -259,6 +265,7 @@
 <script>
   import UploadPicture from "../components/common/UploadPicture.vue";
   import FloatInput from "../components/common/FloatInput.vue";
+  import { pickSiteBackground } from "../utils/siteBackground";
 
   export default {
     components: {
@@ -337,16 +344,7 @@
       }
     },
     created() {
-      const webInfo = this.$store.state.webInfo || {};
-      const covers = webInfo.randomCover || [];
-      if (covers.length > 0) {
-        this.loginCover = covers[Math.floor(Math.random() * covers.length)];
-      } else if (!this.$common.isEmpty(webInfo.backgroundImage)) {
-        // 老配置存的是未压缩的默认图路径，统一换成体积更小的 webp 版本
-        this.loginCover = webInfo.backgroundImage === '/images/home-default-bg.jpg'
-          ? '/images/home-default-bg.webp'
-          : webInfo.backgroundImage;
-      }
+      this.loginCover = pickSiteBackground(this.$store.state.webInfo);
     },
     beforeUnmount() {
       clearInterval(this.intervalCode);
@@ -534,6 +532,17 @@
         if (!this.$common.isEmpty(this.currentUser.introduction)) {
           user.introduction = this.currentUser.introduction.trim();
         }
+
+        // 个人网站：允许留空；填写时必须是 http/https 绝对地址
+        const website = this.currentUser.website ? this.currentUser.website.trim() : "";
+        if (website !== "" && !/^https?:\/\/[^\s]+$/i.test(website)) {
+          this.$message({
+            message: "个人网站需以 http:// 或 https:// 开头！",
+            type: "error"
+          });
+          return;
+        }
+        user.website = website;
 
         this.$confirm('确认保存？', '提示', {
           confirmButtonText: '确定',
@@ -1770,10 +1779,11 @@
     margin-top: 0;
   }
 
-  /* 弹窗输入框沿用 Element Plus 默认 4px 圆角，缺口起点略靠内避免压到圆角 */
+  /* 弹窗输入框与登录/注册表单保持一致：10px 圆角、同样的缺口起点与边框色 */
   .dialog-body :deep(.float-field) {
-    --float-radius: 4px;
-    --float-notch-left: 8px;
+    --float-radius: 10px;
+    --float-notch-left: 14px;
+    --float-border-color: rgba(148, 163, 184, 0.35);
   }
 
   /* 与登录/注册一致的深色边框可辨识度 */

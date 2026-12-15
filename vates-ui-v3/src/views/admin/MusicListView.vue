@@ -13,8 +13,8 @@
       <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
       <el-table-column label="封面" width="80" align="center">
         <template #default="scope">
-          <el-image v-if="scope.row.cover" lazy class="table-td-thumb" :src="scope.row.cover"
-                    :preview-src-list="[scope.row.cover]" fit="cover"></el-image>
+          <el-image v-if="scope.row.cover" lazy class="table-td-thumb table-td-thumb--preview" :src="scope.row.cover"
+                    fit="cover" @click="previewCover(scope.row.cover)"></el-image>
           <span v-else class="empty-text">—</span>
         </template>
       </el-table-column>
@@ -65,8 +65,8 @@
         <el-form-item label="封面">
           <div class="media-row">
             <el-input v-model="form.cover" placeholder="封面图片地址，留空则不显示"></el-input>
-            <el-image v-if="form.cover" class="media-thumb" :preview-src-list="[form.cover]"
-                      :src="form.cover" fit="cover"></el-image>
+            <el-image v-if="form.cover" class="media-thumb media-thumb--preview"
+                      :src="form.cover" fit="cover" @click="previewCover(form.cover)"></el-image>
           </div>
           <UploadPicture :isAdmin="true" :prefix="'musicCover'" style="margin-top: 10px"
                          @addPicture="addCover" :maxSize="2" :maxNumber="1"></UploadPicture>
@@ -159,6 +159,10 @@
       addCover(picture) {
         this.form.cover = picture;
       },
+      // 封面预览：走站内轻量预览层，不再使用会铺满整页的图片查看器
+      previewCover(url) {
+        this.$common.previewImage(url);
+      },
       addAudio(file) {
         this.form.url = file;
       },
@@ -239,6 +243,11 @@
     width: 44px;
     height: 44px;
     border-radius: 8px;
+  }
+
+  .table-td-thumb--preview,
+  .media-thumb--preview {
+    cursor: zoom-in;
   }
 
   .empty-text {

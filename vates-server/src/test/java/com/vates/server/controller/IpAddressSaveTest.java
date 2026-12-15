@@ -85,6 +85,7 @@ class IpAddressSaveTest {
                 org.mockito.Mockito.mock(SortMapper.class), org.mockito.Mockito.mock(LabelMapper.class),
                 articleMapper, userMapper, treeHoleMapper,
                 org.mockito.Mockito.mock(ResourcePathMapper.class),
+                org.mockito.Mockito.mock(com.vates.server.mapper.ResourceMapper.class),
                 org.mockito.Mockito.mock(com.vates.server.mapper.LoveAlbumMapper.class),
                 org.mockito.Mockito.mock(FriendMapper.class),
                 org.mockito.Mockito.mock(FriendMonitorJob.class), org.mockito.Mockito.mock(HistoryMapper.class),
@@ -97,13 +98,14 @@ class IpAddressSaveTest {
 
         CommentController commentController = new CommentController(commentMapper,
                 org.mockito.Mockito.mock(com.vates.server.mapper.CommentLikeMapper.class),
-                userMapper, articleMapper, webInfoMapper, ipLocationUtil, OBJECT_MAPPER);
+                userMapper, articleMapper, ipLocationUtil);
         commentMockMvc = MockMvcBuilders.standaloneSetup(commentController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
 
         WeiYanController weiYanController = new WeiYanController(weiYanMapper,
-                org.mockito.Mockito.mock(com.vates.server.mapper.WeiYanLikeMapper.class), treeHoleMapper);
+                org.mockito.Mockito.mock(com.vates.server.mapper.WeiYanLikeMapper.class), treeHoleMapper,
+                userMapper);
         weiYanMockMvc = MockMvcBuilders.standaloneSetup(weiYanController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();

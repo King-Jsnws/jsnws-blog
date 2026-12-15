@@ -10,7 +10,7 @@
         </el-icon>
       </button>
       <div class="admin-breadcrumb">
-        <span>Vates 后台管理</span>
+        <span>{{ siteName }} 后台管理</span>
         <el-icon class="sep">
           <ArrowRight/>
         </el-icon>
@@ -92,6 +92,7 @@
 <script>
   import ThemeToggle from '../common/ThemeToggle.vue'
   import { clearAdminEntry } from '../../utils/adminEntry'
+  import { resolveSiteName } from '../../utils/siteBrand'
 
   export default {
     name: "MyHeader",
@@ -101,7 +102,7 @@
     props: {
       title: {
         type: String,
-        default: "Vates 后台管理"
+        default: "后台管理"
       },
       collapsed: {
         type: Boolean,
@@ -127,6 +128,11 @@
     computed: {
       admin() {
         return this.$store.state.currentAdmin || {};
+      },
+
+      // 后台头部品牌文案与侧栏同源，取后台站点配置
+      siteName() {
+        return resolveSiteName(this.$store.state.webInfo);
       },
 
       adminName() {

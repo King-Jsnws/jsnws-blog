@@ -1,17 +1,20 @@
 package com.vates.server.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vates.server.common.AesUtil;
 import com.vates.server.common.ApiException;
 import com.vates.server.common.Result;
+import com.vates.server.common.SafeHttpFetcher;
 import com.vates.server.common.TokenUtil;
 import com.vates.server.common.UserRole;
 import com.vates.server.entity.SysUser;
 import com.vates.server.entity.WebInfo;
 import com.vates.server.mapper.SysUserMapper;
 import com.vates.server.mapper.WebInfoMapper;
+import com.vates.server.service.CommenterCardService;
 import com.vates.server.service.MailService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,6 +44,7 @@ public class UserController extends BaseController {
     private final AesUtil aesUtil;
     private final ObjectMapper objectMapper;
     private final MailService mailService;
+    private final CommenterCardService commenterCardService;
 
     @Value("${vates.boss-user-id}")
     private Long bossUserId;
@@ -66,13 +70,14 @@ public class UserController extends BaseController {
 
     public UserController(SysUserMapper userMapper, WebInfoMapper webInfoMapper,
                           TokenUtil tokenUtil, AesUtil aesUtil, ObjectMapper objectMapper,
-                          MailService mailService) {
+                          MailService mailService, CommenterCardService commenterCardService) {
         this.userMapper = userMapper;
         this.webInfoMapper = webInfoMapper;
         this.tokenUtil = tokenUtil;
         this.aesUtil = aesUtil;
         this.objectMapper = objectMapper;
         this.mailService = mailService;
+        this.commenterCardService = commenterCardService;
     }
 
     /** 登录（表单提交，密码为前端 AES 加密后的密文，直接密文比对） */
@@ -180,11 +185,31 @@ public class UserController extends BaseController {
         if (body.containsKey("introduction")) {
             user.setIntroduction(str(body.get("introduction")));
         }
+        if (body.containsKey("website")) {
+            user.setWebsite(validateWebsite(str(body.get("website"))));
+        }
         if (body.containsKey("avatar")) {
             user.setAvatar(str(body.get("avatar")));
         }
         userMapper.updateById(user);
+        if (body.containsKey("website")) {
+            // updateById 会忽略 null，清空网站时需显式把列置为 NULL
+            UpdateWrapper<SysUser> update = new UpdateWrapper<>();
+            update.eq("id", user.getId()).set("website", user.getWebsite());
+            userMapper.update(null, update);
+            // 网站变更后刷新卡片展示（在线状态 + RSS 异步预热）
+            commenterCardService.refreshUserWebsite(user.getId(), user.getWebsite());
+        }
         return Result.ok(safeUser(user));
+    }
+
+    /** 个人网站地址校验：只允许 http/https 绝对地址，空值表示清空 */
+    private String validateWebsite(String website) {
+        try {
+            return SafeHttpFetcher.validateWebsite(website);
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(e.getMessage());
+        }
     }
 
     /** 修改手机号/邮箱/密码（已登录） */
@@ -347,6 +372,7 @@ public class UserController extends BaseController {
         map.put("avatar", user.getAvatar());
         map.put("gender", user.getGender());
         map.put("introduction", user.getIntroduction());
+        map.put("website", user.getWebsite());
         map.put("email", user.getEmail());
         map.put("phoneNumber", user.getPhoneNumber());
         map.put("subscribe", user.getSubscribe());

@@ -16,10 +16,10 @@
               共 {{ pagination.total }} 条随笔，记录生活里的碎片
             </p>
           </div>
-          <!-- 站长专用发布入口：登录判断与导航栏「后台」入口一致 -->
+          <!-- 主理人专用发布入口：非主理人登录时不显示 -->
           <button class="jotting-compose-btn"
                   type="button"
-                  v-if="adminLoggedIn"
+                  v-if="isBossUser"
                   @click="toggleComposer">
             <el-icon><EditPen /></el-icon>
             <span>{{ composerVisible ? '收起' : '写随笔' }}</span>
@@ -27,7 +27,7 @@
         </div>
 
         <!-- 内嵌编辑器：沿用随笔卡片的深色圆角卡片样式 -->
-        <div class="jotting-composer shadow-box" v-if="adminLoggedIn && composerVisible">
+        <div class="jotting-composer shadow-box" v-if="isBossUser && composerVisible">
           <textarea class="jotting-textarea"
                     v-model="draft"
                     rows="4"
@@ -66,7 +66,8 @@
                  v-for="jotting in jottingList"
                  :key="jotting.id">
           <div class="jotting-meta">
-            <el-avatar shape="circle" :size="38" :src="authorAvatar"></el-avatar>
+            <el-avatar shape="circle" :size="38" :src="authorAvatar"
+                       :src-set="$avatar.srcSet(authorAvatar, 38)"></el-avatar>
             <div class="meta-text">
               <div class="author-row">
                 <span class="author-name">{{ authorName }}</span>
@@ -190,9 +191,14 @@
         const title = Array.isArray(info.webTitle) ? info.webTitle.join('') : info.webTitle
         return this.$common.isEmpty(title) ? '' : title
       },
-      // 站长登录判断：与 HomeLayout 导航栏「后台」入口完全一致
-      adminLoggedIn() {
-        return !this.$common.isEmpty(this.$store.state.currentAdmin) && Boolean(localStorage.getItem('adminToken'))
+      // 仅主理人可发布随笔：口径与路由守卫的站长判定一致，普通用户与管理员都不显示入口
+      isBossUser() {
+        const user = this.$store.state.currentUser
+        if (this.$common.isEmpty(user)) {
+          return false
+        }
+        return user.isBoss === true ||
+          (Number(user.id) === Number(this.$constant.userId) && Number(user.userType) === 1)
       }
     },
     created() {

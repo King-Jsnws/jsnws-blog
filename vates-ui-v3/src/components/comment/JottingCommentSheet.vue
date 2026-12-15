@@ -9,9 +9,14 @@
 
           <div class="js-thread" v-for="item in comments" :key="item.id">
             <div class="js-comment">
-              <div class="js-avatar">
-                <img v-if="!$common.isEmpty(item.avatar)" :src="item.avatar" alt=""
-                     loading="lazy" decoding="async" @error="item.avatar = ''"/>
+              <div class="js-avatar"
+                   :class="{ 'js-avatar-cardable': isCardEnabled(item) }"
+                   @mouseenter="onAvatarEnter(item, $event)"
+                   @mouseleave="onAvatarLeave"
+                   @click="onAvatarClick(item, $event)">
+                <img v-if="!$common.isEmpty(displayAvatar(item))" :src="displayAvatar(item)" alt=""
+                     :srcset="$avatar.srcSet(displayAvatar(item), 36)"
+                     loading="lazy" decoding="async" @error="onAvatarError(item)"/>
                 <span v-else>{{ displayName(item).charAt(0) }}</span>
               </div>
               <div class="js-main">
@@ -34,9 +39,14 @@
 
             <!-- 楼中楼只展开一层：直接平铺子评论，不再向下递归 -->
             <div class="js-comment js-child" v-for="child in childListOf(item)" :key="child.id">
-              <div class="js-avatar">
-                <img v-if="!$common.isEmpty(child.avatar)" :src="child.avatar" alt=""
-                     loading="lazy" decoding="async" @error="child.avatar = ''"/>
+              <div class="js-avatar"
+                   :class="{ 'js-avatar-cardable': isCardEnabled(child) }"
+                   @mouseenter="onAvatarEnter(child, $event)"
+                   @mouseleave="onAvatarLeave"
+                   @click="onAvatarClick(child, $event)">
+                <img v-if="!$common.isEmpty(displayAvatar(child))" :src="displayAvatar(child)" alt=""
+                     :srcset="$avatar.srcSet(displayAvatar(child), 30)"
+                     loading="lazy" decoding="async" @error="onAvatarError(child)"/>
                 <span v-else>{{ displayName(child).charAt(0) }}</span>
               </div>
               <div class="js-main">
@@ -104,12 +114,21 @@
         </template>
         <div v-else class="js-login-tip" @click="goLogin">登录后参与评论</div>
       </footer>
+
+      <CommenterCard :open="cardVisible"
+                     :user-id="cardUserId"
+                     :comment-id="cardCommentId"
+                     :anchor-el="cardAnchorEl"
+                     @close="closeCommenterCard"
+                     @keep="keepCommenterCard"
+                     @release="releaseCommenterCard"/>
     </section>
   </transition>
 </template>
 
 <script>
   import EmojiPanel from './EmojiPanel.vue'
+  import CommenterCard from './CommenterCard.vue'
   import { emojiUrl, renderEmojiImages } from '../../utils/emoji'
 
   export default {
@@ -125,7 +144,8 @@
       }
     },
     components: {
-      EmojiPanel
+      EmojiPanel,
+      CommenterCard
     },
     emits: ['changeTotal'],
     data() {
@@ -139,7 +159,14 @@
         draft: '',
         savedRange: null,
         submitting: false,
-        likingIds: {}
+        likingIds: {},
+        // 评论者卡片：随笔评论区与文章/留言一致
+        cardVisible: false,
+        cardUserId: 0,
+        cardCommentId: 0,
+        cardAnchorEl: null,
+        cardOpenTimer: null,
+        cardCloseTimer: null
       }
     },
     computed: {
@@ -157,7 +184,97 @@
         }
       }
     },
+    beforeUnmount() {
+      this.clearCardOpenTimer()
+      this.clearCardCloseTimer()
+    },
     methods: {
+      // ===== 评论者卡片：随笔评论区 =====
+      isCardEnabled(comment) {
+        return comment != null && (Number(comment.userId) > 0 || Number(comment.id) > 0)
+      },
+      isFinePointer() {
+        return navigator.maxTouchPoints === 0
+      },
+      onAvatarEnter(comment, event) {
+        if (!this.isCardEnabled(comment) || !this.isFinePointer()) {
+          return
+        }
+        this.clearCardCloseTimer()
+        this.clearCardOpenTimer()
+        const anchor = event.currentTarget
+        this.cardOpenTimer = setTimeout(() => this.openCommenterCard(comment, anchor), 160)
+      },
+      onAvatarLeave() {
+        if (!this.isFinePointer()) {
+          return
+        }
+        this.clearCardOpenTimer()
+        this.scheduleCardClose()
+      },
+      onAvatarClick(comment, event) {
+        if (!this.isCardEnabled(comment)) {
+          return
+        }
+        event.stopPropagation()
+        this.clearCardOpenTimer()
+        if (this.cardVisible && Number(this.cardCommentId) === Number(comment.id)) {
+          this.closeCommenterCard()
+          return
+        }
+        this.openCommenterCard(comment, event.currentTarget)
+      },
+      openCommenterCard(comment, anchor) {
+        this.clearCardCloseTimer()
+        this.cardUserId = Number(comment.userId) || 0
+        this.cardCommentId = Number(comment.id) || 0
+        this.cardAnchorEl = anchor
+        this.cardVisible = true
+      },
+      closeCommenterCard() {
+        this.clearCardOpenTimer()
+        this.clearCardCloseTimer()
+        this.cardVisible = false
+      },
+      keepCommenterCard() {
+        this.clearCardCloseTimer()
+      },
+      releaseCommenterCard() {
+        if (this.isFinePointer()) {
+          this.scheduleCardClose()
+        }
+      },
+      scheduleCardClose() {
+        this.clearCardCloseTimer()
+        this.cardCloseTimer = setTimeout(() => {
+          this.cardVisible = false
+          this.cardCloseTimer = null
+        }, 220)
+      },
+      clearCardOpenTimer() {
+        if (this.cardOpenTimer) {
+          clearTimeout(this.cardOpenTimer)
+          this.cardOpenTimer = null
+        }
+      },
+      clearCardCloseTimer() {
+        if (this.cardCloseTimer) {
+          clearTimeout(this.cardCloseTimer)
+          this.cardCloseTimer = null
+        }
+      },
+      displayAvatar(comment) {
+        return comment.isAnonymous === 1 && !this.$common.isEmpty(comment.anonymousAvatar)
+          ? comment.anonymousAvatar
+          : comment.avatar
+      },
+      onAvatarError(comment) {
+        if (comment.isAnonymous === 1) {
+          comment.anonymousAvatar = ''
+        } else {
+          comment.avatar = ''
+        }
+      },
       open() {
         this.comments = []
         this.total = 0
@@ -526,6 +643,16 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+
+  /* 可打开评论者卡片的头像 */
+  .js-avatar-cardable {
+    cursor: pointer;
+    transition: box-shadow 0.18s ease;
+  }
+
+  .js-avatar-cardable:hover {
+    box-shadow: 0 0 0 2px rgba(15, 159, 145, 0.45);
   }
 
   .js-main {

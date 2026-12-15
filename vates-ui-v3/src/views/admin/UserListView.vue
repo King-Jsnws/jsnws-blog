@@ -41,6 +41,20 @@
           </el-table-column>
           <el-table-column prop="phoneNumber" label="手机号" align="center"></el-table-column>
           <el-table-column prop="email" label="邮箱" align="center"></el-table-column>
+          <el-table-column label="个人网站" align="center" width="200">
+            <template #default="scope">
+              <div class="website-cell">
+                <a v-if="scope.row.website"
+                   class="website-link"
+                   :href="scope.row.website"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   :title="scope.row.website">{{ websiteHost(scope.row.website) }}</a>
+                <span v-else class="website-empty">未填写</span>
+                <el-icon class="website-edit" title="修改个人网站" @click="editWebsite(scope.row)"><Edit/></el-icon>
+              </div>
+            </template>
+          </el-table-column>
           <el-table-column label="赞赏" width="190" align="center">
             <template #default="scope">
               <div class="admire-cell">
@@ -192,6 +206,32 @@
       </template>
     </el-dialog>
 
+    <!-- 修改个人网站弹窗：只改 website 一个字段，留空表示清除 -->
+    <el-dialog class="admin-dialog"
+               title="修改个人网站"
+               v-model="websiteVisible"
+               width="30%"
+               :before-close="handleWebsiteClose"
+               :append-to-body="true"
+               destroy-on-close
+               center>
+      <div class="username-form">
+        <el-input v-model="websiteForm.website"
+                  maxlength="255"
+                  clearable
+                  placeholder="https://example.com"
+                  @keyup.enter="saveWebsite()"/>
+        <p class="username-form-tip">只支持 http:// 或 https:// 绝对地址，留空表示清除</p>
+      </div>
+
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="handleWebsiteClose()">取 消</el-button>
+          <el-button type="primary" :loading="websiteSaving" @click="saveWebsite()">确 定</el-button>
+        </span>
+      </template>
+    </el-dialog>
+
     <!-- 新增用户弹窗 -->
     <el-dialog class="admin-dialog"
                title="新增用户"
@@ -260,6 +300,12 @@
         usernameForm: {
           id: null,
           username: ""
+        },
+        websiteVisible: false,
+        websiteSaving: false,
+        websiteForm: {
+          id: null,
+          website: ""
         },
         createVisible: false,
         createSaving: false,
@@ -489,6 +535,66 @@
             });
           });
       },
+      // ===== 个人网站 =====
+      websiteHost(url) {
+        try {
+          return String(url).replace(/^https?:\/\//i, "").replace(/\/$/, "");
+        } catch (e) {
+          return url;
+        }
+      },
+      editWebsite(user) {
+        this.websiteForm = {
+          id: user.id,
+          website: user.website || ""
+        };
+        this.websiteVisible = true;
+      },
+      handleWebsiteClose() {
+        this.websiteForm = {
+          id: null,
+          website: ""
+        };
+        this.websiteSaving = false;
+        this.websiteVisible = false;
+      },
+      saveWebsite() {
+        if (this.websiteSaving) {
+          return;
+        }
+        const value = String(this.websiteForm.website || "").trim();
+        if (value !== "" && !/^https?:\/\/[^\s]+$/i.test(value)) {
+          this.$message({
+            message: "个人网站需以 http:// 或 https:// 开头！",
+            type: "warning"
+          });
+          return;
+        }
+        const userId = this.websiteForm.id;
+        this.websiteSaving = true;
+        this.$http.get(this.$constant.baseURL + "/admin/user/updateWebsite", {
+          userId: userId,
+          website: value
+        }, true)
+          .then(() => {
+            const user = this.users.find(item => item.id === userId);
+            if (user) {
+              user.website = value;
+            }
+            this.handleWebsiteClose();
+            this.$message({
+              message: "个人网站修改成功！",
+              type: "success"
+            });
+          })
+          .catch((error) => {
+            this.websiteSaving = false;
+            this.$message({
+              message: error.message,
+              type: "error"
+            });
+          });
+      },
       openCreate() {
         this.createForm = {
           username: "",
@@ -644,6 +750,45 @@
     align-items: center;
     gap: 6px;
     cursor: pointer;
+  }
+
+  /* 个人网站列：链接 + 编辑图标 */
+  .website-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+  }
+
+  .website-link {
+    max-width: 150px;
+    overflow: hidden;
+    color: var(--admin-primary, #4c6fff);
+    font-size: 12px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-decoration: none;
+  }
+
+  .website-link:hover {
+    text-decoration: underline;
+  }
+
+  .website-empty {
+    color: var(--maxGreyFont);
+    font-size: 12px;
+  }
+
+  .website-edit {
+    flex: none;
+    color: var(--admin-primary, #4c6fff);
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 0.18s ease;
+  }
+
+  .website-edit:hover {
+    opacity: 1;
   }
 
   /* AI 站长账号 / 昵称：与专属徽章同色，仅 user_type=5 命中 */

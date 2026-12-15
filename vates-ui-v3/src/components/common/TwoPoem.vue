@@ -22,6 +22,8 @@
   </div>
 </template>
 <script>
+  import { pickSiteBackground } from "../../utils/siteBackground";
+
   export default {
     props: {
       isHitokoto: {
@@ -63,19 +65,9 @@
     },
 
     computed: {
-      // 与首页保持一致：后台指定的背景图 > 后台随机封面 > 本地默认背景图
+      // 与首页共用同一套随机背景规则
       poemBackground() {
-        const webInfo = this.$store.state.webInfo || {};
-        if (!this.$common.isEmpty(webInfo.backgroundImage)) {
-          // 老配置存的是未压缩的默认图路径，统一换成体积更小的 webp 版本
-          return webInfo.backgroundImage === '/images/home-default-bg.jpg'
-            ? '/images/home-default-bg.webp'
-            : webInfo.backgroundImage;
-        }
-        if (!this.$common.isEmpty(webInfo.randomCover)) {
-          return webInfo.randomCover[Math.floor(Math.random() * webInfo.randomCover.length)];
-        }
-        return '/images/home-default-bg.webp';
+        return pickSiteBackground(this.$store.state.webInfo);
       }
     },
 

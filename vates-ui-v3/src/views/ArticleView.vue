@@ -212,7 +212,8 @@
                modal-class="article-copy"
                center>
       <div style="display: flex;align-items: center;flex-direction: column">
-        <el-avatar shape="square" :size="35" :src="$store.state.webInfo.avatar"></el-avatar>
+        <el-avatar shape="square" :size="35" :src="$store.state.webInfo.avatar"
+                   :src-set="$avatar.srcSet($store.state.webInfo.avatar, 35)"></el-avatar>
         <div class="copyright-container">
           <p>
             {{ $store.state.webInfo.webName }}是指运行在{{ $constant.host }}域名及相关子域名上的网站，本条款描述了{{ $store.state.webInfo.webName }}的网站版权声明：

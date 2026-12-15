@@ -2,7 +2,10 @@
   <!-- 站点信息卡：首页及各页面左侧栏共用，保持结构与样式唯一 -->
   <div class="card-content1 background-opacity">
     <div class="card-banner"></div>
-    <el-avatar class="user-avatar" :size="90" :src="webInfo.avatar || '/images/default-avatar.webp'"></el-avatar>
+    <!-- 头像按显示尺寸 90px 的 1x/2x/3x 取图：站点头像用原始上传图，缺失时用 180/360/540 三档默认图 -->
+    <el-avatar class="user-avatar" :size="90"
+               :src="webInfo.avatar || $avatar.DEFAULT_AVATAR"
+               :src-set="webInfo.avatar ? $avatar.srcSet(webInfo.avatar, 90) : $avatar.DEFAULT_AVATAR_SRCSET"></el-avatar>
     <div class="web-name">{{ownerName}}</div>
     <div class="web-desc">{{ webInfo.description || webInfo.footer }}</div>
     <div class="web-info">

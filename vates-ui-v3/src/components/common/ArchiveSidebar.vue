@@ -193,6 +193,7 @@
   import { fetchAllArticles } from '../../utils/article';
   import { sharedGet } from '../../utils/sharedGet';
   import { afterFirstPaint } from '../../utils/afterPaint';
+  import { pickSiteBackground } from '../../utils/siteBackground';
 
   const WEEK_EN = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 
@@ -467,7 +468,7 @@
       }
     },
     created() {
-      // 每次进入页面随机一张后台配置的背景图（randomCover → backgroundImage → 本地兜底）
+      // 每次进入页面按全站规则取一张背景图（指定背景图 → 随机背景 → 本地兜底）
       this.pickGreetingBg();
       this.clockTimer = setInterval(() => {
         this.now = new Date();
@@ -492,21 +493,9 @@
       clearTimeout(this.midnightTimer);
     },
     methods: {
-      // 问候卡背景：直接用后台 webInfo 下发的随机背景配置，不在前端写死资源列表
+      // 问候卡背景：与全站随机背景共用同一套取图规则
       pickGreetingBg() {
-        const info = this.webInfo || {};
-        const covers = Array.isArray(info.randomCover) ? info.randomCover.filter(Boolean) : [];
-        if (covers.length) {
-          this.greetingBg = covers[Math.floor(Math.random() * covers.length)];
-          return;
-        }
-        if (info.backgroundImage) {
-          this.greetingBg = info.backgroundImage === '/images/home-default-bg.jpg'
-            ? '/images/home-default-bg.webp'
-            : info.backgroundImage;
-          return;
-        }
-        this.greetingBg = '/images/greeting/greeting-01-320x180.jpg';
+        this.greetingBg = pickSiteBackground(this.webInfo, '/images/greeting/greeting-01-320x180.jpg');
       },
       // 版本号跟随更新日志：接口不可用或没有版本字段时展示静态兜底
       loadChangelogVersion() {

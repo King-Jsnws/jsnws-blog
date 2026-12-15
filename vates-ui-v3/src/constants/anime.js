@@ -1,4 +1,4 @@
-// B 站分类（season_type）的唯一映射来源，前台追番页与后台追番管理共用
+// B 站分类（season_type）的唯一映射来源，前台哔哩哔哩页与后台哔哩哔哩页共用
 export const SEASON_TYPES = {
   1: "番剧",
   2: "电影",

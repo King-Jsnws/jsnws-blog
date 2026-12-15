@@ -48,6 +48,25 @@ const routes = [
         component: () => import('../views/ArchiveView.vue')
       },
       {
+        // 我的设备：当前登录用户自己的设备与最近活跃记录
+        path: '/devices',
+        name: 'devices',
+        component: () => import('../views/DevicesView.vue')
+      },
+      {
+        // 订阅页：内容分别读取 /rss.xml 与 /atom.xml，共用一个页面组件
+        path: '/rss',
+        name: 'rss',
+        meta: { feed: 'rss' },
+        component: () => import('../views/SubscribeView.vue')
+      },
+      {
+        path: '/atom',
+        name: 'atom',
+        meta: { feed: 'atom' },
+        component: () => import('../views/SubscribeView.vue')
+      },
+      {
         path: '/sort',
         name: 'sort',
         component: () => import('../views/SortView.vue')
@@ -97,6 +116,12 @@ const routes = [
         path: '/message',
         name: 'message',
         component: () => import('../views/MessageView.vue')
+      },
+      {
+        // 留言墙：卡片墙形式的留言列表，数据接留言页同一套 comment(message) 接口
+        path: '/wall',
+        name: 'wall',
+        component: () => import('../views/WallView.vue')
       },
       {
         path: '/about',
@@ -204,6 +229,12 @@ const routes = [
         component: () => import('../views/admin/InteractionManageView.vue')
       },
       {
+        // 留言墙管理已并入互动管理，旧地址保留并跳到留言墙分区
+        path: '/wallList',
+        name: 'wallList',
+        redirect: { path: '/interaction', query: { tab: 'wall' } }
+      },
+      {
         path: '/commentList',
         name: 'commentList',
         redirect: { path: '/interaction', query: { tab: 'comments' } }
@@ -232,6 +263,11 @@ const routes = [
         path: '/musicList',
         name: 'musicList',
         component: () => import('../views/admin/MusicListView.vue')
+      },
+      {
+        path: '/deviceList',
+        name: 'deviceList',
+        component: () => import('../views/admin/DeviceListView.vue')
       },
       {
         path: '/friendList',
@@ -301,6 +337,7 @@ const ADMIN_ROLE_PATHS = {
   '/changelogList': [1],
   '/animeList': [1, 2, 5],
   '/musicList': [1, 2, 5],
+  '/deviceList': [1, 2, 5],
   '/photoList': [1, 2, 5],
   '/userList': [1],
   '/webEdit': [1],

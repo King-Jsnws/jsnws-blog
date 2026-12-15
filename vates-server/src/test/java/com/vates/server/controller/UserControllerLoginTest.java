@@ -9,6 +9,7 @@ import com.vates.server.entity.SysUser;
 import com.vates.server.mapper.SysUserMapper;
 import com.vates.server.mapper.WebInfoMapper;
 import com.vates.server.service.MailService;
+import com.vates.server.service.CommenterCardService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -47,6 +48,8 @@ class UserControllerLoginTest {
     private SysUserMapper userMapper;
     @Mock
     private WebInfoMapper webInfoMapper;
+    @Mock
+    private CommenterCardService commenterCardService;
 
     private TokenUtil tokenUtil;
     private MockMvc mockMvc;
@@ -61,7 +64,7 @@ class UserControllerLoginTest {
         ReflectionTestUtils.setField(aesUtil, "key", "sarasarasarasara");
 
         UserController controller = new UserController(userMapper, webInfoMapper, tokenUtil, aesUtil,
-                OBJECT_MAPPER, new MailService(null, null, OBJECT_MAPPER, false));
+                OBJECT_MAPPER, new MailService(null, null, OBJECT_MAPPER, false), commenterCardService);
 
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())

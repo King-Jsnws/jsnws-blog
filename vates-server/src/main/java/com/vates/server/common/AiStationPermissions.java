@@ -71,6 +71,11 @@ public final class AiStationPermissions {
             "/webInfo/saveMusic",
             "/webInfo/updateMusic",
             "/webInfo/deleteMusic",
+            // 我的设备（后台手工配置）
+            "/webInfo/listAdminDevice",
+            "/webInfo/saveDevice",
+            "/webInfo/updateDevice",
+            "/webInfo/deleteDevice",
             // 追番接入配置与同步：页面已对 AI 站长开放，接口必须精确对应（不做前缀放行）
             "/webInfo/getBilibiliConfig",
             "/webInfo/saveBilibiliConfig",

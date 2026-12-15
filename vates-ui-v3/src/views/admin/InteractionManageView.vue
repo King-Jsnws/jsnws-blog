@@ -2,7 +2,7 @@
   <div class="admin-card">
     <div class="admin-page-head">
       <h2>互动管理</h2>
-      <p>集中查看与清理文章评论、站点留言和首页弹幕。</p>
+      <p>集中查看与清理文章评论、站点留言、留言墙和首页弹幕。</p>
     </div>
 
     <div class="admin-tabbar" role="tablist" aria-label="互动内容类型">
@@ -75,6 +75,30 @@
             <span v-else>{{ scope.row.nickname || scope.row.username }}</span>
           </template>
         </el-table-column>
+        <el-table-column label="昵称" width="110" align="center">
+          <template #default="scope">
+            <span class="ellipsis-cell" :title="scope.row.nickname || scope.row.username">
+              {{ scope.row.nickname || scope.row.username || '—' }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="邮箱" width="170" align="center">
+          <template #default="scope">
+            <span v-if="scope.row.emailAddress" class="ellipsis-cell" :title="scope.row.emailAddress">
+              {{ scope.row.emailAddress }}
+            </span>
+            <span v-else class="empty-text">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="网址" width="150" align="center">
+          <template #default="scope">
+            <a v-if="scope.row.website" class="ellipsis-cell link-cell" :href="scope.row.website"
+               :title="scope.row.website" target="_blank" rel="noopener noreferrer">
+              {{ scope.row.website }}
+            </a>
+            <span v-else class="empty-text">—</span>
+          </template>
+        </el-table-column>
         <el-table-column prop="commentContent" label="留言内容" min-width="200" align="center">
           <template #default="scope">
             <span class="content-cell" :title="scope.row.commentContent">{{ scope.row.commentContent }}</span>
@@ -106,6 +130,87 @@
                        :page-size="messagePagination.size"
                        :total="messagePagination.total"
                        @current-change="handleMessagePageChange">
+        </el-pagination>
+      </div>
+    </div>
+
+    <!-- 留言墙 -->
+    <div v-show="activeTab === 'wall'" class="tab-panel" role="tabpanel">
+      <div class="handle-box">
+        <el-select v-model="wallPagination.category" placeholder="全部分类" clearable
+                   style="width: 160px; margin-right: 10px; margin-bottom: 10px">
+          <el-option v-for="item in wallCategories" :key="item.value"
+                     :label="item.label" :value="item.value"></el-option>
+        </el-select>
+        <el-input class="my-input" style="width: 240px; margin-right: 10px; margin-bottom: 10px"
+                  v-model="wallPagination.keyword" clearable
+                  placeholder="搜索昵称 / 留言内容" @keyup.enter="searchWall()"></el-input>
+        <el-button type="primary" icon="Search" @click="searchWall()">搜索</el-button>
+        <el-button type="danger" @click="clearWallSearch()">清除参数</el-button>
+      </div>
+      <el-table v-loading="wallLoading" :data="wallList" border class="table" header-cell-class-name="table-header">
+        <el-table-column prop="id" label="ID" width="50" align="center"></el-table-column>
+        <el-table-column label="昵称" width="100" align="center">
+          <template #default="scope">
+            <span class="ellipsis-cell" :title="scope.row.nickname">{{ scope.row.nickname || '匿名网友' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="邮箱" width="160" align="center">
+          <template #default="scope">
+            <span v-if="scope.row.email" class="ellipsis-cell" :title="scope.row.email">{{ scope.row.email }}</span>
+            <span v-else class="empty-text">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="网址" width="150" align="center">
+          <template #default="scope">
+            <a v-if="scope.row.website" class="ellipsis-cell link-cell" :href="scope.row.website"
+               :title="scope.row.website" target="_blank" rel="noopener noreferrer">
+              {{ scope.row.website }}
+            </a>
+            <span v-else class="empty-text">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="分类" width="115" align="center">
+          <template #default="scope">
+            <el-tag :type="wallCategoryTagType(scope.row.category)" effect="light" size="small">
+              {{ wallCategoryLabel(scope.row.category) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="配色" width="95" align="center">
+          <template #default="scope">
+            <template v-if="scope.row.color">
+              <span class="wall-swatch" :style="wallSwatchStyle(scope.row.color)"
+                    :title="scope.row.color"></span>
+              <span class="wall-color-text">{{ scope.row.color }}</span>
+            </template>
+            <span v-else class="empty-text">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="message" label="留言内容" min-width="180" align="center">
+          <template #default="scope">
+            <span class="content-cell" :title="scope.row.message">{{ scope.row.message }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="IP地址" width="120" align="center">
+          <template #default="scope">
+            <span>{{ scope.row.ipAddress || '—' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createTime" label="创建时间" width="145" align="center"></el-table-column>
+        <el-table-column label="操作" width="85" align="center">
+          <template #default="scope">
+            <el-button type="text" icon="Delete" style="color: var(--orangeRed)"
+                       @click="handleDeleteWall(scope.row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div class="pagination">
+        <el-pagination background layout="total, prev, pager, next"
+                       :current-page="wallPagination.current"
+                       :page-size="wallPagination.size"
+                       :total="wallPagination.total"
+                       @current-change="handleWallPageChange">
         </el-pagination>
       </div>
     </div>
@@ -160,7 +265,25 @@
 </template>
 
 <script>
-  const TABS = ["comments", "messages", "barrage"];
+  const TABS = ["comments", "messages", "wall", "barrage"];
+
+  // 留言墙分类与前台 /wall 的取值、文案保持一致
+  const WALL_CATEGORIES = [
+    {value: "info", label: "想对我说的话", tag: "primary"},
+    {value: "suggest", label: "对我的建议", tag: "success"},
+    {value: "bug", label: "反馈Bug", tag: "warning"},
+    {value: "features", label: "提个需求", tag: "primary"},
+    {value: "other", label: "其他", tag: "info"}
+  ];
+
+  // 留言墙便签配色：与前台统一主题蓝色系五档浅蓝
+  const WALL_PALETTES = {
+    blue1: ["#F3F8FF", "#E4F0FF"],
+    blue2: ["#EAF3FF", "#D8E8FF"],
+    blue3: ["#E3EEFF", "#CFE2FF"],
+    blue4: ["#DCEBFF", "#C6DCFF"],
+    blue5: ["#D5E6FF", "#BDD6FF"]
+  };
 
   function normalizeTab(value) {
     const tab = Array.isArray(value) ? value[0] : value;
@@ -184,19 +307,26 @@
           label: "留言",
           icon: "Message"
         }, {
+          key: "wall",
+          label: "留言墙",
+          icon: "Collection"
+        }, {
           key: "barrage",
           label: "弹幕",
           icon: "ChatLineRound"
         }],
         activeTab: "comments",
+        wallCategories: WALL_CATEGORIES,
         // 首次切到某个标签时才请求该标签的数据
         loaded: {
           comments: false,
           messages: false,
+          wall: false,
           barrage: false
         },
         commentLoading: false,
         messageLoading: false,
+        wallLoading: false,
         barrageLoading: false,
         commentPagination: {
           current: 1,
@@ -213,6 +343,14 @@
           commentType: "message"
         },
         messages: [],
+        wallPagination: {
+          current: 1,
+          size: 10,
+          total: 0,
+          category: "",
+          keyword: ""
+        },
+        wallList: [],
         barragePagination: {
           current: 1,
           size: 10,
@@ -259,6 +397,8 @@
           this.getComments();
         } else if (tab === "messages") {
           this.getMessages();
+        } else if (tab === "wall") {
+          this.getWall();
         } else if (tab === "barrage") {
           this.getBarrage();
         }
@@ -399,6 +539,100 @@
         });
       },
 
+      // ---------------- 留言墙 ----------------
+      getWall() {
+        if (this.wallLoading) {
+          return;
+        }
+        this.wallLoading = true;
+        this.$http.post(this.$constant.baseURL + "/admin/treeHole/list", {
+          current: this.wallPagination.current,
+          size: this.wallPagination.size,
+          category: this.wallPagination.category,
+          keyword: this.wallPagination.keyword
+        }, true)
+          .then((res) => {
+            if (this.$common.isEmpty(res.data)) {
+              this.wallList = [];
+              this.wallPagination.total = 0;
+            } else {
+              this.wallList = res.data.records || [];
+              this.wallPagination.total = res.data.total || 0;
+            }
+            this.loaded.wall = true;
+          })
+          .catch((error) => {
+            this.$message({
+              message: error.message,
+              type: "error"
+            });
+          })
+          .finally(() => {
+            this.wallLoading = false;
+          });
+      },
+      searchWall() {
+        this.wallPagination.current = 1;
+        this.getWall();
+      },
+      clearWallSearch() {
+        this.wallPagination.current = 1;
+        this.wallPagination.category = "";
+        this.wallPagination.keyword = "";
+        this.getWall();
+      },
+      handleWallPageChange(val) {
+        this.wallPagination.current = val;
+        this.getWall();
+      },
+      handleDeleteWall(item) {
+        this.$confirm('删除后该留言将从留言墙移除，确认删除？', '提示', {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'success',
+          center: true
+        }).then(() => {
+          this.$http.get(this.$constant.baseURL + "/admin/treeHole/delete", {id: item.id}, true)
+            .then(() => {
+              // 删除当前页最后一条时回到上一页，避免停留在空页
+              if (this.wallList.length === 1 && this.wallPagination.current > 1) {
+                this.wallPagination.current -= 1;
+              }
+              this.getWall();
+              this.$message({
+                message: "删除成功！",
+                type: "success"
+              });
+            })
+            .catch((error) => {
+              this.$message({
+                message: error.message,
+                type: "error"
+              });
+            });
+        }).catch(() => {
+          this.$message({
+            type: 'success',
+            message: '已取消删除!'
+          });
+        });
+      },
+      wallCategoryItem(key) {
+        return WALL_CATEGORIES.filter((item) => item.value === key)[0] || WALL_CATEGORIES[WALL_CATEGORIES.length - 1];
+      },
+      wallCategoryLabel(key) {
+        return this.wallCategoryItem(key).label;
+      },
+      wallCategoryTagType(key) {
+        return this.wallCategoryItem(key).tag;
+      },
+      wallSwatchStyle(color) {
+        const palette = WALL_PALETTES[color] || WALL_PALETTES.blue3;
+        return {
+          background: "linear-gradient(145deg," + palette[0] + "," + palette[1] + ")"
+        };
+      },
+
       // ---------------- 弹幕 ----------------
       getBarrage() {
         if (this.barrageLoading) {
@@ -501,5 +735,43 @@
     width: 36px;
     height: 36px;
     border-radius: 4px;
+  }
+
+  .ellipsis-cell {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
+
+  .link-cell {
+    color: var(--admin-primary, #3b82f6);
+    text-decoration: none;
+  }
+
+  .link-cell:hover {
+    text-decoration: underline;
+  }
+
+  .empty-text {
+    color: var(--admin-text-secondary);
+  }
+
+  .wall-swatch {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 5px;
+    vertical-align: middle;
+  }
+
+  .wall-color-text {
+    margin-left: 6px;
+    color: var(--admin-text-secondary);
+    font-size: 12px;
+    vertical-align: middle;
   }
 </style>

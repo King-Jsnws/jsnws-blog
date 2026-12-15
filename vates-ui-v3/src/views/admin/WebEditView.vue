@@ -317,6 +317,7 @@
 
 <script>
   import UploadPicture from "../../components/common/UploadPicture.vue";
+  import { fetchWebInfo } from "../../utils/siteInfo";
 
   export default {
     components: {
@@ -801,6 +802,17 @@
         }
         this.updateWebInfo(param);
       },
+      // 保存站点信息后强制刷新全局缓存：侧栏、头部与浏览器标题立即跟着变
+      refreshStoreWebInfo() {
+        return fetchWebInfo(0)
+          .then((data) => {
+            if (!this.$common.isEmpty(data)) {
+              this.$store.commit("loadWebInfo", data);
+            }
+          })
+          .catch(() => {
+          });
+      },
       updateWebInfo(value) {
         this.$confirm('确认保存？', '提示', {
           confirmButtonText: '确定',
@@ -811,6 +823,7 @@
           this.$http.post(this.$constant.baseURL + "/webInfo/updateWebInfo", value, true)
             .then((res) => {
               this.getWebInfo();
+              this.refreshStoreWebInfo();
               this.$message({
                 message: "保存成功！",
                 type: "success"

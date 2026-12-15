@@ -128,6 +128,7 @@
           {label: "背景图片", value: "webBackgroundImage"},
           {label: "随机头像", value: "randomAvatar"},
           {label: "随机封面", value: "randomCover"},
+          {label: "随机背景", value: "randomBackground"},
           {label: "文章封面", value: "articleCover"},
           {label: "文章图片", value: "articlePicture"},
           {label: "评论图片", value: "commentPicture"},

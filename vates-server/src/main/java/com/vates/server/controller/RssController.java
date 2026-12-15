@@ -27,13 +27,13 @@ import java.util.stream.Collectors;
 import java.util.regex.Pattern;
 
 /**
- * 站点 RSS 2.0 订阅：只读现有文章表，不新增表与依赖。
- * 默认仅收录已发布（view_status=1）且无访问密码的文章，按发布时间倒序。
+ * 站点订阅源：RSS 2.0（/rss.xml）与 Atom 1.0（/atom.xml），只读现有文章表，不新增表与依赖。
+ * 默认仅收录已发布（view_status=1）且无访问密码的文章，按发布时间倒序；两者内容口径一致。
  */
 @RestController
 public class RssController {
 
-    /** 站点正式域名，RSS 内所有链接均使用该绝对地址 */
+    /** 站点正式域名，订阅源内所有链接均使用该绝对地址 */
     private static final String SITE_URL = "https://jsnws.com";
 
     private static final int DEFAULT_LIMIT = 20;
@@ -43,6 +43,9 @@ public class RssController {
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
     private static final DateTimeFormatter RFC_1123 =
             DateTimeFormatter.ofPattern("EEE, dd MMM yyyy HH:mm:ss Z", Locale.US);
+    /** Atom 时间格式：RFC 3339（秒级，不带小数），如 2026-12-11T19:40:00+08:00 */
+    private static final DateTimeFormatter ISO_OFFSET =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US);
 
     private static final Pattern FENCED_CODE = Pattern.compile("(?s)```.*?```");
     private static final Pattern IMAGE = Pattern.compile("!\\[[^\\]]*]\\([^)]*\\)");
@@ -72,24 +75,16 @@ public class RssController {
     @GetMapping(value = "/rss.xml", produces = "application/rss+xml;charset=UTF-8")
     public ResponseEntity<String> rss(@RequestParam(value = "limit", required = false) Integer limit) {
         int size = normalizeLimit(limit);
-        List<Article> articles = articleMapper.selectList(new QueryWrapper<Article>()
-                .eq("view_status", true)
-                // 有访问密码的文章不进入 RSS，避免摘要泄露正文
-                .and(w -> w.isNull("password").or().eq("password", ""))
-                .orderByDesc("create_time")
-                .orderByDesc("id")
-                .last("LIMIT " + size));
+        List<Article> articles = loadArticles(size);
 
         Map<Long, Sort> sortMap = sortMapper.selectList(new QueryWrapper<Sort>().select("id", "sort_name", "slug"))
                 .stream().collect(Collectors.toMap(Sort::getId, Function.identity()));
         Map<Long, Label> labelMap = labelMapper.selectList(new QueryWrapper<Label>().select("id", "label_name", "slug"))
                 .stream().collect(Collectors.toMap(Label::getId, Function.identity()));
 
-        WebInfo webInfo = webInfoMapper.selectById(1L);
-        String channelTitle = firstNotBlank(webInfo == null ? null : webInfo.getWebName(),
-                webInfo == null ? null : webInfo.getTabTitle(), "博客");
-        String channelDescription = firstNotBlank(webInfo == null ? null : webInfo.getDescription(),
-                webInfo == null ? null : webInfo.getFooter(), channelTitle);
+        WebInfo webInfo = loadWebInfo();
+        String channelTitle = channelTitle(webInfo);
+        String channelDescription = channelDescription(webInfo, channelTitle);
 
         StringBuilder xml = new StringBuilder(1024 + articles.size() * 512);
         xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
@@ -142,6 +137,113 @@ public class RssController {
                 .contentType(MediaType.parseMediaType("application/rss+xml;charset=UTF-8"))
                 .cacheControl(CacheControl.maxAge(10, TimeUnit.MINUTES).cachePublic())
                 .body(xml.toString());
+    }
+
+    /**
+     * Atom 1.0 订阅，内容与 /rss.xml 一致：标题、链接、更新时间、摘要。
+     *
+     * @param limit 条数上限，默认 20，最大 50；非法值回落到默认值
+     */
+    @GetMapping(value = "/atom.xml", produces = "application/atom+xml;charset=UTF-8")
+    public ResponseEntity<String> atom(@RequestParam(value = "limit", required = false) Integer limit) {
+        int size = normalizeLimit(limit);
+        List<Article> articles = loadArticles(size);
+
+        Map<Long, Sort> sortMap = sortMapper.selectList(new QueryWrapper<Sort>().select("id", "sort_name", "slug"))
+                .stream().collect(Collectors.toMap(Sort::getId, Function.identity()));
+        Map<Long, Label> labelMap = labelMapper.selectList(new QueryWrapper<Label>().select("id", "label_name", "slug"))
+                .stream().collect(Collectors.toMap(Label::getId, Function.identity()));
+
+        WebInfo webInfo = loadWebInfo();
+        String channelTitle = channelTitle(webInfo);
+        String channelDescription = channelDescription(webInfo, channelTitle);
+        String authorName = firstNotBlank(webInfo == null ? null : webInfo.getReadmeAuthorName(),
+                webInfo == null ? null : webInfo.getWebName(), channelTitle);
+        String updated = ISO_OFFSET.format(java.time.ZonedDateTime.now(ZONE));
+
+        StringBuilder xml = new StringBuilder(1024 + articles.size() * 512);
+        xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+        xml.append("<feed xmlns=\"http://www.w3.org/2005/Atom\">\n");
+        xml.append("  <title>").append(escapeXml(channelTitle)).append("</title>\n");
+        xml.append("  <subtitle>").append(escapeXml(channelDescription)).append("</subtitle>\n");
+        xml.append("  <link href=\"").append(SITE_URL).append("/\" rel=\"alternate\" type=\"text/html\"/>\n");
+        xml.append("  <link href=\"").append(SITE_URL).append("/atom.xml\" rel=\"self\" type=\"application/atom+xml\"/>\n");
+        xml.append("  <id>").append(SITE_URL).append("/</id>\n");
+        xml.append("  <updated>").append(updated).append("</updated>\n");
+        xml.append("  <generator uri=\"").append(SITE_URL).append("/\">Vates-Server</generator>\n");
+        xml.append("  <author>\n");
+        xml.append("    <name>").append(escapeXml(authorName)).append("</name>\n");
+        xml.append("    <uri>").append(SITE_URL).append("/</uri>\n");
+        xml.append("  </author>\n");
+
+        for (Article article : articles) {
+            String slug = article.getSlug();
+            String path = slug == null || slug.trim().isEmpty() ? String.valueOf(article.getId()) : slug.trim();
+            String link = SITE_URL + "/article/" + path;
+            String summary = summarize(article.getArticleContent());
+            // Atom 的 updated 为必填：无更新时间字段时用发布时间兜底
+            String time = article.getCreateTime() == null
+                    ? updated
+                    : ISO_OFFSET.format(article.getCreateTime().toInstant().atZone(ZONE));
+            xml.append("  <entry>\n");
+            xml.append("    <title>").append(escapeXml(article.getArticleTitle())).append("</title>\n");
+            xml.append("    <link href=\"").append(link).append("\" rel=\"alternate\" type=\"text/html\"/>\n");
+            xml.append("    <id>").append(link).append("</id>\n");
+            xml.append("    <published>").append(time).append("</published>\n");
+            xml.append("    <updated>").append(time).append("</updated>\n");
+            xml.append("    <author>\n");
+            xml.append("      <name>").append(escapeXml(authorName)).append("</name>\n");
+            xml.append("      <uri>").append(SITE_URL).append("/</uri>\n");
+            xml.append("    </author>\n");
+            xml.append("    <summary type=\"text\">")
+                    .append(escapeXml(summary.isEmpty() ? article.getArticleTitle() : summary))
+                    .append("</summary>\n");
+            Sort sort = article.getSortId() == null ? null : sortMap.get(article.getSortId());
+            if (sort != null) {
+                xml.append("    <category term=\"").append(escapeXml(sort.getSortName()))
+                        .append("\" scheme=\"").append(SITE_URL).append("/categories/")
+                        .append(taxonomyPath(sort.getSlug(), sort.getId())).append("\"/>\n");
+            }
+            Label label = article.getLabelId() == null ? null : labelMap.get(article.getLabelId());
+            if (label != null) {
+                xml.append("    <category term=\"").append(escapeXml(label.getLabelName()))
+                        .append("\" scheme=\"").append(SITE_URL).append("/tags/")
+                        .append(taxonomyPath(label.getSlug(), label.getId())).append("\"/>\n");
+            }
+            xml.append("  </entry>\n");
+        }
+
+        xml.append("</feed>\n");
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("application/atom+xml;charset=UTF-8"))
+                .cacheControl(CacheControl.maxAge(10, TimeUnit.MINUTES).cachePublic())
+                .body(xml.toString());
+    }
+
+    /** 公开文章：已发布、无访问密码，按发布时间倒序 */
+    private List<Article> loadArticles(int size) {
+        return articleMapper.selectList(new QueryWrapper<Article>()
+                .eq("view_status", true)
+                // 有访问密码的文章不进入订阅源，避免摘要泄露正文
+                .and(w -> w.isNull("password").or().eq("password", ""))
+                .orderByDesc("create_time")
+                .orderByDesc("id")
+                .last("LIMIT " + size));
+    }
+
+    private WebInfo loadWebInfo() {
+        return webInfoMapper.selectById(1L);
+    }
+
+    private String channelTitle(WebInfo webInfo) {
+        return firstNotBlank(webInfo == null ? null : webInfo.getWebName(),
+                webInfo == null ? null : webInfo.getTabTitle(), "博客");
+    }
+
+    private String channelDescription(WebInfo webInfo, String channelTitle) {
+        return firstNotBlank(webInfo == null ? null : webInfo.getDescription(),
+                webInfo == null ? null : webInfo.getFooter(), channelTitle);
     }
 
     /** 分类 / 标签路径段：优先 slug，历史数据缺失时回退数字 id */

@@ -20,9 +20,9 @@
                 <path d="m9.5 15.5 7-4.5-7-4.5zM8 21v-2H4q-.825 0-1.412-.587T2 17V5q0-.825.588-1.412T4 3h16q.825 0 1.413.588T22 5v12q0 .825-.587 1.413T20 19h-4v2z"/>
               </svg>
             </div>
-            <div class="anime-title">追番</div>
+            <div class="anime-title">哔哩哔哩</div>
           </div>
-          <p class="anime-subtitle">我的追番列表，数据来自 Bilibili 和 TMDB</p>
+          <p class="anime-subtitle">数据来自 Bilibili</p>
           <p class="anime-update" v-if="updateTime">数据更新于 {{updateTime}}</p>
         </div>
 
@@ -48,17 +48,6 @@
             <div class="anime-stat-text">
               <div class="anime-stat-label">Bilibili 均分</div>
               <div class="anime-stat-value">{{bilibiliAverage}}</div>
-            </div>
-          </div>
-          <div class="anime-stat">
-            <div class="anime-stat-icon stat-yellow">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-                <path d="m12 17.27 5.18 3.13-1.64-5.81L20.9 9.9l-5.86-.5L12 3.75 8.96 9.4l-5.86.5 5.36 4.69-1.64 5.81z"/>
-              </svg>
-            </div>
-            <div class="anime-stat-text">
-              <div class="anime-stat-label">TMDB 均分</div>
-              <div class="anime-stat-value">{{tmdbAverage}}</div>
             </div>
           </div>
           <div class="anime-stat">
@@ -295,7 +284,7 @@
           dataSource: "后台维护",
           lastSuccessTime: ""
         },
-        // 由后台「追番管理」维护或从 B 站同步，进入页面时拉取
+        // 由后台「哔哩哔哩」页维护或从 B 站同步，进入页面时拉取
         animeList: []
       }
     },
@@ -317,10 +306,6 @@
           }
         });
         return rated === 0 ? "0.0" : (sum / rated).toFixed(1);
-      },
-      // 暂无 TMDB 数据源，均分固定展示 0.0
-      tmdbAverage() {
-        return "0.0";
       },
       typeTabs() {
         // 按 seasonType 聚合类型页签，缺失按 1（番剧）处理，类型值升序
@@ -582,7 +567,7 @@
 
   .anime-stats {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
     margin-bottom: 24px;
   }
@@ -617,11 +602,6 @@
   .stat-pink {
     background: rgba(236, 72, 153, 0.12);
     color: #ec4899;
-  }
-
-  .stat-yellow {
-    background: rgba(234, 179, 8, 0.12);
-    color: #eab308;
   }
 
   .stat-emerald {

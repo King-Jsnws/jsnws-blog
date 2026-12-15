@@ -18,7 +18,8 @@
         <main class="about-main">
           <!-- 个人头图 -->
           <section class="about-card about-profile">
-            <el-avatar class="profile-avatar" shape="circle" :src="ownerAvatar"></el-avatar>
+            <el-avatar class="profile-avatar" shape="circle" :src="ownerAvatar"
+                       :src-set="$avatar.srcSet(ownerAvatar, 100)"></el-avatar>
 
             <div class="profile-body">
               <div class="profile-kicker">
@@ -712,15 +713,18 @@
         const name = escape(this.readmeAuthorName);
         const site = escape(this.siteName || this.ownerName);
         const avatar = escape(this.readmeAuthorAvatar);
+        // 悬浮卡头像固定 48px：Gravatar 类地址按 1x/2x/3x 给 srcset，上传图直接原图
+        const avatarSet = escape(this.$avatar.srcSet(this.readmeAuthorAvatar, 48));
+        const avatarSetAttr = avatarSet ? ' srcset="' + avatarSet + '"' : '';
         const authorCard = '<span class="profile-author-trigger" tabindex="0" aria-describedby="profile-author-tooltip">' + name
           + '<span class="profile-author-tooltip" id="profile-author-tooltip" role="tooltip">'
-          + '<img src="' + avatar + '" alt="" width="48" height="48" loading="lazy">'
+          + '<img src="' + avatar + '"' + avatarSetAttr + ' alt="" width="48" height="48" loading="lazy">'
           + '<span class="profile-author-tooltip__copy"><strong>' + name + '</strong>'
           + '<span class="profile-author-tooltip__role">' + escape(this.readmeAuthorRole) + '</span>'
           + '<span class="profile-author-tooltip__bio">' + escape(this.readmeAuthorBio) + '</span></span></span></span>';
         const siteCard = '<span class="profile-about-wordmark" tabindex="0" aria-describedby="profile-site-tooltip">' + site
           + '<span class="profile-author-tooltip profile-author-tooltip--site" id="profile-site-tooltip" role="tooltip">'
-          + '<img src="' + avatar + '" alt="" width="48" height="48" loading="lazy">'
+          + '<img src="' + avatar + '"' + avatarSetAttr + ' alt="" width="48" height="48" loading="lazy">'
           + '<span class="profile-author-tooltip__copy"><strong>' + site + '</strong>'
           + '<span class="profile-author-tooltip__role">个人博客 · ' + escape(this.siteHost) + '</span>'
           + '<span class="profile-author-tooltip__bio">' + escape(this.tagline || this.readmeAuthorBio) + '</span></span></span></span>';

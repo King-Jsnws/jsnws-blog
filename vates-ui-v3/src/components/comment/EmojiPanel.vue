@@ -33,10 +33,17 @@
   export default {
     name: "EmojiPanel",
     emits: ["select"],
+    props: {
+      // 打开时默认选中的分组（留言页工具栏按按钮直达微博 / 表情包 / B站）
+      initialGroup: {
+        type: String,
+        default: "weibo"
+      }
+    },
     data() {
       return {
         groups: EMOJI_GROUPS,
-        activeKey: "weibo"
+        activeKey: this.initialGroup
       };
     },
     computed: {

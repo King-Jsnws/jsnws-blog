@@ -9,14 +9,24 @@
       <!-- 说明 -->
       <div class="friend-head">
         <div class="friend-head-row">
-          <svg class="friend-head-icon" viewBox="0 0 24 24" width="26" height="26" fill="none"
-               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+          <!-- 双人剪影：前者实心圆头 + 肩部圆弧，后者稍小的圆头与右肩线，用遮罩在两人之间留出背景缝隙 -->
+          <svg class="friend-head-icon" viewBox="0 0 26 26" width="26" height="26" fill="currentColor"
                aria-hidden="true">
-            <path d="m11 17 2 2a1 1 0 1 0 3-3"/>
-            <path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/>
-            <path d="m21 3 1 11h-2"/>
-            <path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/>
-            <path d="M3 4h8"/>
+            <defs>
+              <mask id="friend-head-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="26" height="26">
+                <rect x="0" y="0" width="26" height="26" fill="#fff"/>
+                <g fill="#000">
+                  <circle cx="8.8" cy="7.9" r="7.4"/>
+                  <path d="M-2.8 21.4A11.6 10.2 0 0 1 20.4 21.4Z"/>
+                </g>
+              </mask>
+            </defs>
+            <g mask="url(#friend-head-gap)">
+              <circle cx="16.2" cy="7.9" r="4.25"/>
+              <path d="M7.4 21.4A9.2 8 0 0 1 25.8 21.4Z"/>
+            </g>
+            <circle cx="8.8" cy="7.9" r="4.6"/>
+            <path d="M0 21.4A8.8 7.4 0 0 1 17.6 21.4Z"/>
           </svg>
           <h1 class="friend-head-title">友链</h1>
         </div>
@@ -94,7 +104,9 @@
               </span>
               <span class="friend-card-avatar-wrap">
                 <!-- 头像取该友链自己的头像地址，未填时沿用封面 -->
-                <el-avatar class="friend-card-avatar" :size="64" shape="circle" :src="item.avatar || item.cover"></el-avatar>
+                <el-avatar class="friend-card-avatar" :size="64" shape="circle"
+                           :src="item.avatar || item.cover"
+                           :src-set="$avatar.srcSet(item.avatar || item.cover, 64)"></el-avatar>
               </span>
               <div class="friend-card-info">
                 <div class="friend-card-heading">
@@ -208,7 +220,8 @@
         </div>
         <div class="site-head">
           <div class="site-avatar-wrap">
-            <el-avatar class="site-avatar" :size="76" shape="square" :src="siteAvatar"></el-avatar>
+            <el-avatar class="site-avatar" :size="76" shape="square" :src="siteAvatar"
+                       :src-set="$avatar.srcSet(siteAvatar, 76)"></el-avatar>
             <span class="site-badge" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="12" height="12">
                 <path fill="currentColor" d="m9.55 17.3-4.3-4.3 1.4-1.4 2.9 2.9 7.9-7.9 1.4 1.4z"/>

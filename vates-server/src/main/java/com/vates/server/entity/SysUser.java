@@ -19,6 +19,8 @@ public class SysUser {
     private String avatar;
     private Integer gender;
     private String introduction;
+    /** 个人网站（http/https 绝对地址，评论者卡片展示在线状态与最新文章） */
+    private String website;
     private String email;
     private String phoneNumber;
     private String subscribe;
@@ -42,6 +44,8 @@ public class SysUser {
     public void setGender(Integer gender) { this.gender = gender; }
     public String getIntroduction() { return introduction; }
     public void setIntroduction(String introduction) { this.introduction = introduction; }
+    public String getWebsite() { return website; }
+    public void setWebsite(String website) { this.website = website; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
     public String getPhoneNumber() { return phoneNumber; }

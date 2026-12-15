@@ -8,11 +8,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.vates.server.common.AesUtil;
 import com.vates.server.common.ApiException;
 import com.vates.server.common.Result;
+import com.vates.server.common.SafeHttpFetcher;
 import com.vates.server.common.UserRole;
 import com.vates.server.entity.SysUser;
 import com.vates.server.entity.WebInfo;
 import com.vates.server.mapper.SysUserMapper;
 import com.vates.server.mapper.WebInfoMapper;
+import com.vates.server.service.CommenterCardService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,6 +42,7 @@ public class AdminUserController extends BaseController {
     private final WebInfoMapper webInfoMapper;
     private final ObjectMapper objectMapper;
     private final AesUtil aesUtil;
+    private final CommenterCardService commenterCardService;
 
     private static final Pattern EMAIL_PATTERN =
             Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
@@ -48,11 +51,12 @@ public class AdminUserController extends BaseController {
     private Long bossUserId;
 
     public AdminUserController(SysUserMapper userMapper, WebInfoMapper webInfoMapper, ObjectMapper objectMapper,
-                               AesUtil aesUtil) {
+                               AesUtil aesUtil, CommenterCardService commenterCardService) {
         this.userMapper = userMapper;
         this.webInfoMapper = webInfoMapper;
         this.objectMapper = objectMapper;
         this.aesUtil = aesUtil;
+        this.commenterCardService = commenterCardService;
     }
 
     /** 用户分页（不含密码字段） */
@@ -174,6 +178,31 @@ public class AdminUserController extends BaseController {
         }
         user.setUsername(value);
         userMapper.updateById(user);
+        return Result.ok();
+    }
+
+    /**
+     * 后台修改用户个人网站：只允许 http/https 绝对地址，空字符串表示清空。
+     * URL 校验与前台个人资料保持同一套规则（SafeHttpFetcher.validateWebsite）。
+     */
+    @GetMapping("/updateWebsite")
+    public Result<Void> updateWebsite(@RequestParam("userId") Long userId,
+                                      @RequestParam(value = "website", required = false) String website) {
+        SysUser user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new ApiException("用户不存在！");
+        }
+        String value;
+        try {
+            value = SafeHttpFetcher.validateWebsite(website);
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(e.getMessage());
+        }
+        // 用 UpdateWrapper 显式 set：清空网站时要把列置为 NULL，updateById 会忽略 null
+        UpdateWrapper<SysUser> update = new UpdateWrapper<>();
+        update.eq("id", userId).set("website", value);
+        userMapper.update(null, update);
+        commenterCardService.refreshUserWebsite(userId, value);
         return Result.ok();
     }
 
@@ -312,6 +341,7 @@ public class AdminUserController extends BaseController {
         map.put("avatar", user.getAvatar());
         map.put("gender", user.getGender());
         map.put("introduction", user.getIntroduction());
+        map.put("website", user.getWebsite());
         map.put("email", user.getEmail());
         map.put("phoneNumber", user.getPhoneNumber());
         map.put("subscribe", user.getSubscribe());

@@ -81,16 +81,25 @@ public class AuthInterceptor implements HandlerInterceptor {
             "/comment/getCommentCount",
             "/comment/listComment",
             "/comment/saveComment",
+            // 评论者卡片（公开字段：昵称/头像/角色/等级/省份/最近评论/个人网站状态）
+            "/comment/card",
+            "/comment/card/guest",
+            // 在线人数与在线列表（只读公开信息，心跳按 IP 登记）
+            "/online/heartbeat",
+            "/online/count",
+            "/online/list",
             "/weiYan/listWeiYan",
             "/weiYan/listNews",
-            // 前台番剧、音乐
+            // 前台番剧、音乐、我的设备
             "/webInfo/listAnime",
             "/webInfo/getAnimeSyncStatus",
             "/webInfo/listMusic",
+            "/webInfo/listDevice",
             // 前台公开配置（仅 config_type=2）
             "/sysConfig/listSysConfig",
-            // 站点 RSS 订阅（只读公开文章，无需登录）
+            // 站点 RSS / Atom 订阅（只读公开文章，无需登录）
             "/rss.xml",
+            "/atom.xml",
             // 站点 Sitemap（只读公开文章与静态路由，无需登录）
             "/sitemap.xml",
             // 爱情页公开数据
@@ -123,6 +132,11 @@ public class AuthInterceptor implements HandlerInterceptor {
             "/webInfo/saveMusic",
             "/webInfo/updateMusic",
             "/webInfo/deleteMusic",
+            // 我的设备（后台手工配置，前台公开只读）
+            "/webInfo/listAdminDevice",
+            "/webInfo/saveDevice",
+            "/webInfo/updateDevice",
+            "/webInfo/deleteDevice",
             // 娱乐-相册（公开列表在 PUBLIC_PATHS，这里只限制写操作与后台列表）
             "/webInfo/listAdminResourcePath",
             "/webInfo/saveResourcePath",
@@ -180,6 +194,7 @@ public class AuthInterceptor implements HandlerInterceptor {
             "/webInfo/getBossInfo",
             "/webInfo/getRandomAvatar",
             "/rss.xml",
+            "/atom.xml",
             "/sitemap.xml"
     ));
 

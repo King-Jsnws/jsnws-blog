@@ -1,6 +1,22 @@
 import { createStore } from 'vuex'
 import { resolveTheme, setTheme } from '../utils/theme'
 
+// 后台接口返回的是 JSON 字符串，前端缓存的可能已是数组，统一转成数组避免重复提交时解析报错
+function toArray(value) {
+  if (Array.isArray(value)) {
+    return value
+  }
+  if (typeof value !== 'string' || value === '') {
+    return []
+  }
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed : []
+  } catch (e) {
+    return []
+  }
+}
+
 export default createStore({
   state: {
     // 全站主题：'light' | 'dark'，由 utils/theme.js 统一应用与持久化
@@ -12,7 +28,7 @@ export default createStore({
     sysConfig: JSON.parse(localStorage.getItem('sysConfig') || '{}'),
     // 站长信息（头像卡片上显示站长名称，来自站长账号而非站点信息表）
     bossInfo: JSON.parse(localStorage.getItem('bossInfo') || '{}'),
-    webInfo: JSON.parse(localStorage.getItem('webInfo') || '{"webName": "", "webTitle": [], "notices": [], "randomCover": [], "footer": "", "backgroundImage": "", "avatar": ""}')
+    webInfo: JSON.parse(localStorage.getItem('webInfo') || '{"webName": "", "webTitle": [], "notices": [], "randomCover": [], "randomBackground": [], "footer": "", "backgroundImage": "", "avatar": ""}')
   },
   getters: {
     articleTotal: state => {
@@ -77,11 +93,16 @@ export default createStore({
       localStorage.setItem('bossInfo', JSON.stringify(bossInfo))
     },
     loadWebInfo(state, webInfo) {
-      webInfo.webTitle = webInfo.webTitle.split('')
-      webInfo.notices = JSON.parse(webInfo.notices)
-      webInfo.randomCover = JSON.parse(webInfo.randomCover)
-      state.webInfo = webInfo
-      localStorage.setItem('webInfo', JSON.stringify(webInfo))
+      const info = {...(webInfo || {})}
+      // 后端返回字符串，缓存后可能是数组：两种形态都要能吃下
+      info.webTitle = Array.isArray(info.webTitle)
+        ? info.webTitle
+        : String(info.webTitle || '').split('')
+      info.notices = toArray(info.notices)
+      info.randomCover = toArray(info.randomCover)
+      info.randomBackground = toArray(info.randomBackground)
+      state.webInfo = info
+      localStorage.setItem('webInfo', JSON.stringify(info))
     }
   },
   actions: {},

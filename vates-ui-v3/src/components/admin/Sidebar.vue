@@ -1,12 +1,18 @@
 <template>
   <aside class="admin-sidebar">
-    <router-link class="admin-brand" to="/welcome" @click="$emit('navigate')">
-      <span class="admin-brand-mark">V</span>
+    <component :is="brandUrl ? 'a' : 'router-link'"
+               class="admin-brand"
+               v-bind="brandAttrs"
+               @click="$emit('navigate')">
+      <span class="admin-brand-mark" :class="{ 'is-logo': showLogoImage }">
+        <img v-if="showLogoImage" :src="siteLogo" :alt="siteName" @error="logoError = true">
+        <span v-else>{{ siteInitial }}</span>
+      </span>
       <span class="admin-brand-text">
         <strong>{{ siteName }}</strong>
-        <small>Vates 管理后台</small>
+        <small>{{ siteName }} 管理后台</small>
       </span>
-    </router-link>
+    </component>
 
     <nav class="admin-nav">
       <template v-for="group in visibleGroups" :key="group.title">
@@ -33,6 +39,15 @@
 </template>
 
 <script>
+  import { markRaw } from "vue";
+  import BilibiliSolidIcon from "../common/BilibiliSolidIcon";
+  import {
+    resolveSiteHomeUrl,
+    resolveSiteInitial,
+    resolveSiteLogo,
+    resolveSiteName
+  } from "../../utils/siteBrand";
+
   export default {
     name: "AppSidebar",
     props: {
@@ -46,6 +61,8 @@
     data() {
       return {
         year: new Date().getFullYear(),
+        // LOGO 图片加载失败时回退首字母，避免出现空白块
+        logoError: false,
         // roles：可访问该菜单的角色等级（1 主理人 2 管理员 3 作者 4 普通用户 5 AI 站长）
         groups: [{
           title: "概览",
@@ -106,13 +123,19 @@
             path: "/sponsorList",
             title: "赞助记录",
             roles: [1, 2]
+          }, {
+            icon: "Monitor",
+            path: "/deviceList",
+            title: "我的设备",
+            roles: [1, 2, 5]
           }]
         }, {
           title: "娱乐",
           items: [{
-            icon: "VideoCamera",
+            // 小电视图标与前台导航「哔哩哔哩」共用同一组件
+            icon: markRaw(BilibiliSolidIcon),
             path: "/animeList",
-            title: "追番管理",
+            title: "哔哩哔哩",
             roles: [1, 2, 5]
           }, {
             icon: "Headset",
@@ -181,9 +204,33 @@
         return type >= 2 && type <= 4 ? type : 4;
       },
 
+      // 品牌区全部取自后台站点配置，保存后 store 更新即可实时同步
       siteName() {
-        let webName = this.$store.state.webInfo.webName;
-        return this.$common.isEmpty(webName) ? "Vates" : webName;
+        return resolveSiteName(this.$store.state.webInfo);
+      },
+
+      siteLogo() {
+        return resolveSiteLogo(this.$store.state.webInfo);
+      },
+
+      siteInitial() {
+        return resolveSiteInitial(this.$store.state.webInfo);
+      },
+
+      showLogoImage() {
+        return Boolean(this.siteLogo) && !this.logoError;
+      },
+
+      // 站点链接配置了公网地址时，LOGO 作为外链在新标签打开；否则进后台仪表盘
+      brandUrl() {
+        return resolveSiteHomeUrl(this.$store.state.sysConfig);
+      },
+
+      brandAttrs() {
+        if (this.brandUrl) {
+          return {href: this.brandUrl, target: "_blank", rel: "noopener"};
+        }
+        return {to: "/welcome"};
       },
 
       visibleGroups() {
@@ -193,6 +240,13 @@
             items: group.items.filter(item => item.roles.includes(this.roleLevel))
           }))
           .filter(group => group.items.length > 0);
+      }
+    },
+
+    watch: {
+      // 后台修改 LOGO 后重新尝试加载图片
+      siteLogo() {
+        this.logoError = false;
       }
     },
 

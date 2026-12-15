@@ -80,7 +80,7 @@
         </div>
         <div v-if="!$common.isEmpty(admires)" class="sponsor-grid">
           <div v-for="(item, index) in admires" :key="index" class="sponsor-item">
-            <el-avatar :size="36" :src="item.avatar">
+            <el-avatar :size="36" :src="item.avatar" :src-set="$avatar.srcSet(item.avatar, 36)">
               {{ item.name ? item.name.charAt(0) : "赏" }}
             </el-avatar>
             <div class="sponsor-info">

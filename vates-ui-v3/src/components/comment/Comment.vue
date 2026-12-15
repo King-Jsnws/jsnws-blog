@@ -33,7 +33,7 @@
       <div class="art-comment-bar">
         <span class="identity-v-wrap">
           <div class="art-comment-bar-avatar">
-            <img v-if="userAvatar" :src="userAvatar" alt="" loading="lazy" decoding="async"/>
+            <img v-if="userAvatar" :src="userAvatar" :srcset="$avatar.srcSet(userAvatar, 36)" alt="" loading="lazy" decoding="async"/>
             <span v-else>匿</span>
           </div>
           <span class="identity-v-badge" v-if="currentUserHasIdentity" title="认证身份">
@@ -94,6 +94,7 @@
               <div class="msg-card-avatar-wrap">
                 <div class="msg-card-avatar">
                   <img v-if="!$common.isEmpty(displayAvatar(item))" :src="displayAvatar(item)" alt=""
+                       :srcset="$avatar.srcSet(displayAvatar(item), 36)"
                        loading="lazy" decoding="async"
                        @error="onAvatarError(item)"/>
                   <span v-else>{{ displayName(item).charAt(0) }}</span>
@@ -172,6 +173,7 @@
                   <div class="msg-card-avatar-wrap">
                     <div class="msg-card-avatar msg-child-avatar">
                       <img v-if="!$common.isEmpty(childItem.avatar)" :src="childItem.avatar" alt=""
+                           :srcset="$avatar.srcSet(childItem.avatar, 28)"
                            loading="lazy" decoding="async"
                            @error="childItem.avatar = ''"/>
                       <span v-else>{{ displayName(childItem).charAt(0) }}</span>
@@ -269,9 +271,14 @@
         <div id="comment-content" class="art-card-list">
           <div class="art-card-item" v-for="(item, index) in comments" :key="index">
             <div class="art-user">
-              <span class="identity-v-wrap">
+              <span class="identity-v-wrap"
+                    :class="{ 'art-avatar-cardable': isCardEnabled(item) }"
+                    @mouseenter="onAvatarEnter(item, $event)"
+                    @mouseleave="onAvatarLeave"
+                    @click="onAvatarClick(item, $event)">
                 <div class="art-avatar">
                   <img v-if="!$common.isEmpty(displayAvatar(item))" :src="displayAvatar(item)" alt=""
+                       :srcset="$avatar.srcSet(displayAvatar(item), 52)"
                        loading="lazy" decoding="async"
                        @error="onAvatarError(item)"/>
                   <span v-else>{{ displayName(item).charAt(0) }}</span>
@@ -368,9 +375,14 @@
                    v-if="!$common.isEmpty(item.childComments) && !$common.isEmpty(item.childComments.records)">
                 <div class="art-child" v-for="(childItem, i) in artVisibleChildren(item)" :key="i">
                   <div class="art-user">
-                    <span class="identity-v-wrap">
+                    <span class="identity-v-wrap"
+                          :class="{ 'art-avatar-cardable': isCardEnabled(childItem) }"
+                          @mouseenter="onAvatarEnter(childItem, $event)"
+                          @mouseleave="onAvatarLeave"
+                          @click="onAvatarClick(childItem, $event)">
                       <div class="art-avatar art-child-avatar">
-                        <img v-if="!$common.isEmpty(childItem.avatar)" :src="childItem.avatar" alt=""
+                        <img v-if="!$common.isEmpty(childItem.avatar)" :src="childItem.avatar"
+                             :srcset="$avatar.srcSet(childItem.avatar, 36)" alt=""
                              @error="childItem.avatar = ''"/>
                         <span v-else>{{ displayName(childItem).charAt(0) }}</span>
                       </div>
@@ -503,11 +515,21 @@
         </CommentBox>
       </div>
     </el-dialog>
+
+    <!-- 评论者卡片：文章评论区启用（留言页匿名 userId=0 不启用），Teleport 到 body 自动避让 -->
+    <CommenterCard :open="cardVisible"
+                   :user-id="cardUserId"
+                   :comment-id="cardCommentId"
+                   :anchor-el="cardAnchorEl"
+                   @close="closeCommenterCard"
+                   @keep="keepCommenterCard"
+                   @release="releaseCommenterCard"/>
   </div>
 </template>
 
 <script>
   import CommentBox from "./CommentBox.vue";
+  import CommenterCard from "./CommenterCard.vue";
   import EmojiPanel from "./EmojiPanel.vue";
   import ProPage from "@/components/common/ProPage.vue";
   import FloatInput from "@/components/common/FloatInput.vue";
@@ -519,6 +541,7 @@
       // Graffiti,
       AgentIcon,
       CommentBox,
+      CommenterCard,
       EmojiPanel,
       FloatInput,
       ProPage
@@ -564,6 +587,13 @@
         artInlineReplyKey: "",
         artInlineReplyText: "",
         artListLoading: false,
+        // 评论者卡片：当前展示用户、定位锚点与 hover 开关计时器
+        cardVisible: false,
+        cardUserId: 0,
+        cardCommentId: 0,
+        cardAnchorEl: null,
+        cardOpenTimer: null,
+        cardCloseTimer: null,
         comments: [],
         // 评论排序：time_desc=按倒序(默认) / time_asc=按正序 / hot=按热度
         sortType: "time_desc",
@@ -635,10 +665,94 @@
         }
       });
     },
+    // 离开页面时清理评论者卡片的 hover 计时器，避免异步关闭残留
+    beforeUnmount() {
+      this.clearCardOpenTimer();
+      this.clearCardCloseTimer();
+    },
     methods: {
       // 卡片列表只展示日期部分，数据仍来自接口返回的 createTime
       formatDate(time) {
         return this.$common.isEmpty(time) ? "" : String(time).slice(0, 10);
+      },
+      // ==================== 评论者卡片 ====================
+      // 文章 / 留言 / 随笔评论均启用；登录用户按 userId，游客按 commentId 取单条卡片
+      isCardEnabled(comment) {
+        return comment != null && (Number(comment.userId) > 0 || Number(comment.id) > 0);
+      },
+      // 桌面鼠标启用 hover；触屏设备（maxTouchPoints > 0）走点击，
+      // 不依赖 matchMedia 的 hover 能力描述（部分无头浏览器会误报 hover:none）
+      isFinePointer() {
+        return navigator.maxTouchPoints === 0;
+      },
+      onAvatarEnter(comment, event) {
+        if (!this.isCardEnabled(comment) || !this.isFinePointer()) {
+          return;
+        }
+        this.clearCardCloseTimer();
+        this.clearCardOpenTimer();
+        const anchor = event.currentTarget;
+        this.cardOpenTimer = setTimeout(() => this.openCommenterCard(comment, anchor), 160);
+      },
+      onAvatarLeave() {
+        if (!this.isFinePointer()) {
+          return;
+        }
+        this.clearCardOpenTimer();
+        this.scheduleCardClose();
+      },
+      onAvatarClick(comment, event) {
+        if (!this.isCardEnabled(comment)) {
+          return;
+        }
+        event.stopPropagation();
+        this.clearCardOpenTimer();
+        if (this.cardVisible && Number(this.cardUserId) === Number(comment.userId)) {
+          this.closeCommenterCard();
+          return;
+        }
+        this.openCommenterCard(comment, event.currentTarget);
+      },
+      openCommenterCard(comment, anchor) {
+        this.clearCardCloseTimer();
+        this.cardUserId = Number(comment.userId) || 0;
+        this.cardCommentId = Number(comment.id) || 0;
+        this.cardAnchorEl = anchor;
+        this.cardVisible = true;
+      },
+      closeCommenterCard() {
+        this.clearCardOpenTimer();
+        this.clearCardCloseTimer();
+        this.cardVisible = false;
+      },
+      // 鼠标进入卡片本体：取消待关闭
+      keepCommenterCard() {
+        this.clearCardCloseTimer();
+      },
+      // 鼠标离开卡片：稍后关闭，留出从卡片移回头像的时间
+      releaseCommenterCard() {
+        if (this.isFinePointer()) {
+          this.scheduleCardClose();
+        }
+      },
+      scheduleCardClose() {
+        this.clearCardCloseTimer();
+        this.cardCloseTimer = setTimeout(() => {
+          this.cardVisible = false;
+          this.cardCloseTimer = null;
+        }, 220);
+      },
+      clearCardOpenTimer() {
+        if (this.cardOpenTimer) {
+          clearTimeout(this.cardOpenTimer);
+          this.cardOpenTimer = null;
+        }
+      },
+      clearCardCloseTimer() {
+        if (this.cardCloseTimer) {
+          clearTimeout(this.cardCloseTimer);
+          this.cardCloseTimer = null;
+        }
       },
       // 显示名称：匿名显示"匿名网友"；非匿名优先昵称，没有则用用户名
       displayName(comment) {
@@ -3183,6 +3297,21 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+
+  /* 可打开评论者卡片的头像：桌面 hover 高亮，移动端可点击 */
+  .art-avatar-cardable {
+    cursor: pointer;
+  }
+
+  .art-avatar-cardable .art-avatar {
+    transition: box-shadow 0.18s ease, transform 0.18s ease;
+  }
+
+  .art-avatar-cardable:hover .art-avatar,
+  .art-avatar-cardable:focus-visible .art-avatar {
+    box-shadow: 0 0 0 2px rgba(15, 159, 145, 0.45);
+    transform: translateY(-1px);
   }
 
   .art-meta {

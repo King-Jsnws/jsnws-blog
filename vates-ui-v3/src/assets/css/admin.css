@@ -115,6 +115,20 @@ html.dark .admin-shell {
   color: #fff;
 }
 
+/* 后台配置了站点 LOGO：去掉渐变底，图片按比例完整显示；加载失败时模板回退首字母 */
+.admin-brand-mark.is-logo {
+  overflow: hidden;
+  background: transparent;
+  box-shadow: none;
+}
+
+.admin-brand-mark.is-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .admin-brand-text {
   display: flex;
   flex-direction: column;
@@ -668,4 +682,22 @@ html.dark .username-form-tip {
 
 .admin-fade-leave-to {
   opacity: 0;
+}
+
+/* 后台轻量图片预览：与前台 #outerImg 一致，只居中展示大图，点击任意处关闭 */
+#outerImg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 99999;
+  display: none;
+}
+
+#bigImg {
+  display: block;
+  max-width: 80vw;
+  max-height: 80vh;
 }

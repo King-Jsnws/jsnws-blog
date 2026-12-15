@@ -1,8 +1,8 @@
 <template>
   <div>
     <div class="message-hero">
-      <!-- 背景层：与首页导航容器使用同一张 --toolbar 图、同样的 cover 居中与同一套遮罩变量 -->
-      <div class="message-background my-animation-hero-fade" aria-hidden="true"></div>
+      <!-- 背景层：从后台随机背景中取图，保留原来的主题遮罩与 cover 铺满 -->
+      <div class="message-background my-animation-hero-fade" aria-hidden="true" :style="backgroundStyle"></div>
       <!-- 输入框：发射按钮内嵌在胶囊右端，聚焦/有内容时淡入 -->
       <div class="message-in my-animation-hero-fade">
         <div class="message-input-wrap">
@@ -35,10 +35,9 @@
     </div>
     <div class="comment-wrap my-animation-slide-bottom">
       <div class="comment-content">
-        <!-- 规则 + 输入栏 + 全部留言：与文章评论区共用同一个面板组件，保证两边完全一致 -->
-        <CommentPanel :type="'message'"
-                      :source="$constant.source"
-                      :userId="$constant.userId"/>
+        <!-- 留言评论区：留言页专属组件（结构对齐参考站评论区），文章页仍用 CommentPanel，互不影响 -->
+        <GuestbookPanel :source="$constant.source"
+                        :userId="$constant.userId"/>
       </div>
       <MyFooter></MyFooter>
     </div>
@@ -47,13 +46,16 @@
 
 <script>
   import Barrage from "../components/common/Barrage.vue";
-  import CommentPanel from "../components/comment/CommentPanel.vue";
+  import GuestbookPanel from "../components/comment/GuestbookPanel.vue";
+  import FloatInput from "../components/common/FloatInput.vue";
   import MyFooter from "../components/common/MyFooter.vue";
+  import { pickSiteBackground } from "../utils/siteBackground";
 
   export default {
     components: {
       Barrage,
-      CommentPanel,
+      GuestbookPanel,
+      FloatInput,
       MyFooter
     },
     data() {
@@ -65,7 +67,17 @@
       };
     },
     created() {
+      // 弹幕层只取树洞数据；留言板的留言只在下方留言区展示，两者不混用
       this.getTreeHole();
+    },
+    computed: {
+      // 留言页背景：与全站共用随机背景规则，保留原来的主题遮罩
+      backgroundStyle() {
+        const image = pickSiteBackground(this.$store.state.webInfo);
+        return {
+          background: "linear-gradient(var(--heroMask), var(--heroMask)), url(\"" + image + "\") center center / cover no-repeat"
+        };
+      }
     },
     methods: {
       getTreeHole() {
@@ -221,7 +233,7 @@
   .message-send {
     position: absolute;
     top: 50%;
-    right: 5px;
+    right: 4px;
     transform: translateY(-50%);
     padding: 6px 12px;
     /* 描边与圆角：1px 实线纯白、两端全圆角胶囊，底色与文字样式保持不变 */
@@ -262,6 +274,8 @@
     left: 0;
     right: 0;
     bottom: 0;
+    /* 明确压在固定背景层（z-index: -1）之上，弹幕始终可见 */
+    z-index: 2;
     height: calc(100% - 50px);
     width: 100%;
     user-select: none;
@@ -278,7 +292,8 @@
   .comment-content {
     box-sizing: border-box;
     width: var(--ui-page-inline);
-    max-width: var(--ui-page-width);
+    /* 留言页主栏沿用原布局宽度：居中 1008px，规则区与留言列表随主栏收窄 */
+    max-width: 1008px;
     margin: 0 auto;
     padding: 40px var(--ui-page-gutter) var(--ui-page-bottom);
   }

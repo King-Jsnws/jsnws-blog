@@ -5,8 +5,6 @@
     </div>
     <div class="myFooter">
       <div class="footer-body">
-        <el-avatar class="footer-avatar" :size="80" shape="circle"
-                   :src="$store.state.webInfo.avatar || '/images/default-avatar.webp'"></el-avatar>
         <div class="footer-desc">{{$store.state.webInfo.footer}}</div>
       </div>
 
@@ -23,6 +21,13 @@
 
         <!-- 访问统计：今日访问 / 本站访问 后端暂未提供接口，取不到时显示占位符 -->
         <div class="footer-stats">
+          <span class="stat-item stat-online" title="点击查看在线列表" @click="openOnline">
+            <span class="online-dot"></span>
+            <span class="stat-label">在线</span>
+            <span class="stat-value">{{ onlineCount }}</span>
+            <span class="stat-unit">人</span>
+          </span>
+          <span class="stat-sep"></span>
           <span class="stat-item">
             <span class="stat-label">今日访客</span>
             <span class="stat-value">{{ displayStat(historyInfo.ip_count_today) }}</span>
@@ -64,6 +69,17 @@
             <span>RSS</span>
           </a>
           <span class="meta-sep meta-sep--bar" aria-hidden="true"></span>
+          <a class="meta-link" href="/atom.xml" target="_blank" rel="noopener" title="订阅本站 Atom">
+            <svg class="meta-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+              <ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor"
+                       stroke-width="1.6" transform="rotate(45 12 12)"/>
+              <ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor"
+                       stroke-width="1.6" transform="rotate(-45 12 12)"/>
+            </svg>
+            <span>Atom</span>
+          </a>
+          <span class="meta-sep meta-sep--bar" aria-hidden="true"></span>
           <a class="meta-link" :href="sitemapUrl" target="_blank" rel="noopener" title="查看本站 Sitemap">
             <svg class="meta-icon" viewBox="0 0 24 24" aria-hidden="true">
               <rect x="9" y="2" width="6" height="5.6" rx="1" fill="currentColor"/>
@@ -93,6 +109,39 @@
         <a :href="$store.state.sysConfig.policeBeianUrl || 'https://beian.mps.gov.cn/'" target="_blank">{{$store.state.sysConfig.policeBeian}}</a>
       </div>
     </div>
+
+    <!-- 在线列表弹窗：昵称 / 角色 / 省份 / 在线时长 -->
+    <el-dialog title="当前在线"
+               v-model="onlineVisible"
+               width="420px"
+               class="online-dialog"
+               :append-to-body="true"
+               center>
+      <div class="online-panel">
+        <div class="online-summary">
+          <span class="online-dot"></span>
+          当前共 {{ onlineCount }} 人在线
+        </div>
+        <ul v-if="onlineList.length" class="online-list">
+          <li v-for="(person, index) in onlineList" :key="index" class="online-item">
+            <el-avatar class="online-avatar" :size="34" :src="person.avatar"
+                       :src-set="$avatar.srcSet(person.avatar, 34)">
+              {{ (person.name || '游').charAt(0) }}
+            </el-avatar>
+            <div class="online-info">
+              <span class="online-name">{{ person.name }}</span>
+              <span class="online-sub">
+                <span v-if="person.isBoss" class="online-role online-role-boss">主理人</span>
+                <span v-else-if="person.roleLabel" class="online-role">{{ person.roleLabel }}</span>
+                <span v-if="person.location">{{ person.location }}</span>
+                <span>在线 {{ person.onlineMinutes }} 分钟</span>
+              </span>
+            </div>
+          </li>
+        </ul>
+        <div v-else class="online-empty">暂时只有你一个人哦～</div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -120,7 +169,12 @@
         historyInfo: {
           ip_count_today: null,
           ip_history_count: null
-        }
+        },
+        // 在线人数：页脚展示，点击打开在线列表
+        onlineCount: 0,
+        onlineList: [],
+        onlineVisible: false,
+        onlineTimer: null
       }
     },
     computed: {
@@ -173,9 +227,13 @@
       afterFirstPaint(() => {
         this.getHistoryInfo()
       })
+      // 在线心跳：首次立即登记，之后每分钟一次；服务端 3 分钟未心跳自动过期
+      this.heartbeat()
+      this.onlineTimer = setInterval(this.heartbeat, 60000)
     },
     beforeUnmount() {
       clearInterval(this.uptimeTimer)
+      clearInterval(this.onlineTimer)
     },
     methods: {
       // 按站点起始时间实时计算已运行秒数（起始时间缺失时保持 0，徽章不展示）
@@ -203,6 +261,30 @@
       },
       displayStat(value) {
         return this.$common.isEmpty(value) ? '—' : Number(value).toLocaleString('en-US')
+      },
+      // 在线心跳：只更新人数，失败静默（不打扰访客）
+      heartbeat() {
+        this.$http.get(this.$constant.baseURL + '/online/heartbeat')
+          .then((res) => {
+            if (res && res.data) {
+              this.onlineCount = Number(res.data.count) || 0
+            }
+          })
+          .catch(() => {
+          })
+      },
+      // 打开在线列表：同时刷新人数与明细
+      openOnline() {
+        this.onlineVisible = true
+        this.$http.get(this.$constant.baseURL + '/online/list')
+          .then((res) => {
+            if (res && res.data) {
+              this.onlineCount = Number(res.data.count) || 0
+              this.onlineList = res.data.records || []
+            }
+          })
+          .catch(() => {
+          })
       }
     }
   }
@@ -215,12 +297,16 @@
     z-index: 1;
     user-select: none;
     animation: hideToShow 2s;
+    /* 页脚表面色：默认与内容区同色；页面背景与本主题不同（如留言墙）时可覆盖为 transparent */
+    background: var(--footerSurface, var(--favoriteBg));
   }
 
   .myFooter {
     position: relative;
     z-index: 2;
-    background: var(--cardBg);
+    /* 与页脚外层共用 footerSurface：留言墙等页面设为 transparent 时，
+       动物条与页脚正文都不再铺一块与页面背景不同的底色 */
+    background: var(--footerSurface, var(--cardBg));
     color: var(--fontColor);
     padding-bottom: 18px;
   }
@@ -243,24 +329,26 @@
     }
   }
 
-  /* 容器高度等于图片渲染高度（660×80），头顶和耳朵不会被裁 */
+  /* 容器尺寸与动物条一致（660×80），只负责定位，不铺任何背景色：
+     背景交给页面本身，避免动物两侧/上方多出一块比动物条更宽的色块 */
   .pets-bar {
     position: relative;
     z-index: 3;
     display: flex;
     justify-content: center;
     align-items: flex-end;
-    width: 100%;
+    width: 660px;
+    max-width: 100%;
     height: 80px;
+    margin: 0 auto;
     overflow: visible;
-    /* 与页面内容区同色，避免动物后面出现独立色块条带 */
-    background: var(--favoriteBg);
+    background: transparent;
   }
 
-  /* 整组下移 24px：鳄鱼脚补到线上，主体爪尖越线 8–13.5px，阴影落在线下 */
+  /* 整组下移 25px：鳄鱼脚补到线上，主体爪尖越线 8–13.5px，阴影落在线下 */
   .pets-img {
     position: relative;
-    top: 24px;
+    top: 25px;
     z-index: 2;
     flex: none;
     width: 660px;
@@ -280,22 +368,12 @@
     padding: 16px 20px;
   }
 
-  .footer-avatar {
-    flex-shrink: 0;
-    margin-right: 32px;
-    transition: transform 0.3s ease;
-  }
-
-  .footer-avatar:hover {
-    transform: rotate(360deg);
-  }
-
   .footer-desc {
-    width: 90%;
+    width: 100%;
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     color: var(--maxGreyFont);
-    text-align: left;
+    text-align: center;
     white-space: pre-line;
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -379,6 +457,145 @@
     height: 12px;
     /* 直接用当前主题的边框色，不再叠加透明度，深色下也能看见 */
     background: var(--borderHoverColor);
+  }
+
+  /* 在线人数：绿点 + 可点击，点击打开在线列表 */
+  .stat-online {
+    position: relative;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.18s ease;
+  }
+
+  .stat-online:hover {
+    background: rgba(34, 197, 94, 0.09);
+  }
+
+  .stat-online:active {
+    scale: 0.97;
+  }
+
+  .online-dot {
+    display: inline-block;
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+    animation: online-pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes online-pulse {
+    0%, 100% {
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+    }
+    50% {
+      box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.08);
+    }
+  }
+
+  .stat-unit {
+    margin-left: 2px;
+  }
+
+  /* 在线列表弹窗内容（弹窗本体 teleport 到 body，内容仍带 scoped 标记） */
+  .online-panel {
+    text-align: left;
+  }
+
+  .online-summary {
+    display: flex;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: rgba(34, 197, 94, 0.08);
+    color: var(--fontColor);
+    font-size: var(--text-sm);
+  }
+
+  .online-list {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    max-height: 46vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    scrollbar-width: thin;
+  }
+
+  .online-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 8px;
+    border-radius: var(--radius-sm);
+    transition: background-color 0.18s ease;
+  }
+
+  .online-item:hover {
+    background: rgba(120, 120, 120, 0.06);
+  }
+
+  .online-avatar {
+    flex: none;
+    background: linear-gradient(135deg, #34d399, #0ea5e9);
+    color: #fff;
+  }
+
+  .online-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .online-name {
+    overflow: hidden;
+    color: var(--fontColor);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .online-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    color: var(--maxGreyFont);
+    font-size: var(--text-xs);
+  }
+
+  .online-role {
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+    background: rgba(120, 120, 120, 0.12);
+    font-size: 11px;
+    line-height: 17px;
+  }
+
+  .online-role-boss {
+    background: rgba(230, 0, 18, 0.12);
+    color: rgb(230, 0, 18);
+  }
+
+  .online-empty {
+    padding: 22px 0;
+    color: var(--maxGreyFont);
+    font-size: var(--text-sm);
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .online-dot {
+      animation: none;
+    }
   }
 
   .footer-divider {
@@ -540,10 +757,6 @@
       padding: 16px 14px;
     }
 
-    .footer-avatar {
-      margin-right: 18px;
-    }
-
     .footer-desc {
       width: 100%;
     }
@@ -588,5 +801,12 @@
     .meta-sep {
       display: none;
     }
+  }
+</style>
+
+<!-- 在线列表弹窗传送到 body，窄屏宽度兜底放在非 scoped 样式中 -->
+<style>
+  .online-dialog.el-dialog {
+    max-width: calc(100vw - 24px);
   }
 </style>

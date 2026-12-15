@@ -14,7 +14,7 @@
                :src="siteLogo"
                :alt="siteName"
                class="toolbar-logo"
-               :class="{ 'toolbar-logo--mobile': isMobileLogo, 'toolbar-logo--lockup': isBrandLockup }"
+               :class="{ 'toolbar-logo--mobile': isMobileLogo }"
                @error="logoError = true">
           <h2 v-else>{{ siteName }}</h2>
         </div>
@@ -55,7 +55,7 @@
                              :active="socialActive"></NavDropdown>
               </li>
 
-              <!-- 我的：追番 / 随笔 / 相册 -->
+              <!-- 我的：随笔 / 相册 / 哔哩哔哩 / 我的设备 -->
               <li v-else-if="navKey === 'dynamic'" class="article-menu-cell">
                 <NavDropdown label="我的"
                              variant="article"
@@ -97,7 +97,7 @@
                            @visible-change="onAvatarCardVisibleChange">
                 <span class="identity-v-wrap">
                   <el-avatar ref="navAvatar" class="nav-avatar" :size="40" :src="userAvatar"
-                             :alt="userName + '的头像'" fit="inherit"></el-avatar>
+                             :src-set="$avatar.srcSet(userAvatar, 40)" :alt="userName + '的头像'" fit="inherit"></el-avatar>
                   <span class="identity-v-badge" v-if="userHasIdentity" title="认证身份">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
                   </span>
@@ -107,12 +107,13 @@
                   <div class="nav-user-card">
                     <div class="nav-user-head">
                       <span class="identity-v-wrap nav-user-avatar-wrap">
-                        <el-avatar class="nav-user-avatar" :size="64" :src="userAvatar"></el-avatar>
+                        <el-avatar class="nav-user-avatar" :size="64" :src="userAvatar"
+                                   :src-set="$avatar.srcSet(userAvatar, 64)"></el-avatar>
                         <span class="identity-v-badge" v-if="userHasIdentity" title="认证身份">
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
                         </span>
                       </span>
-                      <div class="nav-user-name">{{ ownerName }}</div>
+                      <div class="nav-user-name">{{ userDisplayName }}</div>
                     </div>
 
                     <div class="nav-user-item" @click="$router.push({path: '/user'})">
@@ -217,7 +218,7 @@
                            :active="socialActive"></NavDropdown>
             </li>
 
-            <!-- 我的：追番 / 随笔 / 相册 -->
+            <!-- 我的：随笔 / 相册 / 哔哩哔哩 / 我的设备 -->
             <li v-else-if="navKey === 'dynamic'" class="drawer-article-menu">
               <NavDropdown label="我的" inline
                            variant="article"
@@ -254,12 +255,12 @@
             <li class="drawer-user-head">
               <span class="identity-v-wrap">
                 <el-avatar class="drawer-user-avatar" :size="56" :src="userAvatar"
-                           :alt="userName + '的头像'" fit="inherit"></el-avatar>
+                           :src-set="$avatar.srcSet(userAvatar, 56)" :alt="userName + '的头像'" fit="inherit"></el-avatar>
                 <span class="identity-v-badge" v-if="userHasIdentity" title="认证身份">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
                 </span>
               </span>
-              <div class="nav-user-name">{{ ownerName }}</div>
+              <div class="nav-user-name">{{ userDisplayName }}</div>
             </li>
             <li class="nav-user-item" @click="smallMenu({path: '/user'})">
               <el-icon class="nav-user-icon"><User /></el-icon>
@@ -287,6 +288,8 @@
   import { afterFirstPaint } from '../utils/afterPaint'
   import NavDropdown from '../components/common/NavDropdown.vue'
   import ThemeToggle from '../components/common/ThemeToggle.vue'
+  import BilibiliSolidIcon from '../components/common/BilibiliSolidIcon'
+  import { DeviceSolidIcon } from '../components/common/DeviceSolidIcon'
   import { ArrowRight, InfoFilled, List, SwitchButton, User } from '@element-plus/icons-vue'
 
   // 下拉项与图标放在模块作用域，避免图标组件被 Vue 的响应式包装
@@ -418,13 +421,86 @@
     }
   }
 
-  // 文章下拉：文章列表（独立列表页）→ 图谱 → 归档 → 分类 → 标签
+  // RSS 订阅：左下实心圆点 + 两道向右上扩散的同心弧线
+  const RssFeedIcon = {
+    name: 'RssFeedIcon',
+    render() {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: '1em',
+        height: '1em',
+        fill: 'none',
+        'aria-hidden': 'true'
+      }, [
+        h('circle', {cx: 5.8, cy: 18.2, r: 2.4, fill: 'currentColor'}),
+        h('path', {
+          d: 'M4.2 11.6a8.4 8.4 0 0 1 8.2 8.2',
+          stroke: 'currentColor',
+          'stroke-width': 2.2,
+          'stroke-linecap': 'round'
+        }),
+        h('path', {
+          d: 'M4.2 5a15 15 0 0 1 14.8 14.8',
+          stroke: 'currentColor',
+          'stroke-width': 2.2,
+          'stroke-linecap': 'round'
+        })
+      ])
+    }
+  }
+
+  // Atom 订阅：三条交叉椭圆轨道 + 中心原子核
+  const AtomFeedIcon = {
+    name: 'AtomFeedIcon',
+    render() {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: '1em',
+        height: '1em',
+        fill: 'none',
+        'aria-hidden': 'true'
+      }, [
+        h('ellipse', {
+          cx: 12,
+          cy: 12,
+          rx: 9.2,
+          ry: 3.9,
+          stroke: 'currentColor',
+          'stroke-width': 1.7
+        }),
+        h('ellipse', {
+          cx: 12,
+          cy: 12,
+          rx: 9.2,
+          ry: 3.9,
+          stroke: 'currentColor',
+          'stroke-width': 1.7,
+          transform: 'rotate(60 12 12)'
+        }),
+        h('ellipse', {
+          cx: 12,
+          cy: 12,
+          rx: 9.2,
+          ry: 3.9,
+          stroke: 'currentColor',
+          'stroke-width': 1.7,
+          transform: 'rotate(120 12 12)'
+        }),
+        h('circle', {cx: 12, cy: 12, r: 2.1, fill: 'currentColor'})
+      ])
+    }
+  }
+
+  // 文章下拉：文章列表（独立列表页）→ 图谱 → 归档 → 分类 → 标签 → 订阅
+  // 订阅项指向站内订阅页 /rss、/atom（页内引用真实 feed /rss.xml、/atom.xml）
   const ARTICLE_MENU_ITEMS = [
     {label: '文章列表', to: '/sort', icon: DocumentSolidIcon},
     {label: '图谱', to: '/graph', icon: GraphSolidIcon},
     {label: '归档', to: '/archive', icon: ArchiveSolidIcon},
     {label: '分类', to: '/categories', icon: FolderSolidIcon},
-    {label: '标签', to: '/tags', icon: HashSolidIcon}
+    {label: '标签', to: '/tags', icon: HashSolidIcon},
+    {label: 'RSS 订阅', to: '/rss', icon: RssFeedIcon},
+    {label: 'Atom 订阅', to: '/atom', icon: AtomFeedIcon}
   ]
 
   // 博客日志：实心表盘 + 白色指针 + 左上角回溯箭头
@@ -565,6 +641,32 @@
     }
   }
 
+  // 留言墙：实心墙面 + 白色砖缝
+  const WallSolidIcon = {
+    name: 'WallSolidIcon',
+    render() {
+      return h('svg', {
+        viewBox: '0 0 24 24',
+        width: '1em',
+        height: '1em',
+        fill: 'none',
+        'aria-hidden': 'true'
+      }, [
+        h('rect', {x: 3.2, y: 4.6, width: 17.6, height: 14.8, rx: 2.6, fill: 'currentColor'}),
+        h('path', {
+          d: 'M3.6 9.7h16.8M3.6 14.5h16.8',
+          stroke: 'var(--panelBg, #ffffff)',
+          'stroke-width': 1.5
+        }),
+        h('path', {
+          d: 'M9.2 4.9v4.6M14.8 9.9v4.4M9.2 14.7v4.6',
+          stroke: 'var(--panelBg, #ffffff)',
+          'stroke-width': 1.5
+        })
+      ])
+    }
+  }
+
   // 打赏：实心礼盒 + 白色缎带
   const GiftSolidIcon = {
     name: 'GiftSolidIcon',
@@ -667,36 +769,18 @@
     {label: '博客日志', to: '/blog-log', icon: HistoryIcon}
   ]
 
-  // 追番：实心圆角屏 + 白色播放三角
-  const AnimeSolidIcon = {
-    name: 'AnimeSolidIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('rect', {x: 2, y: 5, width: 20, height: 14, rx: 3.2, fill: 'currentColor'}),
-        h('path', {
-          d: 'M10 8.9 15.8 12 10 15.1V8.9Z',
-          fill: 'var(--panelBg, #ffffff)'
-        })
-      ])
-    }
-  }
-
   const DYNAMIC_MENU_ITEMS = [
     {label: '随笔', to: '/jotting', icon: PenSolidIcon},
     {label: '相册', to: '/travel', icon: ImageSolidIcon},
-    {label: '追番', to: '/anime', icon: AnimeSolidIcon}
+    {label: '哔哩哔哩', to: '/anime', icon: BilibiliSolidIcon},
+    {label: '我的设备', to: '/devices', icon: DeviceSolidIcon}
   ]
 
   const SOCIAL_MENU_ITEMS = [
     {label: '友链', to: '/favorite', icon: UsersSolidIcon},
     {label: '朋友圈', to: '/moments', icon: ImageSolidIcon},
-    {label: '留言', to: '/message', icon: ChatSolidIcon}
+    {label: '留言', to: '/message', icon: ChatSolidIcon},
+    {label: '留言墙', to: '/wall', icon: WallSolidIcon}
   ]
 
   export default {
@@ -926,21 +1010,22 @@
       socialMenuItems() {
         return SOCIAL_MENU_ITEMS
       },
-      // 「社交」激活态：友链 / 朋友圈 / 留言 任一页面
+      // 「社交」激活态：友链 / 朋友圈 / 留言 / 留言墙 任一页面
       socialActive() {
-        return ['/favorite', '/moments', '/message'].includes(this.$route.path)
+        return ['/favorite', '/moments', '/message', '/wall'].includes(this.$route.path)
       },
-      // 「我的」激活态：追番 / 随笔 / 相册 任一页面
+      // 「我的」激活态：随笔 / 相册 / 哔哩哔哩 / 我的设备 任一页面
       dynamicActive() {
-        return ['/anime', '/travel', '/jotting'].includes(this.$route.path)
+        return ['/devices', '/anime', '/travel', '/jotting'].includes(this.$route.path)
       },
-      // 导航头像：优先当前用户，缺失时用站点头像兜底
+      // 导航头像：只取当前登录用户自己的头像，缺失时由 el-avatar 展示普通默认占位，
+      // 不再回退站点/站长头像
       userAvatar() {
         const user = this.$store.state.currentUser
         if (!this.$common.isEmpty(user) && !this.$common.isEmpty(user.avatar)) {
           return user.avatar
         }
-        return this.$store.state.webInfo.avatar
+        return ''
       },
       // 头像认证角标：仅主理人 / AI 站长 / 管理员显示
       userHasIdentity() {
@@ -976,38 +1061,27 @@
         const title = Array.isArray(info.webTitle) ? info.webTitle.join('') : info.webTitle
         return this.$common.isEmpty(title) ? 'Vates' : title
       },
-      // 站点 LOGO：优先用后台「网站设置 → 站点 LOGO」（web_info.logo），与头像 avatar 分开存储；
-      // 未配置时：桌面用横版 LOGO（顶栏始终压在深色遮罩图上，固定取浅色墨的一版），
-      // 移动端保持图标版并按当前主题取深/浅两版；图片加载失败仍由 logoError 回退文字站名
+      // 站点 LOGO：只使用后台「网站设置 → 站点 LOGO」（web_info.logo）；
+      // 未配置时模板回退文字站名，不再写死内置品牌图，保证后台改名/换 LOGO 后顶栏同步。
+      // 图片加载失败仍由 logoError 回退文字站名。
       siteLogo() {
         const info = this.$store.state.webInfo || {}
-        if (!this.$common.isEmpty(info.logo)) {
-          return String(info.logo).trim()
-        }
-        if (!this.isMobileLogo) {
-          return '/images/brand/vates-lockup-dark.svg'
-        }
-        return this.$store.state.theme === 'dark'
-          ? '/images/brand/vates-icon-dark.svg'
-          : '/images/brand/vates-icon-light.svg'
+        return this.$common.isEmpty(info.logo) ? '' : String(info.logo).trim()
       },
-      // 与导航折叠同一判断：移动端用图标、桌面端用横版
+      // 与导航折叠同一判断：移动端 LOGO 高度更小
       isMobileLogo() {
         return this.$common.mobile() || this.mobile
       },
-      // 当前是否展示内置横版（用于关掉浅色主题的白色描边滤镜）
-      isBrandLockup() {
-        const info = this.$store.state.webInfo || {}
-        return this.$common.isEmpty(info.logo) && !this.isMobileLogo
-      },
-      // 卡片里代表站长（站点主人）：取站长账号（sys_user 中 bossUserId 对应用户）的名称，
-      // 站点信息表 web_info 没有这个字段；缺失时兜底站点名称，绝不回落到登录用户名
-      ownerName() {
-        const boss = this.$store.state.bossInfo || {}
-        if (!this.$common.isEmpty(boss.username)) {
-          return boss.username
+      // 下拉卡片里代表当前登录用户：优先昵称，没有昵称时回退账号，不能沿用站长名称
+      userDisplayName() {
+        const user = this.$store.state.currentUser || {}
+        if (!this.$common.isEmpty(user.nickname)) {
+          return user.nickname
         }
-        return this.siteName
+        if (!this.$common.isEmpty(user.username)) {
+          return user.username
+        }
+        return '用户'
       },
       // 后台入口判断：仅管理员可见，既要有管理员信息，也要有本地 adminToken
       adminLoggedIn() {
@@ -1439,6 +1513,16 @@
     text-shadow: none;
   }
 
+  /* 未配置 LOGO 时回退的站点名称，尺寸与原先横版 LOGO 接近 */
+  .toolbar-title h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--fontColor);
+  }
+
   /* 顶栏没有背景图，LOGO 直接压在页面底色上，只留轻微投影 */
   .toolbar-logo {
     display: block;
@@ -1457,13 +1541,6 @@
   /* 移动端（与导航折叠同一判断）LOGO 高度降为 26px，宽度 auto 等比不变形 */
   .toolbar-logo--mobile {
     height: 26px;
-  }
-
-  /* 内置横版本身是浅色墨，压在深色遮罩上不需要白色描边，只留一层轻微投影 */
-  @media screen and (min-width: 768px) {
-    html:not(.dark) .toolbar-logo--lockup {
-      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
-    }
   }
 
   .toolbar-mobile-menu {
