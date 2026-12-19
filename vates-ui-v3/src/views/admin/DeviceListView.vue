@@ -131,12 +131,15 @@
         categoryOptions: ["主力设备", "桌面日常", "音乐角落"],
         iconOptions: [
           { value: "laptop", label: "笔记本" },
+          { value: "desktop", label: "PC" },
           { value: "monitor", label: "显示器" },
           { value: "phone", label: "手机" },
           { value: "tablet", label: "平板" },
+          { value: "watch", label: "手表" },
           { value: "keyboard", label: "键盘" },
           { value: "mouse", label: "鼠标" },
           { value: "headphones", label: "耳机" },
+          { value: "earbuds", label: "入耳式耳机" },
           { value: "speaker", label: "音箱" },
           { value: "guitar", label: "吉他" },
           { value: "other", label: "其他" }

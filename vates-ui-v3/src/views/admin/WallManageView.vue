@@ -96,13 +96,13 @@
     {value: "other", label: "其他", tag: "info"}
   ];
 
-  // 便签配色与前台一致：统一主题蓝色系五档浅蓝
+  // 便签配色与前台一致：五档浅色（淡黄 / 淡粉 / 淡绿 / 淡紫 / 淡蓝）
   const PALETTES = {
-    blue1: ["#F3F8FF", "#E4F0FF"],
-    blue2: ["#EAF3FF", "#D8E8FF"],
-    blue3: ["#E3EEFF", "#CFE2FF"],
-    blue4: ["#DCEBFF", "#C6DCFF"],
-    blue5: ["#D5E6FF", "#BDD6FF"]
+    blue1: ["#FEF3C7", "#FDE68A"],
+    blue2: ["#FFE4E6", "#FECDD3"],
+    blue3: ["#DCFCE7", "#BBF7D0"],
+    blue4: ["#EDE9FE", "#DDD6FE"],
+    blue5: ["#DBEAFE", "#BFDBFE"]
   };
 
   export default {

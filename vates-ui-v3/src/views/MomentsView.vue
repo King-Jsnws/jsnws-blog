@@ -207,12 +207,16 @@
         <ArchiveSidebar></ArchiveSidebar>
       </aside>
     </div>
+
+    <!-- 页脚：与首页/归档页共用同一组件，放在栅格之外，避免被三栏背景遮挡 -->
+    <MyFooter></MyFooter>
   </div>
 </template>
 
 <script>
   import MyAside from '../components/common/MyAside.vue'
   import ArchiveSidebar from '../components/common/ArchiveSidebar.vue'
+  import MyFooter from '../components/common/MyFooter.vue'
   import TwoPoem from '../components/common/TwoPoem.vue'
 
   export default {
@@ -220,6 +224,7 @@
     components: {
       MyAside,
       ArchiveSidebar,
+      MyFooter,
       TwoPoem
     },
     data() {

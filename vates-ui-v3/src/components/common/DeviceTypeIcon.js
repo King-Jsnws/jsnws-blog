@@ -31,11 +31,38 @@ export const DeviceTypeIcon = {
         'stroke-linecap': 'round'
       })
     ])
+    const watch = svg([
+      h('rect', {x: 9.2, y: 1.2, width: 5.6, height: 4.2, rx: 1.4, fill: 'currentColor'}),
+      h('rect', {x: 9.2, y: 18.6, width: 5.6, height: 4.2, rx: 1.4, fill: 'currentColor'}),
+      h('rect', {x: 6.4, y: 4.6, width: 11.2, height: 14.8, rx: 3.4, fill: 'currentColor'}),
+      h('rect', {x: 17.6, y: 9.2, width: 1.6, height: 2.8, rx: 0.8, fill: 'currentColor'}),
+      h('rect', {x: 8.6, y: 6.8, width: 6.8, height: 10.4, rx: 1.8, fill: 'var(--panelBg, #ffffff)'})
+    ])
+    const desktop = svg([
+      h('rect', {x: 1.8, y: 4.2, width: 13.4, height: 9.6, rx: 1.8, fill: 'currentColor'}),
+      h('rect', {x: 7.4, y: 13.8, width: 2.2, height: 3.2, fill: 'currentColor'}),
+      h('rect', {x: 4.8, y: 17, width: 7.4, height: 1.9, rx: 0.95, fill: 'currentColor'}),
+      h('rect', {x: 16.6, y: 4.2, width: 5.6, height: 16.8, rx: 1.8, fill: 'currentColor'}),
+      h('rect', {x: 18.2, y: 6.6, width: 2.4, height: 1.5, rx: 0.75, fill: 'var(--panelBg, #ffffff)'}),
+      h('circle', {cx: 19.4, cy: 17.9, r: 1.1, fill: 'var(--panelBg, #ffffff)'})
+    ])
+    const earbuds = svg([
+      h('circle', {cx: 7.2, cy: 7.4, r: 4, fill: 'currentColor'}),
+      h('rect', {x: 5.4, y: 9.6, width: 3.6, height: 10.2, rx: 1.8, fill: 'currentColor'}),
+      h('circle', {cx: 16.8, cy: 7.4, r: 4, fill: 'currentColor'}),
+      h('rect', {x: 15, y: 9.6, width: 3.6, height: 10.2, rx: 1.8, fill: 'currentColor'}),
+      h('circle', {cx: 7.2, cy: 6.4, r: 1.1, fill: 'var(--panelBg, #ffffff)'}),
+      h('circle', {cx: 16.8, cy: 6.4, r: 1.1, fill: 'var(--panelBg, #ffffff)'})
+    ])
     switch (this.type) {
       case 'phone':
         return phone
       case 'tablet':
         return tablet
+      case 'watch':
+        return watch
+      case 'desktop':
+        return desktop
       case 'keyboard':
         return svg([
           h('rect', {x: 2, y: 6.4, width: 20, height: 11.2, rx: 2, fill: 'currentColor'}),
@@ -67,6 +94,8 @@ export const DeviceTypeIcon = {
           h('rect', {x: 2.8, y: 13, width: 4.4, height: 7.4, rx: 1.8, fill: 'currentColor'}),
           h('rect', {x: 16.8, y: 13, width: 4.4, height: 7.4, rx: 1.8, fill: 'currentColor'})
         ])
+      case 'earbuds':
+        return earbuds
       case 'speaker':
         return svg([
           h('rect', {x: 5.2, y: 2.4, width: 13.6, height: 19.2, rx: 2.6, fill: 'currentColor'}),

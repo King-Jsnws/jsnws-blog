@@ -104,9 +104,6 @@
           <span class="identity-v-wrap">
             <el-avatar class="user-avatar" @click="changeDialog('修改头像')" :size="64"
                        :src="currentUser.avatar" :src-set="$avatar.srcSet(currentUser.avatar, 64)"></el-avatar>
-            <span class="identity-v-badge" v-if="isBoss || isAiOwner || isAdmin" title="认证身份">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
-            </span>
           </span>
           <h1 class="user-title">个人中心</h1>
           <p class="user-subtitle">管理你的账号资料与联系方式</p>

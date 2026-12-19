@@ -32,9 +32,6 @@
         <div class="admin-user">
           <span class="identity-v-wrap">
             <el-avatar class="admin-user-avatar" :size="32" :src="admin.avatar">{{ initial }}</el-avatar>
-            <span class="identity-v-badge" v-if="adminHasIdentity" title="认证身份">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
-            </span>
           </span>
           <span class="admin-user-name">{{ adminName }}</span>
           <el-icon class="admin-user-caret">
@@ -141,15 +138,6 @@
 
       initial() {
         return this.adminName.slice(0, 1).toUpperCase();
-      },
-
-      // 头像认证角标：仅主理人 / AI 站长 / 管理员显示
-      adminHasIdentity() {
-        if (this.$common.isEmpty(this.admin.id)) {
-          return false;
-        }
-        const type = Number(this.admin.userType);
-        return this.admin.isBoss === true || type === 1 || type === 2 || type === 5;
       }
     },
 

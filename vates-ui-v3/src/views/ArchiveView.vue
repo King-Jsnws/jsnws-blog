@@ -105,8 +105,9 @@
         </section>
       </main>
 
-      <!-- 右栏：归档页侧栏模块 -->
-      <aside class="archive-side">
+      <!-- 右栏：归档页侧栏模块（外壳类名不能与 ArchiveSidebar 根节点同名，
+           否则 scoped 属性会同时命中内外两层，把内层 flex 覆盖成 grid） -->
+      <aside class="archive-rail">
         <ArchiveSidebar :articles="articles"></ArchiveSidebar>
       </aside>
     </div>
@@ -302,9 +303,10 @@
     min-width: 0;
   }
 
-  .archive-side {
+  .archive-rail {
     display: none;
     min-width: 0;
+    align-self: stretch;
   }
 
   .archive-main {
@@ -634,8 +636,8 @@
       grid-template-columns: var(--ui-aside-width) minmax(0, 1fr) var(--ui-aside-width);
     }
 
-    .archive-side {
-      display: grid;
+    .archive-rail {
+      display: block;
     }
   }
 

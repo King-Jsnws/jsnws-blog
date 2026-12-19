@@ -36,9 +36,6 @@
             <img v-if="userAvatar" :src="userAvatar" :srcset="$avatar.srcSet(userAvatar, 36)" alt="" loading="lazy" decoding="async"/>
             <span v-else>匿</span>
           </div>
-          <span class="identity-v-badge" v-if="currentUserHasIdentity" title="认证身份">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
-          </span>
         </span>
         <!-- 输入框：表情按钮绝对定位在胶囊内部右端 -->
         <div class="art-comment-bar-input-wrap">
@@ -283,14 +280,6 @@
                        @error="onAvatarError(item)"/>
                   <span v-else>{{ displayName(item).charAt(0) }}</span>
                 </div>
-                <span class="identity-v-badge" v-if="hasIdentityV(item)" title="认证身份">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
-                </span>
-              </span>
-              <span class="art-badge" v-if="item.isAnonymous !== 1 && item.userId !== userId && !hasIdentityV(item)" title="实名用户">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M5.4 12.6l4.3 4.3 8.9-8.9" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
               </span>
             </div>
             <div class="art-card">
@@ -386,14 +375,6 @@
                              @error="childItem.avatar = ''"/>
                         <span v-else>{{ displayName(childItem).charAt(0) }}</span>
                       </div>
-                      <span class="identity-v-badge" v-if="hasIdentityV(childItem)" title="认证身份">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
-                      </span>
-                    </span>
-                    <span class="art-badge" v-if="childItem.isAnonymous !== 1 && childItem.userId !== userId && !hasIdentityV(childItem)" title="实名用户">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M5.4 12.6l4.3 4.3 8.9-8.9" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-                      </svg>
                     </span>
                   </div>
                   <div class="art-card">
@@ -626,15 +607,6 @@
         const currentUser = this.$store.state.currentUser;
         return !this.$common.isEmpty(currentUser) && currentUser.id === this.userId;
       },
-      // 当前登录用户是否需要头像认证角标：主理人 / AI 站长 / 管理员
-      currentUserHasIdentity() {
-        const currentUser = this.$store.state.currentUser;
-        if (this.$common.isEmpty(currentUser)) {
-          return false;
-        }
-        const type = Number(currentUser.userType);
-        return currentUser.id === this.userId || type === 1 || type === 2 || type === 5;
-      },
       // 站点名称：取 webName，缺失退回 webTitle
       siteName() {
         const info = this.$store.state.webInfo || {};
@@ -758,12 +730,6 @@
       displayName(comment) {
         if (comment == null || comment.isAnonymous === 1) return "匿名网友";
         return comment.nickname || comment.username || "匿名网友";
-      },
-      // 头像认证角标：仅非匿名的主理人 / AI 站长 / 管理员显示
-      hasIdentityV(comment) {
-        if (comment == null || comment.isAnonymous === 1) return false;
-        const type = Number(comment.userType);
-        return comment.userId === this.userId || type === 1 || type === 2 || type === 5;
       },
       toPage(page) {
         this.pagination.current = page;

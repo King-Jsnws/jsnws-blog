@@ -583,9 +583,6 @@
                     <img v-if="comment.avatar" :src="comment.avatar" alt="">
                     <template v-else>{{ avatarLetter(comment.name) }}</template>
                   </span>
-                  <span class="identity-v-badge" v-if="hasIdentityV(comment)" title="认证身份">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
-                  </span>
                   <span v-if="comment.isAnonymous !== 1 && comment.userId !== bossId && !hasIdentityV(comment)"
                         class="art-badge" title="实名用户">
                     <svg viewBox="0 0 24 24" aria-hidden="true">

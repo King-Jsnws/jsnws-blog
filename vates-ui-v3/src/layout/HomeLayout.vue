@@ -7,7 +7,7 @@
       <!-- 导航栏 -->
       <div v-show="toolbar.visible || ($common.mobile() || mobile)"
            class="toolbar-content myBetween"
-           :class="{ 'is-over-image': headerOnImage }">
+           :class="{ 'is-over-image': headerOnImage, 'is-scrolled': toolbarScrolled }">
         <!-- 站点标识：后台「网站设置 → 站点 LOGO」独立配置，配置了就显示图片，否则回退文字站名 -->
         <div class="toolbar-title" @click="$router.push({path: '/'})">
           <img v-if="siteLogo && !logoError"
@@ -98,9 +98,6 @@
                 <span class="identity-v-wrap">
                   <el-avatar ref="navAvatar" class="nav-avatar" :size="40" :src="userAvatar"
                              :src-set="$avatar.srcSet(userAvatar, 40)" :alt="userName + '的头像'" fit="inherit"></el-avatar>
-                  <span class="identity-v-badge" v-if="userHasIdentity" title="认证身份">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
-                  </span>
                 </span>
 
                 <template #dropdown>
@@ -109,9 +106,6 @@
                       <span class="identity-v-wrap nav-user-avatar-wrap">
                         <el-avatar class="nav-user-avatar" :size="64" :src="userAvatar"
                                    :src-set="$avatar.srcSet(userAvatar, 64)"></el-avatar>
-                        <span class="identity-v-badge" v-if="userHasIdentity" title="认证身份">
-                          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
-                        </span>
                       </span>
                       <div class="nav-user-name">{{ userDisplayName }}</div>
                     </div>
@@ -256,9 +250,6 @@
               <span class="identity-v-wrap">
                 <el-avatar class="drawer-user-avatar" :size="56" :src="userAvatar"
                            :src-set="$avatar.srcSet(userAvatar, 56)" :alt="userName + '的头像'" fit="inherit"></el-avatar>
-                <span class="identity-v-badge" v-if="userHasIdentity" title="认证身份">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
-                </span>
               </span>
               <div class="nav-user-name">{{ userDisplayName }}</div>
             </li>
@@ -799,6 +790,8 @@
         mobile: false,
         // 头部是否压在背景图（首页大图 / 诗句横幅 / 登录封面）上：是则加暗色蒙层并改用白字
         headerOnImage: false,
+        // 顶栏是否已离开页面顶部：窄屏静止时顶栏透明，滚动后才补玻璃底避免正文文字与图标叠加
+        toolbarScrolled: false,
         // 站点 LOGO 加载失败时回退文字站名，避免出现破图
         logoError: false,
         resizeHandler: null,
@@ -1026,15 +1019,6 @@
           return user.avatar
         }
         return ''
-      },
-      // 头像认证角标：仅主理人 / AI 站长 / 管理员显示
-      userHasIdentity() {
-        const user = this.$store.state.currentUser
-        if (this.$common.isEmpty(user)) {
-          return false
-        }
-        const type = Number(user.userType)
-        return user.isBoss === true || type === 1 || type === 2 || type === 5
       },
       // 导航里代表当前登录用户（头像 alt 等）
       userName() {
@@ -1413,6 +1397,7 @@
       },
       // 只在页面顶部、且头部下方确实压着背景图时启用蒙层；滚动后头部下方是正文卡片，不需要变白
       updateHeaderOnImage() {
+        this.toolbarScrolled = window.scrollY > 4
         if (window.scrollY > 8) {
           this.headerOnImage = false
           return

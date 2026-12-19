@@ -24,7 +24,7 @@ public class TreeHole {
     private String email;
     /** 留言分类：info/suggest/bug/features/other，默认 other */
     private String category;
-    /** 留言墙便签配色：blue/amber/emerald/violet/rose，为空时前端按序号轮换 */
+    /** 留言墙便签配色：blue1~blue5（淡黄/淡粉/淡绿/淡紫/淡蓝），为空时前端按序号轮换 */
     private String color;
     /** 发言客户端 IP，仅落库用于安全审核，不随前台接口返回 */
     @JsonIgnore

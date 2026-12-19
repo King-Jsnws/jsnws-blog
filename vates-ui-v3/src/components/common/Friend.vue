@@ -510,6 +510,11 @@
         cancelAnimationFrame(this.starRaf);
         this.starRaf = 0;
       }
+      // 取色探针挂在 body 上，组件卸载时一并移除
+      if (this.colorProbe) {
+        this.colorProbe.remove();
+        this.colorProbe = null;
+      }
     },
 
     methods: {
@@ -696,6 +701,33 @@
         };
         this.starRaf = requestAnimationFrame(step);
       },
+      // 主题色变量的取值格式不可控：源码写的是 rgb()，生产构建会压缩成 #rrggbb。
+      // 统一交给浏览器解析成 rgb() 再取通道值，避免格式不匹配时取色失败退化成白色
+      colorToRgb(value) {
+        const raw = String(value || "").trim();
+        if (!raw) {
+          return null;
+        }
+        let probe = this.colorProbe;
+        if (!probe) {
+          probe = document.createElement("span");
+          probe.setAttribute("aria-hidden", "true");
+          probe.style.cssText = "position:absolute;left:-9999px;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none";
+          document.body.appendChild(probe);
+          this.colorProbe = probe;
+        }
+        // 先清空再赋值，非法颜色会被浏览器丢弃，据此判定取值是否有效
+        probe.style.color = "";
+        probe.style.color = raw;
+        if (!probe.style.color) {
+          return null;
+        }
+        const match = getComputedStyle(probe).color
+          .match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/);
+        return match
+          ? [Math.round(Number(match[1])), Math.round(Number(match[2])), Math.round(Number(match[3]))]
+          : null;
+      },
       // 星形/拖尾/光晕配色统一从卡片所在档次的 CSS 变量读取，深浅模式各自取对应值
       starPalette(canvas) {
         const theme = document.documentElement.classList.contains("dark") ? "dark" : "light";
@@ -703,13 +735,9 @@
           return canvas._starPalette;
         }
         const styles = getComputedStyle(canvas);
-        const toRgb = (value) => {
-          const match = String(value).match(/(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/);
-          return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
-        };
-        const accent = toRgb(styles.getPropertyValue("--fc-accent"));
-        const core = toRgb(styles.getPropertyValue("--fc-star-core")) || accent || [255, 255, 255];
-        const halo = toRgb(styles.getPropertyValue("--fc-star-halo")) || accent || [255, 255, 255];
+        const accent = this.colorToRgb(styles.getPropertyValue("--fc-accent"));
+        const core = this.colorToRgb(styles.getPropertyValue("--fc-star-core")) || accent || [255, 255, 255];
+        const halo = this.colorToRgb(styles.getPropertyValue("--fc-star-halo")) || accent || [255, 255, 255];
         // 星点三层由浅到深：浅层用本档 halo 与白色混合，深层用本档 core
         const lighten = (rgb, ratio) => rgb.map((channel) =>
           Math.round(channel + (255 - channel) * ratio)).join(", ");

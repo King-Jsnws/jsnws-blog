@@ -166,13 +166,14 @@
 <script>
   import MyFooter from "../components/common/MyFooter.vue";
 
-  // 便签配色：统一主题蓝色系，五档浅蓝 → 淡蓝（保留柔和调性与纸纹质感）
+  // 便签配色：五档浅色（淡黄 / 淡粉 / 淡绿 / 淡紫 / 淡蓝），与参考页五套便签底色一致，
+  // 档位之间色调不同、肉眼可区分；字段值仍是 blue1~blue5，与后端 color 取值一一对应
   const PALETTES = [
-    {key: "blue1", from: "#F3F8FF", to: "#E4F0FF"},
-    {key: "blue2", from: "#EAF3FF", to: "#D8E8FF"},
-    {key: "blue3", from: "#E3EEFF", to: "#CFE2FF"},
-    {key: "blue4", from: "#DCEBFF", to: "#C6DCFF"},
-    {key: "blue5", from: "#D5E6FF", to: "#BDD6FF"}
+    {key: "blue1", from: "#FEF3C7", to: "#FDE68A"},
+    {key: "blue2", from: "#FFE4E6", to: "#FECDD3"},
+    {key: "blue3", from: "#DCFCE7", to: "#BBF7D0"},
+    {key: "blue4", from: "#EDE9FE", to: "#DDD6FE"},
+    {key: "blue5", from: "#DBEAFE", to: "#BFDBFE"}
   ];
 
   // 留言分类：与后端 tree_hole.category 取值、卡片胶囊文案一一对应

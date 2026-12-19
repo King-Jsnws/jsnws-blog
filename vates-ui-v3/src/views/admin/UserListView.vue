@@ -78,9 +78,6 @@
             <template #default="scope">
               <span class="avatar-cell">
                 <el-image lazy class="table-td-thumb" :src="scope.row.avatar" fit="cover"></el-image>
-                <span class="identity-v-badge" v-if="[1, 2, 5].includes(Number(scope.row.userType))" title="认证身份">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
-                </span>
               </span>
             </template>
           </el-table-column>

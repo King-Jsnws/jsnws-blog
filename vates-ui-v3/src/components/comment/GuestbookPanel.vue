@@ -191,11 +191,6 @@
                     <path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.2 0-7.6 2.3-7.6 5.1V21h15.2v-1.9c0-2.8-3.4-5.1-7.6-5.1Z"/>
                   </svg>
                 </div>
-                <span class="msg-card-badge" v-if="item.isAnonymous !== 1" title="实名用户">
-                  <svg viewBox="0 0 1024 1024" width="9" height="9" aria-hidden="true">
-                    <path fill="#ffffff" d="M406.656 726.72 243.712 563.776a38.4 38.4 0 0 1 54.336-54.336l108.608 108.608 319.552-319.552a38.4 38.4 0 1 1 54.336 54.336L460.992 726.72a38.4 38.4 0 0 1-54.336 0z"/>
-                  </svg>
-                </span>
               </span>
 
               <div class="gb-main">
@@ -297,11 +292,6 @@
                           <path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.2 0-7.6 2.3-7.6 5.1V21h15.2v-1.9c0-2.8-3.4-5.1-7.6-5.1Z"/>
                         </svg>
                       </div>
-                      <span class="msg-card-badge" v-if="childItem.isAnonymous !== 1" title="实名用户">
-                        <svg viewBox="0 0 1024 1024" width="9" height="9" aria-hidden="true">
-                          <path fill="#ffffff" d="M406.656 726.72 243.712 563.776a38.4 38.4 0 0 1 54.336-54.336l108.608 108.608 319.552-319.552a38.4 38.4 0 1 1 54.336 54.336L460.992 726.72a38.4 38.4 0 0 1-54.336 0z"/>
-                        </svg>
-                      </span>
                     </span>
                     <div class="gb-main">
                       <div class="gb-head">
@@ -1496,20 +1486,6 @@
     font-size: var(--text-xs);
   }
 
-  /* 子回复小头像上的角标按头像等比缩小，贴齐头像内缘，避免压住昵称与正文 */
-  .gb-sub .msg-card-badge {
-    width: 11px;
-    height: 11px;
-    border-width: 1.5px;
-    right: 0;
-    bottom: 0;
-  }
-
-  .gb-sub .msg-card-badge svg {
-    width: 6px;
-    height: 6px;
-  }
-
   .gb-main {
     flex: 1 1 0;
     min-width: 0;
@@ -1530,29 +1506,6 @@
     min-width: 0;
   }
 
-  /* ===== 徽章：沿用评论权重做前的留言页原样式（胶囊 + 图标 + 扫光），
-     与文章页 Comment.vue 的 msg-card-* 保持一致，改动互不影响 ===== */
-  .gb-avatar-wrap {
-    position: relative;
-  }
-
-  /* 实名用户认证角标：头像右下角绿色圆 + 白色对勾 */
-  .msg-card-badge {
-    position: absolute;
-    right: -2px;
-    bottom: -2px;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: #2ed573;
-    border: 2px solid #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
-  }
-
   .msg-card-name {
     color: #0f766e;
     font-size: var(--text-sm);
@@ -1570,6 +1523,8 @@
     color: #5eead4;
   }
 
+  /* ===== 徽章：沿用评论权重做前的留言页原样式（胶囊 + 图标 + 扫光），
+     与文章页 Comment.vue 的 msg-card-* 保持一致，改动互不影响 ===== */
   .msg-card-boss {
     --badge-sheen: rgba(255, 255, 255, 0.62);
     position: relative;
@@ -2279,18 +2234,6 @@
     .gb-avatar-sub {
       width: 24px;
       height: 24px;
-    }
-
-    /* 移动端小头像更小，角标再收一档 */
-    .gb-sub .msg-card-badge {
-      width: 10px;
-      height: 10px;
-      border-width: 1.5px;
-    }
-
-    .gb-sub .msg-card-badge svg {
-      width: 5px;
-      height: 5px;
     }
   }
 

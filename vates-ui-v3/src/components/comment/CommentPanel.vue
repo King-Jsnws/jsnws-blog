@@ -21,9 +21,6 @@
           <img v-if="userAvatar" :src="userAvatar" alt=""/>
           <span v-else>匿</span>
         </div>
-        <span class="identity-v-badge" v-if="userHasIdentity" title="认证身份">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M6.2 4.5h3.3l2.5 9.6 2.5-9.6h3.3L13.9 20h-3.8z"/></svg>
-        </span>
       </span>
       <div class="panel-bar-input-wrap">
         <FloatInput input-id="panel-bar-input"
@@ -133,15 +130,6 @@
           return "";
         }
         return this.$store.state.currentUser.avatar || "";
-      },
-      // 头像认证角标：主理人 / AI 站长 / 管理员才显示
-      userHasIdentity() {
-        if (!this.isLogin) {
-          return false;
-        }
-        const user = this.$store.state.currentUser;
-        const type = Number(user.userType);
-        return user.isBoss === true || type === 1 || type === 2 || type === 5;
       }
     },
     methods: {
