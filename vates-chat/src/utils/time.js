@@ -29,6 +29,16 @@ export function formatListTime(iso) {
   return `${date.getMonth() + 1}/${date.getDate()}`
 }
 
+export function formatDistance(iso) {
+  if (!iso) return '刚刚'
+  const diff = Date.now() - new Date(iso).getTime()
+  if (diff < 60 * 1000) return '刚刚'
+  if (diff < 3600 * 1000) return `${Math.floor(diff / 60000)} 分钟前`
+  if (diff < 24 * 3600 * 1000) return `${Math.floor(diff / 3600000)} 小时前`
+  if (diff < 7 * 24 * 3600 * 1000) return `${Math.floor(diff / 86400000)} 天前`
+  return formatListTime(iso)
+}
+
 export function formatFileSize(bytes) {
   if (!bytes && bytes !== 0) return ''
   if (bytes < 1024) return `${bytes} B`

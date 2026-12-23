@@ -47,6 +47,40 @@ function normalizeMember(member) {
   return member
 }
 
+function normalizeSong(song) {
+  if (!song) return song
+  song.url = resolveMedia(song.url)
+  song.cover = resolveMedia(song.cover)
+  if (song.requester) song.requester.avatar = resolveMedia(song.requester.avatar)
+  return song
+}
+
+function normalizePlayer(view) {
+  if (!view) return view
+  view.library = (view.library || []).map((track) => {
+    track.url = resolveMedia(track.url)
+    track.cover = resolveMedia(track.cover)
+    return track
+  })
+  view.queue = (view.queue || []).map(normalizeSong)
+  view.history = (view.history || []).map(normalizeSong)
+  view.state = view.state || { song: null, playing: false, positionMs: 0, updatedAt: Date.now() }
+  view.state.song = normalizeSong(view.state.song)
+  return view
+}
+
+function normalizeShareItem(item) {
+  if (!item) return item
+  item.cover = resolveMedia(item.cover)
+  return item
+}
+
+function normalizeRoomInfo(info) {
+  if (!info) return info
+  info.topMembers = (info.topMembers || []).map(normalizeMember)
+  return info
+}
+
 export function createHttpRest({ baseURL = apiBase } = {}) {
   async function request(path, { method = 'GET', query, body, formData } = {}) {
     const headers = { Accept: 'application/json' }
@@ -112,7 +146,37 @@ export function createHttpRest({ baseURL = apiBase } = {}) {
         attachment.url = resolveMedia(attachment.url)
         return attachment
       })
-    }
+    },
+
+    /* ---- 点歌台 ---- */
+    getMusic: (roomId) => request('/chat/music', { query: { roomId } }).then(normalizePlayer),
+    requestSong: ({ roomId, musicId }) =>
+      request('/chat/music/request', { method: 'POST', body: { roomId, musicId } }).then(normalizePlayer),
+    controlPlayer: (payload) =>
+      request('/chat/music/control', { method: 'POST', body: payload }).then(normalizePlayer),
+
+    /* ---- 房间信息 ---- */
+    roomInfo: (roomId) =>
+      request(`/chat/rooms/${encodeURIComponent(roomId)}/info`).then(normalizeRoomInfo),
+
+    /* ---- 分享卡片 ---- */
+    shareFeed: ({ type, keyword }) =>
+      request('/chat/share/feed', { query: { type, keyword } }).then((feed) => {
+        feed.items = (feed.items || []).map(normalizeShareItem)
+        return feed
+      }),
+
+    /* ---- 外观偏好 ---- */
+    getPreferences: () => request('/chat/preferences'),
+    savePreferences: (payload) => request('/chat/preferences', { method: 'PUT', body: payload }),
+
+    /* ---- Web Push ---- */
+    pushKeys: () => request('/chat/push/keys'),
+    pushStatus: () => request('/chat/push/status'),
+    subscribePush: (payload) => request('/chat/push/subscribe', { method: 'POST', body: payload }),
+    unsubscribePush: (endpoint) => request('/chat/push/unsubscribe', { method: 'POST', body: { endpoint } }),
+    testPush: () => request('/chat/push/test', { method: 'POST', body: {} }),
+    pushCryptoCheck: () => request('/chat/push/crypto-check')
   }
 }
 

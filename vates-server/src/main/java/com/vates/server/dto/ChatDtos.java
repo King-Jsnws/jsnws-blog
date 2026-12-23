@@ -140,6 +140,17 @@ public final class ChatDtos {
         public Boolean multiple;
     }
 
+    public static class ShareCard {
+        public String kind;
+        public String title;
+        public String summary;
+        public String cover;
+        public String url;
+        public String meta;
+        public String author;
+        public Long refId;
+    }
+
     public static class MessageView {
         public String id;
         public String roomId;
@@ -147,6 +158,7 @@ public final class ChatDtos {
         public String content;
         public CodeSnippet code;
         public Attachment attachment;
+        public ShareCard share;
         public UserView sender;
         public ReplyRef replyTo;
         public String threadRootId;
@@ -183,6 +195,7 @@ public final class ChatDtos {
         public String content;
         public CodeSnippet code;
         public Attachment attachment;
+        public ShareCard share;
         public String replyToId;
         public String threadRootId;
         public List<String> mentions;

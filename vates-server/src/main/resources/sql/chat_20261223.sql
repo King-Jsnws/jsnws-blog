@@ -81,3 +81,71 @@ CREATE TABLE IF NOT EXISTS chat_poll_vote (
     UNIQUE KEY uk_message_user (message_id, user_id),
     KEY idx_message (message_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='投票记录';
+
+-- 2026-12-23 追加：分享卡片、点歌台、播放状态、Web Push、个人外观偏好
+
+SET @share_col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'chat_message' AND COLUMN_NAME = 'share');
+SET @share_sql := IF(@share_col = 0,
+    'ALTER TABLE chat_message ADD COLUMN share TEXT COMMENT ''分享卡片 JSON（博客文章 / 说说 / 友链）'' AFTER poll',
+    'SELECT 1');
+PREPARE share_stmt FROM @share_sql;
+EXECUTE share_stmt;
+DEALLOCATE PREPARE share_stmt;
+
+CREATE TABLE IF NOT EXISTS chat_music (
+    id VARCHAR(40) NOT NULL PRIMARY KEY,
+    title VARCHAR(120) NOT NULL,
+    artist VARCHAR(120) DEFAULT '',
+    cover TEXT,
+    url TEXT NOT NULL,
+    duration_ms BIGINT NOT NULL DEFAULT 0,
+    sort_order INT NOT NULL DEFAULT 0,
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='点歌台曲库';
+
+CREATE TABLE IF NOT EXISTS chat_song (
+    id VARCHAR(40) NOT NULL PRIMARY KEY,
+    room_id VARCHAR(40) NOT NULL,
+    music_id VARCHAR(40) DEFAULT NULL,
+    title VARCHAR(120) NOT NULL,
+    artist VARCHAR(120) DEFAULT '',
+    cover TEXT,
+    url TEXT NOT NULL,
+    duration_ms BIGINT NOT NULL DEFAULT 0,
+    requester_id VARCHAR(40) NOT NULL,
+    status VARCHAR(12) NOT NULL DEFAULT 'queue' COMMENT 'queue/playing/played',
+    sort_order BIGINT NOT NULL DEFAULT 0,
+    create_time DATETIME(3) NOT NULL,
+    played_time DATETIME(3) DEFAULT NULL,
+    KEY idx_room_status (room_id, status, sort_order)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='房间歌单与播放历史';
+
+CREATE TABLE IF NOT EXISTS chat_playback (
+    room_id VARCHAR(40) NOT NULL PRIMARY KEY,
+    song_id VARCHAR(40) DEFAULT NULL,
+    playing TINYINT NOT NULL DEFAULT 0,
+    position_ms BIGINT NOT NULL DEFAULT 0,
+    mode VARCHAR(12) NOT NULL DEFAULT 'list' COMMENT 'list/single/shuffle',
+    updated_by VARCHAR(40) DEFAULT NULL,
+    updated_at DATETIME(3) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='房间同步播放状态';
+
+CREATE TABLE IF NOT EXISTS chat_push_subscription (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id VARCHAR(40) NOT NULL,
+    endpoint VARCHAR(600) NOT NULL,
+    p256dh VARCHAR(255) NOT NULL,
+    auth VARCHAR(255) NOT NULL,
+    scope VARCHAR(16) NOT NULL DEFAULT 'mentions' COMMENT 'mentions/all',
+    user_agent VARCHAR(255) DEFAULT '',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_endpoint (endpoint(191)),
+    KEY idx_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Web Push 订阅';
+
+CREATE TABLE IF NOT EXISTS chat_user_preference (
+    user_id VARCHAR(40) NOT NULL PRIMARY KEY,
+    preferences MEDIUMTEXT,
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='聊天室个人偏好';

@@ -10,6 +10,13 @@ export function messagePreview(message) {
   if (message.type === 'image') return '[图片]'
   if (message.type === 'file') return `[文件] ${message.attachment?.name || ''}`
   if (message.type === 'code') return `[代码] ${(message.content || '').trim().slice(0, 32)}`
+  if (message.type === 'sticker') return `[贴纸] ${message.content || ''}`
+  if (message.type === 'poll') return `[投票] ${message.poll?.question || message.content || ''}`
+  if (message.type === 'share') {
+    const share = message.share || {}
+    const label = share.kind === 'note' ? '说说' : share.kind === 'link' ? '友链' : '文章'
+    return `[分享·${label}] ${share.title || message.content || ''}`
+  }
   const text = (message.content || '')
     .replace(/```[\s\S]*?```/g, '[代码]')
     .replace(/[#>*`_[\]!]/g, '')

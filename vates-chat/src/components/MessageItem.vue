@@ -112,6 +112,34 @@
           </div>
         </div>
 
+        <div v-else-if="message.type === 'share' && message.share" class="share-msg">
+          <a
+            class="share-msg__card"
+            :href="message.share.url || '#'"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="share-msg__cover" :class="`share-msg__cover--${message.share.kind}`">
+              <img v-if="message.share.cover" :src="message.share.cover" alt="" />
+              <el-icon v-else>
+                <Document v-if="message.share.kind === 'article'" />
+                <ChatDotRound v-else-if="message.share.kind === 'note'" />
+                <Link v-else />
+              </el-icon>
+            </span>
+            <span class="share-msg__body">
+              <span class="share-msg__kind">{{ shareKindLabel(message.share.kind) }}</span>
+              <strong>{{ message.share.title }}</strong>
+              <p v-if="message.share.summary">{{ message.share.summary }}</p>
+              <span class="share-msg__meta">
+                <em>{{ message.share.author }}</em>
+                <em v-if="message.share.meta">{{ message.share.meta }}</em>
+              </span>
+            </span>
+            <span class="share-msg__arrow">↗</span>
+          </a>
+        </div>
+
         <div v-if="reactions.length || message.status === 'sending' || message.status === 'failed'" class="footer">
           <button
             v-for="reaction in reactions"
@@ -310,6 +338,12 @@ function onReact(emoji) {
 
 function openThread() {
   emit('thread', props.message)
+}
+
+function shareKindLabel(kind) {
+  if (kind === 'note') return '说说'
+  if (kind === 'link') return '友链'
+  return '博客文章'
 }
 
 async function togglePin() {
@@ -884,5 +918,128 @@ async function onMarkdownClick(event) {
   .image {
     max-width: 100%;
   }
+}
+
+/* ---------------- 分享卡片 ---------------- */
+
+.share-msg {
+  max-width: 430px;
+}
+
+.share-msg__card {
+  position: relative;
+  display: flex;
+  gap: 11px;
+  padding: 11px;
+  border: 1px solid var(--chat-border);
+  border-radius: 14px;
+  background: linear-gradient(160deg, #ffffff, #fbfcff);
+  text-decoration: none;
+  color: inherit;
+  box-shadow: 0 5px 16px rgba(30, 36, 50, 0.05);
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.share-msg__card:hover {
+  border-color: rgba(99, 102, 241, 0.32);
+  transform: translateY(-1px);
+  box-shadow: 0 9px 22px rgba(30, 36, 50, 0.09);
+}
+
+.share-msg__cover {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 22px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #818cf8, #c084fc);
+}
+
+.share-msg__cover--note {
+  background: linear-gradient(135deg, #34d399, #0ea5e9);
+}
+
+.share-msg__cover--link {
+  background: linear-gradient(135deg, #fbbf24, #f97316);
+}
+
+.share-msg__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.share-msg__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-right: 18px;
+}
+
+.share-msg__kind {
+  align-self: flex-start;
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--chat-accent);
+  background: var(--chat-accent-soft);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.share-msg__body strong {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--chat-text);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.share-msg__body p {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--chat-text-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.share-msg__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 9.5px;
+  color: #a2aabc;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.share-msg__meta em {
+  font-style: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.share-msg__arrow {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  color: #8f98ab;
+  background: #f2f4fa;
 }
 </style>

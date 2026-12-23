@@ -24,6 +24,7 @@ public class ChatMessage {
     private String threadRootId;
     private String mentions;
     private String poll;
+    private String share;
     private Boolean pinned;
     private String pinnedBy;
     private Date pinnedTime;
@@ -56,6 +57,8 @@ public class ChatMessage {
     public void setMentions(String mentions) { this.mentions = mentions; }
     public String getPoll() { return poll; }
     public void setPoll(String poll) { this.poll = poll; }
+    public String getShare() { return share; }
+    public void setShare(String share) { this.share = share; }
     public Boolean getPinned() { return pinned; }
     public void setPinned(Boolean pinned) { this.pinned = pinned; }
     public String getPinnedBy() { return pinnedBy; }

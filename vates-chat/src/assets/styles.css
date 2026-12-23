@@ -400,6 +400,30 @@ textarea {
   box-shadow: 0 12px 32px rgba(24, 32, 56, 0.14);
 }
 
+/* 无标题栏弹窗：房间统计、分享选择、设置 */
+.plain-dialog {
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.plain-dialog .el-dialog {
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: 0 26px 70px rgba(23, 31, 56, 0.22);
+}
+
+.plain-dialog .el-dialog__header {
+  display: none;
+}
+
+.plain-dialog .el-dialog__body {
+  padding: 0;
+}
+
+.plain-dialog .el-dialog__headerbtn {
+  display: none;
+}
+
 @media (max-width: 900px) {
   body {
     background: var(--chat-bg);

@@ -14,7 +14,10 @@
 
     <div class="room-title">
       <div class="room-title__line">
-        <h1>{{ room?.name || '聊天室' }}</h1>
+        <button type="button" class="room-title__button" title="查看房间信息与统计" @click="openRoomInfo">
+          <h1>{{ room?.name || '聊天室' }}</h1>
+          <el-icon><InfoFilled /></el-icon>
+        </button>
         <span v-if="room" class="room-title__topic">{{ room.topic }}</span>
       </div>
       <div class="room-title__meta">
@@ -79,6 +82,25 @@
         </div>
       </el-popover>
 
+      <el-tooltip content="点歌台 · 房间同步播放" placement="bottom">
+        <button class="ghost-btn" type="button" aria-label="点歌台" @click="openMusic">
+          <el-icon><Headset /></el-icon>
+          <span v-if="currentSong" class="music-dot" :class="{ 'is-playing': playing }" />
+        </button>
+      </el-tooltip>
+
+      <el-tooltip content="分享博客文章 / 说说 / 友链" placement="bottom">
+        <button class="ghost-btn header__share" type="button" aria-label="分享博客内容" @click="openShare">
+          <el-icon><Share /></el-icon>
+        </button>
+      </el-tooltip>
+
+      <el-tooltip content="主题、壁纸与通知" placement="bottom">
+        <button class="ghost-btn" type="button" aria-label="聊天室设置" @click="openSettings">
+          <el-icon><Brush /></el-icon>
+        </button>
+      </el-tooltip>
+
       <el-tooltip :content="notifyTip" placement="bottom">
         <button class="ghost-btn" type="button" aria-label="桌面通知" @click="toggleNotify">
           <el-icon><BellFilled v-if="notifications" /><Bell v-else /></el-icon>
@@ -124,9 +146,27 @@ const pinned = computed(() => store.getters['chat/activePinned'])
 const notifications = computed(() => store.state.chat.notifications)
 const unreadMentions = computed(() => store.state.chat.unreadMentions)
 const notifyTip = computed(() => (notifications.value ? '桌面通知已开启' : '开启桌面通知'))
+const currentSong = computed(() => store.getters['chat/currentSong'])
+const playing = computed(() => store.getters['chat/isPlayerPlaying'])
 
 function openSearch() {
   store.commit('chat/SET_SEARCH', { open: true })
+}
+
+function openRoomInfo() {
+  store.dispatch('chat/openRoomInfo')
+}
+
+function openMusic() {
+  store.dispatch('chat/openPlayerPanel')
+}
+
+function openShare() {
+  store.dispatch('chat/openSharePicker', 'article')
+}
+
+function openSettings() {
+  store.commit('chat/SET_SETTINGS_OPEN', true)
 }
 
 function jumpPinned(message) {
@@ -174,6 +214,7 @@ const statusText = computed(() => {
 }
 
 .ghost-btn {
+  position: relative;
   width: 34px;
   height: 34px;
   border: 1px solid transparent;
@@ -320,6 +361,45 @@ const statusText = computed(() => {
   white-space: nowrap;
 }
 
+.room-title__button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  border-radius: 6px;
+}
+
+.room-title__button .el-icon {
+  font-size: 13px;
+  color: #b3bac9;
+  opacity: 0.55;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.room-title__button:hover .el-icon {
+  opacity: 1;
+  color: var(--chat-accent);
+}
+
+.music-dot {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c3cad8;
+  border: 1px solid #fff;
+}
+
+.music-dot.is-playing {
+  background: #22c55e;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.18);
+}
+
 .room-title__topic {
   font-size: 11.5px;
   color: var(--chat-text-3);
@@ -462,6 +542,16 @@ const statusText = computed(() => {
   transform: translateY(3px);
 }
 
+@media (max-width: 1280px) {
+  .avatar-stack {
+    display: none;
+  }
+
+  .header__right {
+    gap: 8px;
+  }
+}
+
 @media (max-width: 900px) {
   .chat-header {
     height: 66px;
@@ -487,6 +577,16 @@ const statusText = computed(() => {
 
   .room-title__line h1 {
     font-size: 15px;
+  }
+}
+
+@media (max-width: 640px) {
+  .header__share {
+    display: none;
+  }
+
+  .header__right {
+    gap: 4px;
   }
 }
 </style>

@@ -10,6 +10,7 @@
 
         <template v-if="ready">
           <MessageList />
+          <MusicBar />
           <MessageComposer />
         </template>
 
@@ -64,6 +65,10 @@
     <ThreadPanel />
     <SearchDialog />
     <MemberCardDialog />
+    <MusicPanel />
+    <RoomInfoDialog />
+    <SharePickerDialog />
+    <SettingsDialog />
   </div>
 </template>
 
@@ -79,6 +84,11 @@ import ChatLogin from '@/components/ChatLogin.vue'
 import ThreadPanel from '@/components/ThreadPanel.vue'
 import SearchDialog from '@/components/SearchDialog.vue'
 import MemberCardDialog from '@/components/MemberCardDialog.vue'
+import MusicBar from '@/components/MusicBar.vue'
+import MusicPanel from '@/components/MusicPanel.vue'
+import RoomInfoDialog from '@/components/RoomInfoDialog.vue'
+import SharePickerDialog from '@/components/SharePickerDialog.vue'
+import SettingsDialog from '@/components/SettingsDialog.vue'
 import { useMediaQuery } from '@/composables/useMediaQuery'
 
 const store = useStore()
@@ -111,7 +121,24 @@ function reload() {
 
 onMounted(() => {
   store.dispatch('chat/bootstrap')
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', onServiceWorkerMessage)
+  }
 })
+
+async function onServiceWorkerMessage(event) {
+  const data = event.data || {}
+  if (data.type !== 'chat:navigate' || !data.url) return
+  try {
+    const url = new URL(data.url, location.origin)
+    const roomId = url.searchParams.get('room')
+    if (roomId) await store.dispatch('chat/openRoom', roomId)
+    const messageId = url.searchParams.get('message')
+    if (messageId) store.commit('chat/SET_FOCUS_MESSAGE', messageId)
+  } catch (error) {
+    // 忽略非法通知链接
+  }
+}
 
 watchEffect(() => {
   const room = store.getters['chat/activeRoom']

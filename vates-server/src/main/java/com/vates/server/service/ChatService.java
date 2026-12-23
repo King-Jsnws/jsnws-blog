@@ -52,7 +52,7 @@ import java.util.UUID;
 public class ChatService {
 
     private static final Set<String> MESSAGE_TYPES =
-            new HashSet<>(Arrays.asList("text", "markdown", "code", "image", "file", "sticker", "poll"));
+            new HashSet<>(Arrays.asList("text", "markdown", "code", "image", "file", "sticker", "poll", "share"));
     private static final Set<String> PRIVILEGED_ROLES = new HashSet<>(Arrays.asList("owner", "admin"));
     private static final long REVOKE_WINDOW_MS = 2 * 60 * 1000L;
     private static final int MAX_PAGE_SIZE = 100;
@@ -67,6 +67,7 @@ public class ChatService {
     private final ChatAvatarUtil avatarUtil;
     private final ChatPresence presence;
     private final ChatWebSocketHandler ws;
+    private final ChatPushService pushService;
     private final ObjectMapper objectMapper;
 
     @Value("${vates.boss-user-id}")
@@ -82,7 +83,8 @@ public class ChatService {
                        ChatRoomMemberMapper memberMapper, ChatMessageMapper messageMapper,
                        ChatReactionMapper reactionMapper, ChatPollVoteMapper pollVoteMapper,
                        SysUserMapper sysUserMapper, ChatAvatarUtil avatarUtil, ChatPresence presence,
-                       @Lazy ChatWebSocketHandler ws, ObjectMapper objectMapper) {
+                       @Lazy ChatWebSocketHandler ws, ChatPushService pushService,
+                       ObjectMapper objectMapper) {
         this.userMapper = userMapper;
         this.roomMapper = roomMapper;
         this.memberMapper = memberMapper;
@@ -93,6 +95,7 @@ public class ChatService {
         this.avatarUtil = avatarUtil;
         this.presence = presence;
         this.ws = ws;
+        this.pushService = pushService;
         this.objectMapper = objectMapper;
     }
 
@@ -445,7 +448,8 @@ public class ChatService {
             throw new ApiException("不支持的消息类型：" + type);
         }
         String content = request.content == null ? "" : request.content.trim();
-        boolean blank = content.isEmpty() && request.attachment == null && request.poll == null;
+        boolean blank = content.isEmpty() && request.attachment == null && request.poll == null
+                && request.share == null;
         if (blank) {
             throw new ApiException("消息内容不能为空");
         }
@@ -469,6 +473,15 @@ public class ChatService {
         if ("poll".equals(type)) {
             message.setPoll(buildPoll(request.poll));
             message.setContent(request.poll.question == null ? "" : request.poll.question.trim());
+        }
+        if ("share".equals(type)) {
+            if (request.share == null || request.share.title == null || request.share.title.isBlank()) {
+                throw new ApiException("分享内容不能为空");
+            }
+            message.setShare(writeJson(request.share));
+            if (content.isEmpty()) {
+                message.setContent(request.share.title.trim());
+            }
         }
         if (request.replyToId != null && !request.replyToId.isBlank()) {
             ChatMessage target = messageMapper.selectOne(new QueryWrapper<ChatMessage>()
@@ -497,6 +510,21 @@ public class ChatService {
 
         ws.broadcastMessageCreated(room.getId(), message);
         publishRoomUpdated(room.getId());
+
+        // 离线推送：只针对 @、回复与 scope=all 且当前不在线的订阅者，失败不影响发送
+        try {
+            String replySenderId = null;
+            if (message.getReplyToId() != null) {
+                ChatMessage replyTarget = messageMapper.selectById(message.getReplyToId());
+                if (replyTarget != null) {
+                    replySenderId = replyTarget.getSenderId();
+                }
+            }
+            pushService.notifyMessage(room.getId(), user.getId(), user.getName(), room.getName(),
+                    message.getId(), preview(message), splitMentions(message.getMentions()), replySenderId);
+        } catch (Exception error) {
+            // 推送属于旁路能力，异常不阻断消息发送
+        }
         return toView(message, user.getId());
     }
 
@@ -522,6 +550,7 @@ public class ChatService {
         message.setCodeContent(null);
         message.setAttachment(null);
         message.setPoll(null);
+        message.setShare(null);
         message.setMentions("");
         messageMapper.updateById(message);
         reactionMapper.delete(new QueryWrapper<ChatReaction>().eq("message_id", messageId));
@@ -709,6 +738,13 @@ public class ChatService {
                 view.attachment = objectMapper.readValue(message.getAttachment(), ChatDtos.Attachment.class);
             } catch (Exception ignored) {
                 // 附件 JSON 异常时按无附件处理
+            }
+        }
+        if (message.getShare() != null && !message.getShare().isBlank()) {
+            try {
+                view.share = objectMapper.readValue(message.getShare(), ChatDtos.ShareCard.class);
+            } catch (Exception ignored) {
+                // 分享 JSON 异常时按普通文本处理
             }
         }
         if (message.getReplyToId() != null) {
@@ -986,6 +1022,16 @@ public class ChatService {
                 return "[投票] " + poll.path("question").asText("");
             } catch (Exception ignored) {
                 return "[投票]";
+            }
+        }
+        if ("share".equals(type)) {
+            try {
+                JsonNode share = new ObjectMapper().readTree(message.getShare());
+                String kind = share.path("kind").asText("article");
+                String label = "note".equals(kind) ? "说说" : "link".equals(kind) ? "友链" : "文章";
+                return "[分享·" + label + "] " + share.path("title").asText("");
+            } catch (Exception ignored) {
+                return "[分享]";
             }
         }
         if ("code".equals(type)) {

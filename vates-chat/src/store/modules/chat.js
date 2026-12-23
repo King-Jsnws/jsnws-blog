@@ -2,6 +2,14 @@ import { chatApi } from '@/api'
 import { messagePreview } from '@/utils/message'
 import { notify } from '@/utils/notify'
 import { clearToken } from '@/utils/auth'
+import { normalizePreference, applyAppearance } from '@/utils/appearance'
+import {
+  pushSupported,
+  enablePush as enableBrowserPush,
+  disablePush as disableBrowserPush,
+  currentSubscription,
+  notificationPermission
+} from '@/utils/push'
 
 const PAGE_SIZE = 24
 let bound = false
@@ -39,7 +47,45 @@ export default {
     memberCard: { open: false, loading: false, data: null },
     notifications: localStorage.getItem('chat-notify') === 'on',
     unreadMentions: 0,
-    focusMessageId: ''
+    focusMessageId: '',
+    player: {
+      roomId: null,
+      library: [],
+      state: {
+        song: null,
+        playing: false,
+        positionMs: 0,
+        updatedAt: 0,
+        serverTime: 0,
+        mode: 'list'
+      },
+      queue: [],
+      history: [],
+      loading: false,
+      panelOpen: false,
+      needsGesture: false
+    },
+    roomInfo: { open: false, loading: false, data: null },
+    settingsOpen: false,
+    sharePicker: {
+      open: false,
+      loading: false,
+      type: 'article',
+      keyword: '',
+      items: [],
+      total: 0,
+      selected: null
+    },
+    preferences: { accent: 'indigo', wallpaper: 'none', wallpaperImage: '' },
+    push: {
+      supported: false,
+      permission: 'default',
+      subscribed: false,
+      devices: 0,
+      scope: 'mentions',
+      checking: false,
+      message: ''
+    }
   }),
 
   getters: {
@@ -55,7 +101,15 @@ export default {
       state.history[state.activeRoomId] || { hasMore: false, loading: false, nextCursor: null },
     unreadTotal: (state) => state.rooms.reduce((total, room) => total + (room.unread || 0), 0),
     activePinned: (state) => state.pinned[state.activeRoomId] || [],
-    canPin: (state) => state.self.role === 'owner' || state.self.role === 'admin'
+    canPin: (state) => state.self.role === 'owner' || state.self.role === 'admin',
+    playerState: (state) => state.player.state,
+    currentSong: (state) => state.player.state.song,
+    playerQueue: (state) => state.player.queue,
+    playerHistory: (state) => state.player.history,
+    playerLibrary: (state) => state.player.library,
+    isPlayerPlaying: (state) => Boolean(state.player.state.playing && state.player.state.song),
+    roomInfo: (state) => state.roomInfo.data,
+    shareItems: (state) => state.sharePicker.items
   },
 
   mutations: {
@@ -188,6 +242,57 @@ export default {
     },
     INCREMENT_MENTION(state) {
       state.unreadMentions += 1
+    },
+    SET_PLAYER(state, view) {
+      if (!view) return
+      state.player.roomId = view.roomId || state.player.roomId
+      state.player.library = view.library || []
+      state.player.state = {
+        ...state.player.state,
+        ...(view.state || {}),
+        updatedAt: (view.state && view.state.updatedAt) || Date.now()
+      }
+      state.player.queue = view.queue || []
+      state.player.history = view.history || []
+      state.player.loading = false
+    },
+    SET_PLAYER_LOADING(state, value) {
+      state.player.loading = value
+    },
+    SET_PLAYER_PANEL(state, value) {
+      state.player.panelOpen = value
+    },
+    SET_PLAYER_NEEDS_GESTURE(state, value) {
+      state.player.needsGesture = value
+    },
+    RESET_PLAYER(state) {
+      state.player.library = []
+      state.player.queue = []
+      state.player.history = []
+      state.player.state = {
+        song: null,
+        playing: false,
+        positionMs: 0,
+        updatedAt: 0,
+        serverTime: 0,
+        mode: 'list'
+      }
+      state.player.needsGesture = false
+    },
+    SET_ROOM_INFO(state, payload) {
+      state.roomInfo = { ...state.roomInfo, ...payload }
+    },
+    SET_SETTINGS_OPEN(state, value) {
+      state.settingsOpen = value
+    },
+    SET_SHARE_PICKER(state, payload) {
+      state.sharePicker = { ...state.sharePicker, ...payload }
+    },
+    SET_PREFERENCES(state, pref) {
+      state.preferences = pref
+    },
+    SET_PUSH(state, payload) {
+      state.push = { ...state.push, ...payload }
     }
   },
 
@@ -320,6 +425,12 @@ export default {
       realtime.on('room.updated', (room) => {
         if (room?.id) commit('PATCH_ROOM', room)
       })
+
+      realtime.on('player.updated', (view) => {
+        if (!view) return
+        if (view.roomId && view.roomId !== state.activeRoomId) return
+        commit('SET_PLAYER', view)
+      })
     },
 
     async bootstrap({ state, commit, dispatch }) {
@@ -329,10 +440,18 @@ export default {
         const [self, rooms] = await Promise.all([chatApi.rest.getSelf(), chatApi.rest.listRooms()])
         commit('SET_SELF', self)
         commit('SET_ROOMS', rooms)
+        dispatch('loadPreferences')
+        dispatch('refreshPushStatus')
         // REST 校验通过后再建立实时通道，避免 token 失效时反复重连
         chatApi.realtime.connect().catch(() => {})
-        const initialRoom = rooms.find((room) => room.id === 'r_frontend') || rooms[0]
+        const params = new URLSearchParams(location.search)
+        const wantedRoom = params.get('room')
+        const initialRoom = rooms.find((room) => room.id === wantedRoom)
+          || rooms.find((room) => room.id === 'r_frontend')
+          || rooms[0]
         if (initialRoom) await dispatch('openRoom', initialRoom.id)
+        const wantedMessage = params.get('message')
+        if (wantedMessage) commit('SET_FOCUS_MESSAGE', wantedMessage)
       } catch (error) {
         if (error.code === 300) {
           // token 过期或账号已被删除：清掉本地登录态并停止重连，展示登录页
@@ -359,6 +478,7 @@ export default {
       chatApi.realtime.joinRoom(roomId)
       dispatch('markRead', roomId)
       dispatch('loadPins', roomId)
+      dispatch('loadPlayer', roomId)
 
       const pending = []
 
@@ -417,7 +537,7 @@ export default {
 
     async sendMessage(
       { state, commit },
-      { type = 'text', content = '', code = null, attachment = null, mentions = [], poll = null, threadRootId = null }
+      { type = 'text', content = '', code = null, attachment = null, mentions = [], poll = null, share = null, threadRootId = null }
     ) {
       const roomId = state.activeRoomId
       if (!roomId) return null
@@ -430,6 +550,7 @@ export default {
         attachment,
         mentions,
         poll,
+        share,
         replyToId: reply?.id || null,
         threadRootId
       }
@@ -450,6 +571,7 @@ export default {
         code,
         attachment,
         poll,
+        share,
         mentions,
         sender: { ...state.self },
         replyTo: reply
@@ -624,6 +746,197 @@ export default {
 
     uploadFile(_context, file) {
       return chatApi.rest.uploadFile(file)
+    },
+
+    /* ---------------- 点歌台 ---------------- */
+
+    async loadPlayer({ state, commit }, roomId = state.activeRoomId) {
+      if (!roomId) return
+      if (state.player.roomId !== roomId) commit('RESET_PLAYER')
+      commit('SET_PLAYER_LOADING', true)
+      try {
+        const view = await chatApi.rest.getMusic(roomId)
+        commit('SET_PLAYER', view)
+      } catch (error) {
+        commit('SET_PLAYER_LOADING', false)
+      }
+    },
+
+    async requestSong({ state, commit }, musicId) {
+      const roomId = state.activeRoomId
+      const view = await chatApi.rest.requestSong({ roomId, musicId })
+      commit('SET_PLAYER', view)
+      return view
+    },
+
+    async controlPlayer({ state, commit }, { action, positionMs, songId, mode }) {
+      const roomId = state.activeRoomId
+      if (!roomId) return null
+      const view = await chatApi.rest.controlPlayer({ roomId, action, positionMs, songId, mode })
+      commit('SET_PLAYER', view)
+      return view
+    },
+
+    openPlayerPanel({ commit }) {
+      commit('SET_PLAYER_PANEL', true)
+    },
+
+    closePlayerPanel({ commit }) {
+      commit('SET_PLAYER_PANEL', false)
+    },
+
+    /* ---------------- 房间信息与统计 ---------------- */
+
+    async openRoomInfo({ state, commit }) {
+      const roomId = state.activeRoomId
+      if (!roomId) return
+      commit('SET_ROOM_INFO', { open: true, loading: true, data: null })
+      try {
+        const data = await chatApi.rest.roomInfo(roomId)
+        commit('SET_ROOM_INFO', { open: true, loading: false, data })
+      } catch (error) {
+        commit('SET_ROOM_INFO', { open: true, loading: false, data: null })
+        commit('SET_ERROR', error.message)
+      }
+    },
+
+    closeRoomInfo({ commit }) {
+      commit('SET_ROOM_INFO', { open: false, data: null })
+    },
+
+    /* ---------------- 分享卡片 ---------------- */
+
+    async openSharePicker({ commit, dispatch }, type = 'article') {
+      commit('SET_SHARE_PICKER', {
+        open: true,
+        type,
+        keyword: '',
+        items: [],
+        total: 0,
+        selected: null
+      })
+      await dispatch('loadShareFeed', { type, keyword: '' })
+    },
+
+    async loadShareFeed({ state, commit }, { type, keyword } = {}) {
+      const picker = state.sharePicker
+      const nextType = type || picker.type
+      const nextKeyword = keyword === undefined ? picker.keyword : keyword
+      commit('SET_SHARE_PICKER', { loading: true, type: nextType, keyword: nextKeyword, selected: null })
+      try {
+        const feed = await chatApi.rest.shareFeed({ type: nextType, keyword: nextKeyword })
+        commit('SET_SHARE_PICKER', { loading: false, items: feed.items, total: feed.total })
+      } catch (error) {
+        commit('SET_SHARE_PICKER', { loading: false, items: [], total: 0 })
+        commit('SET_ERROR', error.message)
+      }
+    },
+
+    closeSharePicker({ commit }) {
+      commit('SET_SHARE_PICKER', { open: false, selected: null, items: [], keyword: '' })
+    },
+
+    async sendShare({ dispatch }, item) {
+      const share = {
+        kind: item.kind,
+        refId: item.refId,
+        title: item.title,
+        summary: item.summary,
+        cover: item.cover,
+        url: item.url,
+        meta: item.meta,
+        author: item.author
+      }
+      return dispatch('sendMessage', { type: 'share', content: item.title, share })
+    },
+
+    /* ---------------- 主题与壁纸 ---------------- */
+
+    async loadPreferences({ commit }) {
+      try {
+        const pref = normalizePreference(await chatApi.rest.getPreferences())
+        commit('SET_PREFERENCES', pref)
+        applyAppearance(pref)
+      } catch (error) {
+        // 偏好接口失败时沿用默认外观
+      }
+    },
+
+    async savePreferences({ commit }, input) {
+      const pref = normalizePreference(input)
+      commit('SET_PREFERENCES', pref)
+      applyAppearance(pref)
+      const saved = normalizePreference(await chatApi.rest.savePreferences(pref))
+      commit('SET_PREFERENCES', saved)
+      applyAppearance(saved)
+      return saved
+    },
+
+    /* ---------------- Web Push / 离线通知 ---------------- */
+
+    async refreshPushStatus({ commit }) {
+      const supported = pushSupported()
+      const permission = notificationPermission()
+      commit('SET_PUSH', { supported, permission })
+      if (!supported) return
+      try {
+        const [status, subscription] = await Promise.all([
+          chatApi.rest.pushStatus(),
+          currentSubscription()
+        ])
+        commit('SET_PUSH', {
+          subscribed: Boolean(status.subscribed && subscription),
+          devices: status.devices || 0,
+          scope: status.scope || 'mentions',
+          message: status.message || ''
+        })
+      } catch (error) {
+        // 未登录或后端不可用时保持未订阅状态
+      }
+    },
+
+    async enableOfflinePush({ state, commit }, scope) {
+      commit('SET_PUSH', { checking: true })
+      try {
+        const status = await enableBrowserPush(scope || state.push.scope)
+        commit('SET_PUSH', {
+          checking: false,
+          subscribed: true,
+          devices: status.devices || 1,
+          scope: status.scope || scope || 'mentions',
+          permission: notificationPermission(),
+          message: status.message || '已开启离线推送'
+        })
+        return status
+      } catch (error) {
+        commit('SET_PUSH', { checking: false, permission: notificationPermission() })
+        throw error
+      }
+    },
+
+    async disableOfflinePush({ commit }) {
+      commit('SET_PUSH', { checking: true })
+      try {
+        const status = await disableBrowserPush()
+        commit('SET_PUSH', {
+          checking: false,
+          subscribed: false,
+          devices: status.devices || 0,
+          message: status.message || '已关闭离线推送'
+        })
+        return status
+      } catch (error) {
+        commit('SET_PUSH', { checking: false })
+        throw error
+      }
+    },
+
+    testOfflinePush() {
+      return chatApi.rest.testPush()
+    },
+
+    pushCryptoCheck() {
+      return chatApi.rest.pushCryptoCheck()
     }
   }
 }
