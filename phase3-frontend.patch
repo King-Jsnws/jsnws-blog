@@ -1,3 +1,12 @@
+diff --git a/vates-ui-v3/public/robots.txt b/vates-ui-v3/public/robots.txt
+new file mode 100644
+index 0000000..fe96928
+--- /dev/null
++++ b/vates-ui-v3/public/robots.txt
+@@ -0,0 +1,3 @@
++User-agent: *
++Allow: /
++Sitemap: https://jsnws.com/sitemap.xml
 diff --git a/vates-ui-v3/src/components/about/AnalyticsPanel.vue b/vates-ui-v3/src/components/about/AnalyticsPanel.vue
 index 7d02cf4..ab10bbe 100644
 --- a/vates-ui-v3/src/components/about/AnalyticsPanel.vue
