@@ -286,6 +286,8 @@
       this.meteorCanvases = {}
       this.meteorRaf = 0
       this.scrollQuietUntil = 0
+      // 取色探针：挂在 body 上，用于把主题变量归一化成 rgb()
+      this.colorProbe = null
     },
     mounted() {
       // 只绘制视口内的画布；离屏画布直接跳过，滚动时短暂停帧
@@ -332,6 +334,11 @@
       if (this.meteorRaf) {
         cancelAnimationFrame(this.meteorRaf)
         this.meteorRaf = 0
+      }
+      // 取色探针挂在 body 上，组件卸载时一并移除
+      if (this.colorProbe) {
+        this.colorProbe.remove()
+        this.colorProbe = null
       }
     },
     methods: {
@@ -410,6 +417,33 @@
       motionAllowed() {
         return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
       },
+      // 主题色变量的取值格式不可控：源码写的是 rgb()，生产构建会压缩成 #rrggbb。
+      // 统一交给浏览器解析成 rgb() 再取通道值，避免格式不匹配时取色失败退化成白色
+      colorToRgb(value) {
+        const raw = String(value || '').trim()
+        if (!raw) {
+          return null
+        }
+        let probe = this.colorProbe
+        if (!probe) {
+          probe = document.createElement('span')
+          probe.setAttribute('aria-hidden', 'true')
+          probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none'
+          document.body.appendChild(probe)
+          this.colorProbe = probe
+        }
+        // 先清空再赋值，非法颜色会被浏览器丢弃，据此判定取值是否有效
+        probe.style.color = ''
+        probe.style.color = raw
+        if (!probe.style.color) {
+          return null
+        }
+        const match = getComputedStyle(probe).color
+          .match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/)
+        return match
+          ? [Math.round(Number(match[1])), Math.round(Number(match[2])), Math.round(Number(match[3]))]
+          : null
+      },
       meteorPalette(canvas) {
         const theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
         // 主题不变时直接复用，避免每帧读取计算样式
@@ -417,12 +451,8 @@
           return canvas._meteorPalette
         }
         const styles = getComputedStyle(canvas)
-        const toRgb = (value) => {
-          const match = String(value).match(/(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)/)
-          return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null
-        }
-        const core = toRgb(styles.getPropertyValue('--moment-ink')) || [255, 255, 255]
-        const halo = toRgb(styles.getPropertyValue('--moment-accent')) || core
+        const core = this.colorToRgb(styles.getPropertyValue('--moment-ink')) || [255, 255, 255]
+        const halo = this.colorToRgb(styles.getPropertyValue('--moment-accent')) || core
         canvas._paletteTheme = theme
         const lighten = (rgb, ratio) => rgb.map((channel) =>
           Math.round(channel + (255 - channel) * ratio)).join(', ')

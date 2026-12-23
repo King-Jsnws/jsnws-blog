@@ -583,12 +583,6 @@
                     <img v-if="comment.avatar" :src="comment.avatar" alt="">
                     <template v-else>{{ avatarLetter(comment.name) }}</template>
                   </span>
-                  <span v-if="comment.isAnonymous !== 1 && comment.userId !== bossId && !hasIdentityV(comment)"
-                        class="art-badge" title="实名用户">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M5.4 12.6l4.3 4.3 8.9-8.9" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                  </span>
                 </span>
                 <span class="analytics-comment__body">
                   <span class="analytics-comment__topline">
@@ -1120,11 +1114,6 @@ export default {
       if (comment.userType === 5) return 'art-name-ai'
       if (comment.userId) return 'art-name-member'
       return ''
-    },
-    // 头像认证角标：仅非匿名的主理人 / AI 站长 / 管理员显示
-    hasIdentityV(comment) {
-      if (!comment || comment.isAnonymous === 1) return false
-      return comment.userId === this.bossId || [1, 2, 5].includes(Number(comment.userType))
     },
     relativeTime(value) {
       if (!value) return ''

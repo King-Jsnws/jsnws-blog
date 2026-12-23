@@ -2,40 +2,6 @@
  * 原定义在 components/comment/Comment.vue 的 scoped 样式中，改为全局共享，
  * 供文章评论区与站点统计「最近评论」复用同一套规则，避免两处配色漂移。 */
 
-/* 头像右下角实名角标（26% 等比、最小 10px、最大 30px、右下内收 2%、
- * 外圈 2px 与页面底色一致的描边）。目前仅用于站点统计「最近评论」头像。 */
-.art-badge {
-  position: absolute;
-  right: 2%;
-  bottom: 2%;
-  z-index: 3;
-  width: 26%;
-  height: 26%;
-  min-width: 10px;
-  min-height: 10px;
-  max-width: 30px;
-  max-height: 30px;
-  border-radius: 50%;
-  background: #2ed573;
-  box-shadow: 0 0 0 2px #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-  pointer-events: none;
-}
-
-.art-badge svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* 深色页面用深色描边分隔，尺寸与浅色完全一致 */
-html.dark .art-badge {
-  box-shadow: 0 0 0 2px #17181c;
-}
-
 /* 用户名：普通访客底色 */
 .art-name {
   display: inline-block;
