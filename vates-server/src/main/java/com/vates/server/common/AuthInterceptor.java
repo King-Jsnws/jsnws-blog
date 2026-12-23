@@ -226,7 +226,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         }
         // 先规范化路径：去除矩阵参数（;jsessionid=...）、尾斜杠、重复斜杠，并解析 . 与 ..
         String path = normalizePath(request.getRequestURI().substring(request.getContextPath().length()));
-        if (path.startsWith("/resource/file/") || "/error".equals(path)) {
+        if (path.startsWith("/resource/file/") || path.startsWith("/mock/") || "/error".equals(path)) {
             return true;
         }
 

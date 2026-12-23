@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="table" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff7ed"/>
+      <stop offset="0.55" stop-color="#ffe8d6"/>
+      <stop offset="1" stop-color="#ffd9c7"/>
+    </linearGradient>
+    <radialGradient id="broth" cx="0.42" cy="0.35" r="0.8">
+      <stop offset="0" stop-color="#fbbf24"/>
+      <stop offset="0.55" stop-color="#f59e0b"/>
+      <stop offset="1" stop-color="#d97706"/>
+    </radialGradient>
+    <linearGradient id="bowl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e7e9f2"/>
+    </linearGradient>
+    <linearGradient id="noodle" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fef3c7"/>
+      <stop offset="1" stop-color="#fcd34d"/>
+    </linearGradient>
+    <linearGradient id="egg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffbeb"/>
+      <stop offset="1" stop-color="#fde68a"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="24" stdDeviation="26" flood-color="#7c2d12" flood-opacity="0.22"/>
+    </filter>
+    <filter id="steam" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#table)"/>
+  <circle cx="1080" cy="120" r="180" fill="#fecdd3" opacity="0.45"/>
+  <circle cx="90" cy="720" r="200" fill="#fed7aa" opacity="0.55"/>
+
+  <!-- chopsticks -->
+  <g transform="rotate(-18 820 360)" fill="#8b5e3c">
+    <rect x="690" y="300" width="420" height="11" rx="5.5"/>
+    <rect x="700" y="326" width="410" height="11" rx="5.5"/>
+    <rect x="690" y="300" width="420" height="5" rx="2.5" fill="#a97a52"/>
+  </g>
+
+  <!-- steam -->
+  <g fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round" opacity="0.55" filter="url(#steam)">
+    <path d="M420 300c-24-40 24-62 0-104"/>
+    <path d="M530 286c-24-38 24-58 0-96"/>
+    <path d="M640 300c-24-40 24-62 0-104"/>
+  </g>
+
+  <!-- bowl -->
+  <g filter="url(#soft)">
+    <ellipse cx="600" cy="536" rx="330" ry="150" fill="#fde68a" opacity="0.35"/>
+    <ellipse cx="600" cy="520" rx="322" ry="146" fill="url(#broth)"/>
+    <path d="M282 500c8 118 130 196 318 196s310-78 318-196c-98 34-208 50-318 50s-220-16-318-50Z" fill="url(#bowl)"/>
+    <ellipse cx="600" cy="500" rx="318" ry="140" fill="#f59e0b"/>
+    <ellipse cx="600" cy="500" rx="300" ry="128" fill="url(#broth)"/>
+  </g>
+
+  <!-- noodles -->
+  <g fill="none" stroke="url(#noodle)" stroke-linecap="round">
+    <path d="M390 470c34-42 90-58 140-30s96 12 132-22" stroke-width="13"/>
+    <path d="M420 512c44-38 92-44 136-16s86 18 124-10" stroke-width="12"/>
+    <path d="M470 544c40-26 82-26 122-2s78 20 112 0" stroke-width="11"/>
+    <path d="M520 452c30-28 68-32 102-10s66 16 92-6" stroke-width="10"/>
+    <path d="M560 574c30-16 62-14 88 4s54 14 76 2" stroke-width="9"/>
+  </g>
+
+  <!-- egg -->
+  <g transform="translate(720 432) rotate(-12)">
+    <ellipse cx="0" cy="0" rx="86" ry="64" fill="url(#egg)"/>
+    <ellipse cx="0" cy="0" rx="38" ry="28" fill="#f59e0b"/>
+    <ellipse cx="-8" cy="-8" rx="20" ry="14" fill="#fbbf24"/>
+  </g>
+
+  <!-- greens -->
+  <g fill="#15803d">
+    <path d="M420 442c-30-34 6-76 40-54 34-22 62 16 36 44-12 16-52 24-76 10Z"/>
+    <path d="M470 476c-20-26 8-52 32-36 24-14 44 12 26 32-10 12-38 16-58 4Z" opacity="0.9"/>
+  </g>
+  <g fill="#22c55e" opacity="0.85">
+    <path d="M440 440c-14-18 4-38 20-27 17-11 31 8 18 22-6 8-26 12-38 5Z"/>
+  </g>
+
+  <!-- chili + scallion -->
+  <g>
+    <ellipse cx="540" cy="440" rx="18" ry="8" fill="#dc2626" transform="rotate(-24 540 440)"/>
+    <ellipse cx="566" cy="462" rx="16" ry="7" fill="#ef4444" transform="rotate(18 566 462)"/>
+    <circle cx="500" cy="486" r="4" fill="#16a34a"/>
+    <circle cx="672" cy="500" r="4" fill="#16a34a"/>
+    <circle cx="610" cy="460" r="3.5" fill="#16a34a"/>
+    <circle cx="454" cy="506" r="3.5" fill="#16a34a"/>
+  </g>
+
+  <!-- rim highlight -->
+  <path d="M330 486c82 30 176 44 270 44s188-14 270-44" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- spoon -->
+  <g transform="translate(292 574) rotate(24)">
+    <rect x="0" y="0" width="150" height="16" rx="8" fill="#cbd5e1"/>
+    <ellipse cx="0" cy="8" rx="36" ry="26" fill="#e2e8f0"/>
+    <ellipse cx="0" cy="8" rx="26" ry="17" fill="#f1f5f9"/>
+  </g>
+
+  <!-- label -->
+  <g>
+    <rect x="70" y="70" width="196" height="58" rx="16" fill="#ffffff" opacity="0.75"/>
+    <text x="94" y="96" font-family="system-ui, sans-serif" font-size="12" fill="#9a3412">午餐 · 云南米线</text>
+    <text x="94" y="116" font-family="system-ui, sans-serif" font-size="15" font-weight="600" fill="#7c2d12">汤底很顶 🍜</text>
+  </g>
+</svg>
