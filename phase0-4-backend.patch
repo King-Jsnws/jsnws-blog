@@ -7392,7 +7392,7 @@ index 0000000..d832eba
 +DROP TABLE IF EXISTS anime;
 +DROP TABLE IF EXISTS web_info;
 diff --git a/vates-server/src/main/resources/schema.sql b/vates-server/src/main/resources/schema.sql
-index e2db543..5803b70 100644
+index e2db543..37842c3 100644
 --- a/vates-server/src/main/resources/schema.sql
 +++ b/vates-server/src/main/resources/schema.sql
 @@ -1,13 +1,13 @@
@@ -7421,7 +7421,7 @@ index e2db543..5803b70 100644
      alipay VARCHAR(500) DEFAULT NULL COMMENT '支付宝打赏收款码',
      qq VARCHAR(500) DEFAULT NULL,
      github VARCHAR(500) DEFAULT NULL,
-+    gitee VARCHAR(500) DEFAULT NULL,
++    gitee VARCHAR(255) DEFAULT NULL,
      email VARCHAR(100) DEFAULT NULL,
      bilibili VARCHAR(500) DEFAULT NULL,
      status TINYINT(1) NOT NULL DEFAULT 1 COMMENT '站点开放状态',
