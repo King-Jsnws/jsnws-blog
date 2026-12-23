@@ -1,6 +1,7 @@
 import constant from "./constant";
 import CryptoJS from 'crypto-js';
 import store from '../store';
+import { renderEmojiImages } from './emoji';
 
 export default {
   pushNotification(notices, isNotification) {
@@ -249,6 +250,26 @@ export default {
       }
     });
     return doc.body.innerHTML;
+  },
+
+  /**
+   * 评论 / 留言 / 随笔正文的统一渲染入口（文章评论、留言板、随笔评论、微言共用）：
+   * 换行 → 表情包与 [alt,url] 图片标记 → 图片表情 token → 白名单净化。
+   * 各处只调这一个方法，避免渲染顺序不一致或漏掉净化。
+   * blankLine=true 时保留空行间距（随笔正文用），其余场景按单换行处理。
+   */
+  commentHtml(content, blankLine = false) {
+    if (this.isEmpty(content)) {
+      return "";
+    }
+    let html = String(content);
+    if (blankLine) {
+      html = html.replace(/\n{2,}/g, '<div style="height: 12px"></div>');
+    }
+    html = html.replace(/\n/g, "<br/>");
+    html = this.faceReg(html);
+    html = this.pictureReg(html);
+    return this.sanitizeHtml(renderEmojiImages(html));
   },
 
   // 轻量图片预览：与前台 #outerImg 一致，只居中展示大图，点击任意处关闭

@@ -676,10 +676,8 @@
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               res.data.records.forEach(c => {
-                c.content = c.content.replace(/\n{2,}/g, '<div style="height: 12px"></div>');
-                c.content = c.content.replace(/\n/g, '<br/>');
-                c.content = this.$common.faceReg(c.content);
-                c.content = this.$common.pictureReg(c.content);
+                // 树洞正文与评论区共用同一渲染入口（含白名单净化，Process 里走 v-html）
+                c.content = this.$common.commentHtml(c.content, true);
               });
               this.treeHoleList = res.data.records;
             }

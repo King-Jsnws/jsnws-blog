@@ -129,7 +129,7 @@
 <script>
   import EmojiPanel from './EmojiPanel.vue'
   import CommenterCard from './CommenterCard.vue'
-  import { emojiUrl, renderEmojiImages } from '../../utils/emoji'
+  import { emojiUrl } from '../../utils/emoji'
 
   export default {
     name: 'JottingCommentSheet',
@@ -343,15 +343,10 @@
             this.$message({ message: error.message, type: 'error' })
           })
       },
-      // 列表渲染前统一处理换行、表情 token 与图片标记，和站内其他评论区保持一致
+      // 列表渲染前统一处理换行、表情 token、图片标记与净化，走 $common.commentHtml
       emoji(list) {
         (list || []).forEach((c) => {
-          if (c.commentContent) {
-            let content = String(c.commentContent).replace(/\n/g, '<br/>')
-            content = this.$common.faceReg(content)
-            content = this.$common.pictureReg(content)
-            c.commentContent = this.$common.sanitizeHtml(renderEmojiImages(content))
-          }
+          c.commentContent = this.$common.commentHtml(c.commentContent)
           c._liked = !!c.liked
           if (c.childComments && c.childComments.length) {
             this.emoji(c.childComments)

@@ -415,7 +415,6 @@
   import AgentIcon from "./AgentIcon.vue";
   import EmojiPanel from "./EmojiPanel.vue";
   import CommenterCard from "./CommenterCard.vue";
-  import { renderEmojiImages } from "../../utils/emoji";
 
   /**
    * 留言页评论区（独立于文章页 Comment，保证文章评论样式不受影响）
@@ -639,13 +638,10 @@
           }
         });
       },
-      // 表情 / 图片 / 换行替换后再净化，避免用户输入 HTML 进入 v-html
+      // 表情 / 图片 / 换行与净化统一走 $common.commentHtml，避免用户输入 HTML 进入 v-html
       formatContent(records) {
         records.forEach(c => {
-          c.commentContent = c.commentContent.replace(/\n/g, "<br/>");
-          c.commentContent = this.$common.faceReg(c.commentContent);
-          c.commentContent = this.$common.pictureReg(c.commentContent);
-          c.commentContent = this.$common.sanitizeHtml(renderEmojiImages(c.commentContent));
+          c.commentContent = this.$common.commentHtml(c.commentContent);
           c._liked = !!c.liked;
         });
       },
