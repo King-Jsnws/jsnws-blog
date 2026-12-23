@@ -36,6 +36,11 @@ mybatis-plus:
     log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
 
 vates:
+  # 定时任务总开关：控制 B 站追番同步与友链探测/RSS 的“定时调度”，
+  # 后台手动触发（/webInfo/runFriendProbe、/webInfo/syncAnime）不受影响。
+  # 多实例部署时只允许一个实例为 true，其余实例设为 false。
+  schedule:
+    enabled: ${VATES_SCHEDULE_ENABLED:true}
   # 上传文件在磁盘上的根目录（/resource/upload 落盘位置），会自动创建
   upload-base-dir: ./resource
   # 上传文件对外访问地址前缀，与下方 resource-handler 映射保持一致
@@ -119,3 +124,23 @@ vates:
     page-delay-ms: 1000
     # 详情请求之间的等待（毫秒）
     detail-delay-ms: 600
+
+# 运维探针：仅暴露 health/info，避免把 env、beans、configprops 等内部信息对外
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      # 公网探针不返回数据库/磁盘明细，只返回 UP/DOWN
+      show-details: never
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: Vates-Server
+    description: Vates 个人博客后端
+    version: 1.0.0

@@ -51,6 +51,9 @@ public final class AuthRules {
             "/webInfo/recordVisit",
             // 服务状态（只读健康检查，不写库）
             "/webInfo/serverStatus",
+            // 运维探针（仅 health/info，供负载均衡与监控匿名访问）
+            "/actuator/health",
+            "/actuator/info",
             // 前台友链
             "/webInfo/listFriend",
             "/webInfo/friendClick",
@@ -173,6 +176,8 @@ public final class AuthRules {
             "/webInfo/getWebInfo",
             "/webInfo/getBossInfo",
             "/webInfo/getRandomAvatar",
+            "/actuator/health",
+            "/actuator/info",
             "/rss.xml",
             "/atom.xml",
             "/sitemap.xml");

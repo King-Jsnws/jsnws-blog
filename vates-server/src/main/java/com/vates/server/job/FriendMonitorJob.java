@@ -73,6 +73,10 @@ public class FriendMonitorJob {
     @Value("${vates.friend-rss.timeout-ms:8000}")
     private long rssTimeoutMs;
 
+    /** 定时任务总开关：与追番同步共用 vates.schedule.enabled，手动 runNow 不受影响 */
+    @Value("${vates.schedule.enabled:true}")
+    private boolean scheduleEnabled;
+
     public FriendMonitorJob(FriendMapper friendMapper, FriendFeedItemMapper feedItemMapper) {
         this.friendMapper = friendMapper;
         this.feedItemMapper = feedItemMapper;
@@ -81,7 +85,7 @@ public class FriendMonitorJob {
     @Scheduled(initialDelayString = "${vates.friend-probe.initial-delay-ms:60000}",
             fixedDelayString = "${vates.friend-probe.interval-ms:1800000}")
     public void scheduledProbe() {
-        if (!probeEnabled) {
+        if (!scheduleEnabled || !probeEnabled) {
             return;
         }
         try {
@@ -94,7 +98,7 @@ public class FriendMonitorJob {
     @Scheduled(initialDelayString = "${vates.friend-rss.initial-delay-ms:120000}",
             fixedDelayString = "${vates.friend-rss.interval-ms:7200000}")
     public void scheduledRss() {
-        if (!rssEnabled) {
+        if (!scheduleEnabled || !rssEnabled) {
             return;
         }
         try {

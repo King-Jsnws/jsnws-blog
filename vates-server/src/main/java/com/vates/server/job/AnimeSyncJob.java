@@ -6,6 +6,7 @@ import com.vates.server.service.AnimeSyncService;
 import com.vates.server.service.BilibiliConfigService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.PostConstruct;
@@ -29,6 +30,10 @@ public class AnimeSyncJob {
     private final BilibiliConfigService bilibiliConfigService;
     private final BilibiliProperties properties;
 
+    /** 定时任务总开关：与友链探测共用 vates.schedule.enabled，手动触发不受影响 */
+    @Value("${vates.schedule.enabled:true}")
+    private boolean scheduleEnabled;
+
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
         Thread thread = new Thread(runnable, "anime-sync-job");
         thread.setDaemon(true);
@@ -45,6 +50,10 @@ public class AnimeSyncJob {
 
     @PostConstruct
     public void start() {
+        if (!scheduleEnabled) {
+            log.info("定时任务总开关 vates.schedule.enabled=false，追番同步不排期");
+            return;
+        }
         scheduleNext(properties.getInitialDelayMs());
     }
 
