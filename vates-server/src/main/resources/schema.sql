@@ -1,13 +1,13 @@
--- Vates 博客后台建库脚本（MySQL 5.7+/8.0）
--- 执行方式：mysql -u<用户名> -p < schema.sql（先自行执行 CREATE DATABASE）
--- 或登录 MySQL 后执行本文件全部内容
+-- Vates 博客后台建库脚本（MySQL 8.0）
+-- 执行方式：mysql -u<用户名> -p < schema.sql（脚本内已含 CREATE DATABASE）
+-- 本脚本为幂等建表脚本，不含 DROP TABLE；需要清库重建时先执行 reset-dev.sql（仅开发环境）
+-- 字段与 vates-server/src/main/java/com/vates/server/entity 下的实体保持一一对应
 
 CREATE DATABASE IF NOT EXISTS vates DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE vates;
 
 -- 站点信息（单行记录，id=1）
-DROP TABLE IF EXISTS web_info;
-CREATE TABLE web_info (
+CREATE TABLE IF NOT EXISTS web_info (
     id BIGINT NOT NULL PRIMARY KEY,
     web_name VARCHAR(50) DEFAULT NULL COMMENT '站点名',
     web_title VARCHAR(50) DEFAULT NULL COMMENT '标题（字符串，前端逐字渲染）',
@@ -44,6 +44,7 @@ CREATE TABLE web_info (
     alipay VARCHAR(500) DEFAULT NULL COMMENT '支付宝打赏收款码',
     qq VARCHAR(500) DEFAULT NULL,
     github VARCHAR(500) DEFAULT NULL,
+    gitee VARCHAR(500) DEFAULT NULL,
     email VARCHAR(100) DEFAULT NULL,
     bilibili VARCHAR(500) DEFAULT NULL,
     status TINYINT(1) NOT NULL DEFAULT 1 COMMENT '站点开放状态',
@@ -51,8 +52,7 @@ CREATE TABLE web_info (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站点信息';
 
 -- 追番（前台追番页 / 后台追番管理）
-DROP TABLE IF EXISTS anime;
-CREATE TABLE anime (
+CREATE TABLE IF NOT EXISTS anime (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(100) NOT NULL COMMENT '番剧名称',
     cover VARCHAR(500) DEFAULT NULL COMMENT '封面图',
@@ -74,8 +74,7 @@ CREATE TABLE anime (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='追番';
 
 -- 音乐（前台侧栏播放器 / 后台音乐管理）
-DROP TABLE IF EXISTS music;
-CREATE TABLE music (
+CREATE TABLE IF NOT EXISTS music (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL COMMENT '歌曲名称',
     artist VARCHAR(100) DEFAULT NULL COMMENT '歌手',
@@ -86,9 +85,25 @@ CREATE TABLE music (
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='音乐';
 
+-- 我的设备（后台手工配置，前台只读展示）
+CREATE TABLE IF NOT EXISTS device (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+    name VARCHAR(100) NOT NULL COMMENT '设备名称',
+    subtitle VARCHAR(100) DEFAULT '' COMMENT '副标题，如「主力开发本」',
+    specs VARCHAR(300) DEFAULT '' COMMENT '型号/配置标签，逗号分隔',
+    os VARCHAR(100) DEFAULT '' COMMENT '系统，如 Windows 11',
+    description VARCHAR(1000) DEFAULT '' COMMENT '描述/备注',
+    icon VARCHAR(32) DEFAULT 'laptop' COMMENT '图标标识',
+    image VARCHAR(500) DEFAULT '' COMMENT '图片地址，填写后优先展示图片',
+    category VARCHAR(50) DEFAULT '主力设备' COMMENT '分组，如主力设备/桌面日常/音乐角落',
+    sort INT DEFAULT 0 COMMENT '排序，越小越靠前',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (id),
+    KEY idx_device_sort (sort, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='我的设备';
+
 -- 系统配置（key-value）
-DROP TABLE IF EXISTS sys_config;
-CREATE TABLE sys_config (
+CREATE TABLE IF NOT EXISTS sys_config (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     config_name VARCHAR(100) NOT NULL COMMENT '配置名',
     config_key VARCHAR(100) NOT NULL COMMENT '配置键',
@@ -98,8 +113,7 @@ CREATE TABLE sys_config (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统配置';
 
 -- 用户表（站长 id=1 为主理人）
-DROP TABLE IF EXISTS sys_user;
-CREATE TABLE sys_user (
+CREATE TABLE IF NOT EXISTS sys_user (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) NOT NULL COMMENT '账号（登录用）',
     nickname VARCHAR(50) DEFAULT NULL COMMENT '昵称（展示用）',
@@ -118,8 +132,7 @@ CREATE TABLE sys_user (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户';
 
 -- 分类
-DROP TABLE IF EXISTS sort;
-CREATE TABLE sort (
+CREATE TABLE IF NOT EXISTS sort (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     sort_name VARCHAR(50) NOT NULL COMMENT '分类名',
     slug VARCHAR(200) DEFAULT NULL COMMENT '分类短路径（/categories/{slug}）',
@@ -131,8 +144,7 @@ CREATE TABLE sort (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='分类';
 
 -- 标签
-DROP TABLE IF EXISTS label;
-CREATE TABLE label (
+CREATE TABLE IF NOT EXISTS label (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     sort_id BIGINT NOT NULL COMMENT '所属分类',
     label_name VARCHAR(50) NOT NULL,
@@ -143,8 +155,7 @@ CREATE TABLE label (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='标签';
 
 -- 文章
-DROP TABLE IF EXISTS article;
-CREATE TABLE article (
+CREATE TABLE IF NOT EXISTS article (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL DEFAULT 1 COMMENT '作者（站长）id',
     article_title VARCHAR(100) NOT NULL,
@@ -172,8 +183,7 @@ CREATE TABLE article (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='文章';
 
 -- 评论（article/love/message 三种类型；floor_comment_id 为 null 表示一楼主评论）
-DROP TABLE IF EXISTS comment;
-CREATE TABLE comment (
+CREATE TABLE IF NOT EXISTS comment (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
     username VARCHAR(50) NOT NULL,
@@ -203,8 +213,7 @@ CREATE TABLE comment (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='评论';
 
 -- 评论点赞（同一用户对同一评论只保留一条，取消点赞即删除）
-DROP TABLE IF EXISTS comment_like;
-CREATE TABLE comment_like (
+CREATE TABLE IF NOT EXISTS comment_like (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     comment_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
@@ -214,19 +223,21 @@ CREATE TABLE comment_like (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='评论点赞';
 
 -- 树洞（留言板）
-DROP TABLE IF EXISTS tree_hole;
-CREATE TABLE tree_hole (
+CREATE TABLE IF NOT EXISTS tree_hole (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT DEFAULT NULL,
     avatar VARCHAR(500) DEFAULT NULL,
+    nickname VARCHAR(32) DEFAULT NULL COMMENT '访客自填名称（选填）',
+    email VARCHAR(128) DEFAULT NULL COMMENT '访客邮箱（选填，仅后台可见）',
     message VARCHAR(1000) NOT NULL,
+    category VARCHAR(32) NOT NULL DEFAULT 'other' COMMENT '留言分类 info/suggest/bug/features/other',
+    color VARCHAR(16) DEFAULT NULL COMMENT '留言墙便签配色 blue1~blue5',
     ip VARCHAR(64) DEFAULT NULL COMMENT '发言客户端 IP（安全审核用，后台可查）',
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='树洞';
 
 -- 随笔/文章页留言（前端 weiYan 模块）
-DROP TABLE IF EXISTS wei_yan;
-CREATE TABLE wei_yan (
+CREATE TABLE IF NOT EXISTS wei_yan (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
     avatar VARCHAR(500) DEFAULT NULL,
@@ -236,8 +247,7 @@ CREATE TABLE wei_yan (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='随笔';
 
 -- 随笔点赞（同一用户对同一随笔只保留一条，取消点赞即删除）
-DROP TABLE IF EXISTS wei_yan_like;
-CREATE TABLE wei_yan_like (
+CREATE TABLE IF NOT EXISTS wei_yan_like (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     wei_yan_id BIGINT NOT NULL,
     user_id BIGINT NOT NULL,
@@ -247,8 +257,7 @@ CREATE TABLE wei_yan_like (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='随笔点赞';
 
 -- 爱情（family）
-DROP TABLE IF EXISTS family;
-CREATE TABLE family (
+CREATE TABLE IF NOT EXISTS family (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
     bg_cover VARCHAR(500) DEFAULT NULL COMMENT '背景',
@@ -265,8 +274,7 @@ CREATE TABLE family (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='爱情';
 
 -- 资源文件记录（/resource/upload 的登记）
-DROP TABLE IF EXISTS resource;
-CREATE TABLE resource (
+CREATE TABLE IF NOT EXISTS resource (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     path VARCHAR(500) NOT NULL COMMENT '访问 URL',
     name VARCHAR(255) DEFAULT NULL COMMENT '存储名（key）',
@@ -280,8 +288,7 @@ CREATE TABLE resource (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='资源文件';
 
 -- 资源路径（照片墙/音乐等二次管理，type=lovePhoto/funny/favorites/friendUrl）
-DROP TABLE IF EXISTS resource_path;
-CREATE TABLE resource_path (
+CREATE TABLE IF NOT EXISTS resource_path (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(100) DEFAULT NULL,
     classify VARCHAR(50) DEFAULT NULL COMMENT '分组（照片墙相册名/收藏夹分类）',
@@ -298,8 +305,7 @@ CREATE TABLE resource_path (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='资源路径';
 
 -- 相册简介与私密设置（相册索引卡片上的一行简介，私密相册需密码访问）
-DROP TABLE IF EXISTS love_album;
-CREATE TABLE love_album (
+CREATE TABLE IF NOT EXISTS love_album (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     classify VARCHAR(50) NOT NULL COMMENT '相册分类名，对应 resource_path.classify',
     introduction VARCHAR(500) DEFAULT NULL COMMENT '相册简介，留空则前台不显示',
@@ -317,8 +323,7 @@ CREATE TABLE love_album (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='相册简介与私密设置';
 
 -- 友链
-DROP TABLE IF EXISTS friend;
-CREATE TABLE friend (
+CREATE TABLE IF NOT EXISTS friend (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(50) DEFAULT NULL,
     introduction VARCHAR(255) DEFAULT NULL,
@@ -345,8 +350,7 @@ CREATE TABLE friend (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='友链';
 
 -- 友链文章更新（朋友圈）：抓取互挂友链的 RSS/Atom 全部条目，按 friend_id + guid 去重
-DROP TABLE IF EXISTS friend_feed_item;
-CREATE TABLE friend_feed_item (
+CREATE TABLE IF NOT EXISTS friend_feed_item (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     friend_id BIGINT NOT NULL COMMENT '所属友链',
     guid VARCHAR(255) NOT NULL COMMENT '条目唯一标识（guid/id，缺失时回退链接）',
@@ -360,8 +364,7 @@ CREATE TABLE friend_feed_item (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='友链文章更新';
 
 -- 赞助记录（前台赞助页展示，后台手动登记）
-DROP TABLE IF EXISTS sponsor_record;
-CREATE TABLE sponsor_record (
+CREATE TABLE IF NOT EXISTS sponsor_record (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(50) NOT NULL COMMENT '赞助人昵称',
     avatar VARCHAR(500) DEFAULT NULL COMMENT '赞助人头像',
@@ -372,13 +375,13 @@ CREATE TABLE sponsor_record (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='赞助记录';
 
 -- 更新日志（前台 /changelog 公告页，后台手动录入）
-DROP TABLE IF EXISTS changelog;
-CREATE TABLE changelog (
+CREATE TABLE IF NOT EXISTS changelog (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     version VARCHAR(30) DEFAULT NULL COMMENT '版本号，如 V4.6.0',
     log_date DATE NOT NULL COMMENT '更新日期',
     tone VARCHAR(20) NOT NULL COMMENT '分类配色：major/feature/minor/fix/content',
     kind VARCHAR(60) DEFAULT NULL COMMENT '分类文案，如 功能迭代',
+    kind_label VARCHAR(64) DEFAULT NULL COMMENT '卡片短标签，留空时前端回退到 kind',
     title VARCHAR(200) NOT NULL COMMENT '更新标题',
     summary VARCHAR(500) DEFAULT NULL COMMENT '更新摘要',
     topics TEXT COMMENT '涉及内容，JSON 数组字符串',
@@ -390,8 +393,7 @@ CREATE TABLE changelog (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='更新日志';
 
 -- 访问统计（前台路由切换时埋点）
-DROP TABLE IF EXISTS history;
-CREATE TABLE history (
+CREATE TABLE IF NOT EXISTS history (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     ip VARCHAR(50) NOT NULL,
     province VARCHAR(50) DEFAULT '未知',
@@ -408,10 +410,11 @@ CREATE TABLE history (
 
 -- ============================================================
 -- 初始数据（仅管理员 + 站点基础配置）
+-- 使用 INSERT IGNORE：脚本幂等，重复执行不会覆盖已有数据
 -- ============================================================
 
 -- 管理员账号：账号 vates / 密码 123456（密文由前端 AES 加密生成，登录时直接密文比对）
-INSERT INTO web_info (id, web_name, web_title, notices, random_cover, random_avatar, random_name, footer,
+INSERT IGNORE INTO web_info (id, web_name, web_title, notices, random_cover, random_avatar, random_name, footer,
                       background_image, avatar, default_store_type, wechat, alipay, qq, github, email, bilibili, status)
 VALUES (1, 'Vates', 'Vates',
         '[]', '[]', '[]', '[]',
@@ -420,7 +423,7 @@ VALUES (1, 'Vates', 'Vates',
         'http://localhost:8080/images/default-avatar.jpg',
         'local', '', '', '', '', '', '', 1);
 
-INSERT INTO sys_config (id, config_name, config_key, config_value, config_type) VALUES
+INSERT IGNORE INTO sys_config (id, config_name, config_key, config_value, config_type) VALUES
 (1, '静态资源前缀', 'webStaticResourcePrefix', '', '2'),
 (2, '七牛云上传地址', 'qiniuUrl', '', '1'),
 (3, '七牛云外链地址', 'qiniu.downloadUrl', '', '1'),
@@ -428,5 +431,5 @@ INSERT INTO sys_config (id, config_name, config_key, config_value, config_type) 
 
 -- 密码密文说明：S1TbWZ3KoFpR2qkkySTSHg== 是 "123456" 用前端 encrypt()（AES/ECB/PKCS7，key=sarasarasarasara，Base64 后 /→_ +→-）加密的结果
 -- account/email 留空：站长需在后台「账号设置」里自行绑定邮箱后才能用邮箱登录
-INSERT INTO sys_user (id, username, nickname, account, password, avatar, gender, introduction, email, phone_number, subscribe, user_status, user_type)
+INSERT IGNORE INTO sys_user (id, username, nickname, account, password, avatar, gender, introduction, email, phone_number, subscribe, user_status, user_type)
 VALUES (1, 'vates', 'vates', NULL, 'S1TbWZ3KoFpR2qkkySTSHg==', 'http://localhost:8080/images/default-avatar.jpg', 0, '站点管理员', NULL, '', '', 1, 1);

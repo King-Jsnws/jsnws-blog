@@ -1,0 +1,148 @@
+﻿序号,控制器,方法,HTTP,接口路径,匿名访问,普通用户,作者,管理员,站长,AI站长,判定依据,附加业务校验,代码位置
+1,AdminUserController,list,POST,/admin/user/list,拒绝,拒绝,拒绝,拒绝,允许,拒绝,拦截器 /admin/** 角色矩阵,,AdminUserController.java:63
+2,AdminUserController,create,POST,/admin/user/create,拒绝,拒绝,拒绝,拒绝,允许,拒绝,拦截器 /admin/** 角色矩阵,,AdminUserController.java:89
+3,AdminUserController,changeUserStatus,GET,/admin/user/changeUserStatus,拒绝,拒绝,拒绝,拒绝,允许,拒绝,拦截器 /admin/** 角色矩阵,,AdminUserController.java:138
+4,AdminUserController,updateUsername,GET,/admin/user/updateUsername,拒绝,拒绝,拒绝,拒绝,允许,拒绝,拦截器 /admin/** 角色矩阵,,AdminUserController.java:152
+5,AdminUserController,updateWebsite,GET,/admin/user/updateWebsite,拒绝,拒绝,拒绝,拒绝,允许,拒绝,拦截器 /admin/** 角色矩阵,,AdminUserController.java:188
+6,AdminUserController,updateBossAccount,POST,/admin/user/updateBossAccount,拒绝,拒绝,拒绝,拒绝,允许,拒绝,拦截器 /admin/** 角色矩阵,方法内再次校验 currentUserId == boss-user-id,AdminUserController.java:213
+7,AdminUserController,changeUserType,GET,/admin/user/changeUserType,拒绝,拒绝,拒绝,拒绝,允许,拒绝,拦截器 /admin/** 角色矩阵,,AdminUserController.java:313
+8,AnimeController,listAnime,GET,/webInfo/listAnime,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,AnimeController.java:40
+9,AnimeController,listAdminAnime,GET,/webInfo/listAdminAnime,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,AnimeController.java:47
+10,AnimeController,syncAnime,GET,/webInfo/syncAnime,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,AnimeController.java:54
+11,AnimeController,getAnimeSyncStatus,GET,/webInfo/getAnimeSyncStatus,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,AnimeController.java:60
+12,AnimeController,getBilibiliConfig,GET,/webInfo/getBilibiliConfig,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,AnimeController.java:66
+13,AnimeController,saveBilibiliConfig,POST,/webInfo/saveBilibiliConfig,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,AnimeController.java:72
+14,AnimeController,saveAnime,POST,/webInfo/saveAnime,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,AnimeController.java:78
+15,AnimeController,updateAnime,POST,/webInfo/updateAnime,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,AnimeController.java:96
+16,AnimeController,deleteAnime,GET,/webInfo/deleteAnime,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,AnimeController.java:119
+17,ArticleController,listArticle,POST,/article/listArticle,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,ArticleController.java:71
+18,ArticleController,listArticleBrief,POST,/article/listArticleBrief,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,ArticleController.java:81
+19,ArticleController,listSortArticle,GET,/article/listSortArticle,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,ArticleController.java:121
+20,ArticleController,getArticleById,GET,/article/getArticleById,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,ArticleController.java:150
+21,ArticleController,getArticleBySlug,GET,/article/getArticleBySlug,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,ArticleController.java:161
+22,ArticleController,saveArticle,POST,/article/saveArticle,拒绝,拒绝,允许,允许,允许,允许,AUTHOR_PATHS（作者及以上）；AI 站长 API 白名单,作者提交时服务端强制重置推荐/可见/评论/置顶/密码字段,ArticleController.java:209
+23,ArticleController,updateArticle,POST,/article/updateArticle,拒绝,拒绝,允许,允许,允许,允许,AUTHOR_PATHS（作者及以上）；AI 站长 API 白名单,站长与 AI 站长可改任意文章；管理员/作者只能改本人文章,ArticleController.java:237
+24,ArticleController,deleteArticle,GET,/article/deleteArticle,拒绝,拒绝,拒绝,拒绝,允许,允许,BOSS_PATHS / 删除文章（仅站长）；AI 站长 API 白名单,站长与 AI 站长可删；删除同时清理文章评论,ArticleController.java:272
+25,ArticleController,bossList,POST,/admin/article/boss/list,拒绝,拒绝,拒绝,拒绝,允许,允许,拦截器 /admin/** 角色矩阵,,ArticleController.java:292
+26,ArticleController,userList,POST,/admin/article/user/list,拒绝,拒绝,允许,允许,允许,允许,拦截器 /admin/** 角色矩阵,仅返回当前登录人自己的文章,ArticleController.java:298
+27,ArticleController,adminGetArticle,GET,/admin/article/getArticleById,拒绝,拒绝,允许,允许,允许,允许,拦截器 /admin/** 角色矩阵,管理员/作者仅能查看本人文章；站长与 AI 站长不限,ArticleController.java:304
+28,ArticleController,changeArticleStatus,GET,/admin/article/changeArticleStatus,拒绝,拒绝,拒绝,拒绝,允许,允许,拦截器 /admin/** 角色矩阵,站长与 AI 站长可切换任意文章状态；管理员/作者无该入口,ArticleController.java:321
+29,ChangelogController,listChangelog,GET,/webInfo/listChangelog,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,ChangelogController.java:32
+30,ChangelogController,list,POST,/admin/changelog/list,拒绝,拒绝,拒绝,拒绝,允许,拒绝,拦截器 /admin/** 角色矩阵,更新日志后台仅站长可维护（管理员矩阵未开放）,ChangelogController.java:39
+31,ChangelogController,save,POST,/admin/changelog/save,拒绝,拒绝,拒绝,拒绝,允许,拒绝,拦截器 /admin/** 角色矩阵,更新日志后台仅站长可维护（管理员矩阵未开放）,ChangelogController.java:54
+32,ChangelogController,update,POST,/admin/changelog/update,拒绝,拒绝,拒绝,拒绝,允许,拒绝,拦截器 /admin/** 角色矩阵,更新日志后台仅站长可维护（管理员矩阵未开放）,ChangelogController.java:66
+33,ChangelogController,delete,GET,/admin/changelog/delete,拒绝,拒绝,拒绝,拒绝,允许,拒绝,拦截器 /admin/** 角色矩阵,更新日志后台仅站长可维护（管理员矩阵未开放）,ChangelogController.java:78
+34,CommentController,getCommentCount,GET,/comment/getCommentCount,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,CommentController.java:93
+35,CommentController,listComment,POST,/comment/listComment,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,CommentController.java:105
+36,CommentController,likeComment,POST,/comment/likeComment,拒绝,允许,允许,允许,允许,拒绝,默认拒绝：仅要求有效登录,,CommentController.java:167
+37,CommentController,saveComment,POST,/comment/saveComment,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,CommentController.java:233
+38,CommentController,topComment,POST,/comment/topComment,拒绝,拒绝,拒绝,拒绝,允许,拒绝,默认登录 + 方法内 currentRole()==BOSS,仅站长可置顶/取消置顶主留言,CommentController.java:356
+39,CommentController,bossList,POST,/admin/comment/boss/list,拒绝,拒绝,拒绝,允许,允许,允许,拦截器 /admin/** 角色矩阵,,CommentController.java:391
+40,CommentController,userList,POST,/admin/comment/user/list,拒绝,拒绝,拒绝,允许,允许,允许,拦截器 /admin/** 角色矩阵,,CommentController.java:396
+41,CommentController,bossDelete,GET,/admin/comment/boss/deleteComment,拒绝,拒绝,拒绝,允许,允许,允许,拦截器 /admin/** 角色矩阵,,CommentController.java:402
+42,CommentController,userDelete,GET,/admin/comment/user/deleteComment,拒绝,拒绝,拒绝,允许,允许,允许,拦截器 /admin/** 角色矩阵,,CommentController.java:408
+43,CommenterCardController,card,GET,/comment/card,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,CommenterCardController.java:45
+44,CommenterCardController,guestCard,GET,/comment/card/guest,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,CommenterCardController.java:58
+45,CommenterCardController,heartbeat,GET,/online/heartbeat,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,CommenterCardController.java:71
+46,CommenterCardController,count,GET,/online/count,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,CommenterCardController.java:89
+47,CommenterCardController,list,GET,/online/list,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,CommenterCardController.java:97
+48,DeviceController,listDevice,GET,/webInfo/listDevice,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,DeviceController.java:30
+49,DeviceController,listAdminDevice,GET,/webInfo/listAdminDevice,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,DeviceController.java:37
+50,DeviceController,saveDevice,POST,/webInfo/saveDevice,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,DeviceController.java:43
+51,DeviceController,updateDevice,POST,/webInfo/updateDevice,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,DeviceController.java:53
+52,DeviceController,deleteDevice,GET,/webInfo/deleteDevice,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,DeviceController.java:64
+53,FamilyController,getFamily,GET,/family/getFamily,拒绝,允许,允许,允许,允许,拒绝,默认拒绝：仅要求有效登录,,FamilyController.java:38
+54,FamilyController,getAdminFamily,GET,/family/getAdminFamily,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,FamilyController.java:46
+55,FamilyController,listRandomFamily,GET,/family/listRandomFamily,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,FamilyController.java:53
+56,FamilyController,saveFamily,POST,/family/saveFamily,拒绝,允许,允许,允许,允许,拒绝,默认拒绝：仅要求有效登录,普通登录用户可申请/更新自己的爱情小屋，归属与状态由服务端决定,FamilyController.java:60
+57,FamilyController,listFamily,POST,/family/listFamily,拒绝,拒绝,拒绝,允许,允许,拒绝,ADMIN_PATHS（管理员及以上）,,FamilyController.java:83
+58,FamilyController,deleteFamily,GET,/family/deleteFamily,拒绝,拒绝,拒绝,允许,允许,拒绝,ADMIN_PATHS（管理员及以上）,,FamilyController.java:95
+59,FamilyController,changeLoveStatus,GET,/family/changeLoveStatus,拒绝,拒绝,拒绝,允许,允许,拒绝,ADMIN_PATHS（管理员及以上）,,FamilyController.java:102
+60,FriendFeedController,list,POST,/friendFeed/list,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,FriendFeedController.java:39
+61,FriendFeedController,random,GET,/friendFeed/random,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,FriendFeedController.java:96
+62,FriendFeedController,stats,GET,/friendFeed/stats,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,FriendFeedController.java:117
+63,MusicController,listMusic,GET,/webInfo/listMusic,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,MusicController.java:30
+64,MusicController,saveMusic,POST,/webInfo/saveMusic,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,MusicController.java:37
+65,MusicController,updateMusic,POST,/webInfo/updateMusic,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,MusicController.java:47
+66,MusicController,deleteMusic,GET,/webInfo/deleteMusic,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,MusicController.java:58
+67,ResourceController,upload,POST,/resource/upload,拒绝,允许,允许,允许,允许,允许,默认拒绝：仅要求有效登录；AI 站长 API 白名单,,ResourceController.java:92
+68,ResourceController,saveResource,POST,/resource/saveResource,拒绝,允许,允许,允许,允许,允许,默认拒绝：仅要求有效登录；AI 站长 API 白名单,,ResourceController.java:186
+69,ResourceController,listResource,POST,/resource/listResource,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,ResourceController.java:206
+70,ResourceController,deleteResource,POST,/resource/deleteResource,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,ResourceController.java:221
+71,ResourceController,changeResourceStatus,GET,/resource/changeResourceStatus,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,ResourceController.java:248
+72,ResourceController,getUpToken,GET,/qiniu/getUpToken,拒绝,拒绝,允许,允许,允许,允许,AUTHOR_PATHS（作者及以上）；AI 站长 API 白名单,,ResourceController.java:261
+73,RssController,rss,GET,/rss.xml,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,RssController.java:75
+74,RssController,atom,GET,/atom.xml,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,RssController.java:147
+75,SitemapController,sitemap,GET,/sitemap.xml,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,SitemapController.java:66
+76,SponsorController,getAdmire,GET,/webInfo/getAdmire,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,SponsorController.java:33
+77,SponsorController,list,POST,/admin/sponsor/list,拒绝,拒绝,拒绝,允许,允许,拒绝,拦截器 /admin/** 角色矩阵,,SponsorController.java:40
+78,SponsorController,save,POST,/admin/sponsor/save,拒绝,拒绝,拒绝,允许,允许,拒绝,拦截器 /admin/** 角色矩阵,,SponsorController.java:55
+79,SponsorController,update,POST,/admin/sponsor/update,拒绝,拒绝,拒绝,允许,允许,拒绝,拦截器 /admin/** 角色矩阵,,SponsorController.java:64
+80,SponsorController,delete,GET,/admin/sponsor/delete,拒绝,拒绝,拒绝,允许,允许,拒绝,拦截器 /admin/** 角色矩阵,,SponsorController.java:75
+81,SysConfigController,listSysConfig,GET,/sysConfig/listSysConfig,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,SysConfigController.java:44
+82,SysConfigController,listConfig,GET,/sysConfig/listConfig,拒绝,拒绝,拒绝,允许,允许,拒绝,ADMIN_PATHS（管理员及以上）,,SysConfigController.java:55
+83,SysConfigController,saveOrUpdateConfig,POST,/sysConfig/saveOrUpdateConfig,拒绝,拒绝,拒绝,拒绝,允许,拒绝,BOSS_PATHS / 删除文章（仅站长）,,SysConfigController.java:71
+84,SysConfigController,sendTestMail,POST,/sysConfig/sendTestMail,拒绝,拒绝,拒绝,拒绝,允许,拒绝,BOSS_PATHS / 删除文章（仅站长）,,SysConfigController.java:77
+85,SysConfigController,deleteConfig,GET,/sysConfig/deleteConfig,拒绝,拒绝,拒绝,拒绝,允许,拒绝,BOSS_PATHS / 删除文章（仅站长）,,SysConfigController.java:92
+86,SysConfigController,listFriendConfig,GET,/sysConfig/listFriendConfig,拒绝,拒绝,拒绝,允许,允许,拒绝,ADMIN_PATHS（管理员及以上）,,SysConfigController.java:99
+87,SysConfigController,saveFriendConfig,POST,/sysConfig/saveFriendConfig,拒绝,拒绝,拒绝,允许,允许,拒绝,ADMIN_PATHS（管理员及以上）,,SysConfigController.java:106
+88,UserController,login,POST,/user/login,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,UserController.java:84
+89,UserController,regist,POST,/user/regist,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,UserController.java:110
+90,UserController,logout,GET,/user/logout,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,UserController.java:156
+91,UserController,updateUserInfo,POST,/user/updateUserInfo,拒绝,允许,允许,允许,允许,允许,默认拒绝：仅要求有效登录；AI 站长 API 白名单,只能修改当前 token 对应的本人账号,UserController.java:162
+92,UserController,updateSecretInfo,POST,/user/updateSecretInfo,拒绝,允许,允许,允许,允许,允许,默认拒绝：仅要求有效登录；AI 站长 API 白名单,只能修改当前 token 对应的本人账号,UserController.java:216
+93,UserController,updateForForgetPassword,POST,/user/updateForForgetPassword,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,UserController.java:237
+94,UserController,getCodeForForgetPassword,GET,/user/getCodeForForgetPassword,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,UserController.java:259
+95,UserController,getCodeForBind,GET,/user/getCodeForBind,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,UserController.java:266
+96,UserController,subscribe,GET,/user/subscribe,拒绝,允许,允许,允许,允许,拒绝,默认拒绝：仅要求有效登录,,UserController.java:273
+97,WebInfoController,getWebInfo,GET,/webInfo/getWebInfo,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:177
+98,WebInfoController,recordVisit,POST,/webInfo/recordVisit,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:209
+99,WebInfoController,getServerStatus,GET,/webInfo/serverStatus,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:219
+100,WebInfoController,getRandomAvatar,GET,/webInfo/getRandomAvatar,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:225
+101,WebInfoController,getBossInfo,GET,/webInfo/getBossInfo,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:233
+102,WebInfoController,getSortInfo,GET,/webInfo/getSortInfo,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:248
+103,WebInfoController,listSortAndLabel,GET,/webInfo/listSortAndLabel,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:273
+104,WebInfoController,listCollect,GET,/webInfo/listCollect,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:282
+105,WebInfoController,listTreeHole,GET,/webInfo/listTreeHole,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:301
+106,WebInfoController,saveTreeHole,POST,/webInfo/saveTreeHole,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:337
+107,WebInfoController,listAdminLovePhoto,GET,/webInfo/listAdminLovePhoto,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:420
+108,WebInfoController,getLoveAlbumBySlug,GET,/webInfo/getLoveAlbumBySlug,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:497
+109,WebInfoController,listLoveAlbumMeta,GET,/webInfo/listLoveAlbumMeta,拒绝,拒绝,拒绝,允许,允许,拒绝,ADMIN_PATHS（管理员及以上）,,WebInfoController.java:539
+110,WebInfoController,saveLoveAlbum,POST,/webInfo/saveLoveAlbum,拒绝,拒绝,拒绝,允许,允许,拒绝,ADMIN_PATHS（管理员及以上）,,WebInfoController.java:545
+111,WebInfoController,openLoveAlbum,POST,/webInfo/openLoveAlbum,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:601
+112,WebInfoController,listResourcePath,POST,/webInfo/listResourcePath,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:638
+113,WebInfoController,listAdminResourcePath,POST,/webInfo/listAdminResourcePath,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,WebInfoController.java:644
+114,WebInfoController,listFunny,POST,/webInfo/listFunny,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:686
+115,WebInfoController,saveResourcePath,POST,/webInfo/saveResourcePath,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,WebInfoController.java:693
+116,WebInfoController,updateResourcePath,POST,/webInfo/updateResourcePath,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,WebInfoController.java:705
+117,WebInfoController,deleteResourcePath,GET,/webInfo/deleteResourcePath,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,WebInfoController.java:715
+118,WebInfoController,saveFriend,POST,/webInfo/saveFriend,拒绝,允许,允许,允许,允许,拒绝,默认拒绝：仅要求有效登录,,WebInfoController.java:722
+119,WebInfoController,listFriend,GET,/webInfo/listFriend,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:739
+120,WebInfoController,listAdminFriend,GET,/webInfo/listAdminFriend,拒绝,拒绝,拒绝,允许,允许,拒绝,ADMIN_PATHS（管理员及以上）,,WebInfoController.java:746
+121,WebInfoController,auditFriend,GET,/webInfo/auditFriend,拒绝,拒绝,拒绝,允许,允许,拒绝,ADMIN_PATHS（管理员及以上）,,WebInfoController.java:757
+122,WebInfoController,updateFriend,POST,/webInfo/updateFriend,拒绝,拒绝,拒绝,允许,允许,拒绝,ADMIN_PATHS（管理员及以上）,,WebInfoController.java:773
+123,WebInfoController,friendClick,POST,/webInfo/friendClick,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:808
+124,WebInfoController,runFriendProbe,GET,/webInfo/runFriendProbe,拒绝,拒绝,拒绝,允许,允许,拒绝,ADMIN_PATHS（管理员及以上）,,WebInfoController.java:821
+125,WebInfoController,recommendFriend,GET,/webInfo/recommendFriend,拒绝,拒绝,拒绝,允许,允许,拒绝,ADMIN_PATHS（管理员及以上）,,WebInfoController.java:827
+126,WebInfoController,deleteFriend,GET,/webInfo/deleteFriend,拒绝,拒绝,拒绝,允许,允许,拒绝,ADMIN_PATHS（管理员及以上）,,WebInfoController.java:851
+127,WebInfoController,saveSort,POST,/webInfo/saveSort,拒绝,拒绝,拒绝,拒绝,允许,允许,BOSS_PATHS / 删除文章（仅站长）；AI 站长 API 白名单,,WebInfoController.java:859
+128,WebInfoController,updateSort,POST,/webInfo/updateSort,拒绝,拒绝,拒绝,拒绝,允许,允许,BOSS_PATHS / 删除文章（仅站长）；AI 站长 API 白名单,,WebInfoController.java:868
+129,WebInfoController,deleteSort,GET,/webInfo/deleteSort,拒绝,拒绝,拒绝,拒绝,允许,允许,BOSS_PATHS / 删除文章（仅站长）；AI 站长 API 白名单,,WebInfoController.java:879
+130,WebInfoController,saveLabel,POST,/webInfo/saveLabel,拒绝,拒绝,允许,允许,允许,允许,AUTHOR_PATHS（作者及以上）；AI 站长 API 白名单,,WebInfoController.java:892
+131,WebInfoController,updateLabel,POST,/webInfo/updateLabel,拒绝,拒绝,拒绝,拒绝,允许,允许,BOSS_PATHS / 删除文章（仅站长）；AI 站长 API 白名单,,WebInfoController.java:901
+132,WebInfoController,deleteLabel,GET,/webInfo/deleteLabel,拒绝,拒绝,拒绝,拒绝,允许,允许,BOSS_PATHS / 删除文章（仅站长）；AI 站长 API 白名单,,WebInfoController.java:960
+133,WebInfoController,updateWebInfo,POST,/webInfo/updateWebInfo,拒绝,拒绝,拒绝,拒绝,允许,允许,BOSS_PATHS / 删除文章（仅站长）；AI 站长 API 白名单,AI 站长可改站点信息，但 status（站点开关）字段被锁定,WebInfoController.java:974
+134,WebInfoController,getAdminWebInfo,GET,/admin/webInfo/getAdminWebInfo,拒绝,拒绝,拒绝,拒绝,允许,拒绝,拦截器 /admin/** 角色矩阵,站长与 AI 站长可读；管理员/作者不可访问,WebInfoController.java:1002
+135,WebInfoController,deleteTreeHole,GET,/webInfo/deleteTreeHole,拒绝,拒绝,拒绝,允许,允许,允许,ADMIN_PATHS（管理员及以上）；AI 站长 API 白名单,,WebInfoController.java:1008
+136,WebInfoController,getHistoryInfo,GET,/webInfo/getHistoryInfo,拒绝,拒绝,拒绝,允许,允许,拒绝,ADMIN_PATHS（管理员及以上）,,WebInfoController.java:1017
+137,WebInfoController,getVisitSummary,GET,/webInfo/getVisitSummary,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:1043
+138,WebInfoController,getAnalytics,GET,/webInfo/getAnalytics,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:1064
+139,WebInfoController,getPushRhythm,GET,/webInfo/getPushRhythm,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WebInfoController.java:1280
+140,WeiYanController,listWeiYan,POST,/weiYan/listWeiYan,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WeiYanController.java:55
+141,WeiYanController,likeWeiYan,POST,/weiYan/like,拒绝,允许,允许,允许,允许,拒绝,默认拒绝：仅要求有效登录,,WeiYanController.java:69
+142,WeiYanController,saveNews,POST,/weiYan/saveNews,拒绝,拒绝,拒绝,拒绝,允许,拒绝,默认登录 + 方法内 currentRole()==BOSS,仅站长可发布随笔,WeiYanController.java:136
+143,WeiYanController,listNews,POST,/weiYan/listNews,允许,允许,允许,允许,允许,允许,PUBLIC_PATHS 公开白名单,,WeiYanController.java:166
+144,WeiYanController,deleteWeiYan,GET,/weiYan/deleteWeiYan,拒绝,允许,允许,允许,允许,拒绝,默认登录 + 方法内（站长或本人）,仅站长或记录本人可删除,WeiYanController.java:178
+145,WeiYanController,bossList,POST,/admin/treeHole/boss/list,拒绝,拒绝,拒绝,允许,允许,允许,拦截器 /admin/** 角色矩阵,,WeiYanController.java:195
+146,WeiYanController,wallList,POST,/admin/treeHole/list,拒绝,拒绝,拒绝,允许,允许,允许,拦截器 /admin/** 角色矩阵,,WeiYanController.java:210
+147,WeiYanController,deleteWallMessage,GET,/admin/treeHole/delete,拒绝,拒绝,拒绝,允许,允许,允许,拦截器 /admin/** 角色矩阵,,WeiYanController.java:229
