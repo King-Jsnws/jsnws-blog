@@ -4,13 +4,7 @@
       <el-icon><Menu /></el-icon>
     </button>
 
-    <div
-      v-if="room"
-      class="room-mark"
-      :style="{ background: `linear-gradient(135deg, ${room.theme?.[0] || '#6366f1'}, ${room.theme?.[1] || '#8b5cf6'})` }"
-    >
-      {{ room.icon }}
-    </div>
+    <div v-if="room" class="room-mark">{{ room.icon }}</div>
 
     <div class="room-title">
       <div class="room-title__line">
@@ -21,9 +15,7 @@
         <span v-if="room" class="room-title__topic">{{ room.topic }}</span>
       </div>
       <div class="room-title__meta">
-        <span class="connection" :class="connection">
-          <i />{{ statusText }}
-        </span>
+        <span class="connection" :class="connection"><i />{{ statusText }}</span>
         <span class="dot-sep" />
         <span>{{ onlineCount }} 在线 · {{ memberCount }} 成员</span>
         <transition name="fade-slide">
@@ -36,12 +28,12 @@
     </div>
 
     <div class="header__right">
-      <div class="avatar-stack" v-if="onlineMembers.length">
+      <div v-if="onlineMembers.length" class="avatar-stack">
         <el-avatar
           v-for="member in onlineMembers.slice(0, 4)"
           :key="member.id"
           :src="member.avatar"
-          :size="28"
+          :size="26"
           class="avatar-stack__item"
         />
         <span v-if="onlineMembers.length > 4" class="avatar-stack__more">+{{ onlineMembers.length - 4 }}</span>
@@ -69,42 +61,16 @@
         <div class="pin-list">
           <div class="pin-list__title">置顶消息</div>
           <p v-if="!pinned.length" class="pin-list__empty">当前房间还没有置顶消息</p>
-          <button
-            v-for="item in pinned"
-            :key="item.id"
-            type="button"
-            class="pin-item"
-            @click="jumpPinned(item)"
-          >
+          <button v-for="item in pinned" :key="item.id" type="button" class="pin-item" @click="jumpPinned(item)">
             <strong>{{ item.sender?.name }}</strong>
             <span>{{ pinPreview(item) }}</span>
           </button>
         </div>
       </el-popover>
 
-      <el-tooltip content="点歌台 · 房间同步播放" placement="bottom">
-        <button class="ghost-btn" type="button" aria-label="点歌台" @click="openMusic">
-          <el-icon><Headset /></el-icon>
-          <span v-if="currentSong" class="music-dot" :class="{ 'is-playing': playing }" />
-        </button>
-      </el-tooltip>
-
       <el-tooltip content="分享博客文章 / 说说 / 友链" placement="bottom">
-        <button class="ghost-btn header__share" type="button" aria-label="分享博客内容" @click="openShare">
+        <button class="ghost-btn" type="button" aria-label="分享博客内容" @click="openShare">
           <el-icon><Share /></el-icon>
-        </button>
-      </el-tooltip>
-
-      <el-tooltip content="主题、壁纸与通知" placement="bottom">
-        <button class="ghost-btn" type="button" aria-label="聊天室设置" @click="openSettings">
-          <el-icon><Brush /></el-icon>
-        </button>
-      </el-tooltip>
-
-      <el-tooltip :content="notifyTip" placement="bottom">
-        <button class="ghost-btn" type="button" aria-label="桌面通知" @click="toggleNotify">
-          <el-icon><BellFilled v-if="notifications" /><Bell v-else /></el-icon>
-          <span v-if="unreadMentions" class="mention-dot">{{ unreadMentions > 9 ? '9+' : unreadMentions }}</span>
         </button>
       </el-tooltip>
 
@@ -120,7 +86,6 @@
 <script setup>
 import { computed } from 'vue'
 import { useStore } from 'vuex'
-import { ElMessage } from 'element-plus'
 import { messagePreview } from '@/utils/message'
 
 defineEmits(['open-rooms', 'toggle-members'])
@@ -143,11 +108,6 @@ const typingText = computed(() => {
 })
 
 const pinned = computed(() => store.getters['chat/activePinned'])
-const notifications = computed(() => store.state.chat.notifications)
-const unreadMentions = computed(() => store.state.chat.unreadMentions)
-const notifyTip = computed(() => (notifications.value ? '桌面通知已开启' : '开启桌面通知'))
-const currentSong = computed(() => store.getters['chat/currentSong'])
-const playing = computed(() => store.getters['chat/isPlayerPlaying'])
 
 function openSearch() {
   store.commit('chat/SET_SEARCH', { open: true })
@@ -157,16 +117,8 @@ function openRoomInfo() {
   store.dispatch('chat/openRoomInfo')
 }
 
-function openMusic() {
-  store.dispatch('chat/openPlayerPanel')
-}
-
 function openShare() {
   store.dispatch('chat/openSharePicker', 'article')
-}
-
-function openSettings() {
-  store.commit('chat/SET_SETTINGS_OPEN', true)
 }
 
 function jumpPinned(message) {
@@ -175,16 +127,6 @@ function jumpPinned(message) {
 
 function pinPreview(message) {
   return messagePreview(message).slice(0, 60)
-}
-
-async function toggleNotify() {
-  const next = !notifications.value
-  const allowed = await store.dispatch('chat/setNotifications', next)
-  if (next && !allowed) {
-    ElMessage.warning('浏览器未授予通知权限，可在地址栏权限设置里开启')
-  } else {
-    ElMessage.success(next ? '已开启桌面通知' : '已关闭桌面通知')
-  }
 }
 
 const statusText = computed(() => {
@@ -202,180 +144,91 @@ const statusText = computed(() => {
 .chat-header {
   display: flex;
   align-items: center;
-  gap: 13px;
-  height: 74px;
+  gap: 14px;
+  height: 90px;
   flex-shrink: 0;
-  padding: 0 18px 0 22px;
-  background: rgba(255, 255, 255, 0.86);
+  padding: 0 36px 0 32px;
+  background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--chat-border);
   position: relative;
   z-index: 5;
 }
 
+.header__menu {
+  display: none;
+}
+
 .ghost-btn {
   position: relative;
-  width: 34px;
-  height: 34px;
-  border: 1px solid transparent;
+  width: 36px;
+  height: 36px;
+  border: none;
   background: transparent;
-  border-radius: 10px;
-  color: #6b7488;
+  border-radius: 9px;
+  color: #66726f;
   display: grid;
   place-items: center;
-  font-size: 17px;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  font-size: 19px;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
 }
 
 .ghost-btn:hover {
-  background: #f2f4fa;
+  background: #f3f6f5;
   color: var(--chat-accent);
-  border-color: var(--chat-border);
-}
-
-.pin-btn {
-  position: relative;
-}
-
-.pin-count {
-  position: absolute;
-  top: 2px;
-  right: 1px;
-  min-width: 14px;
-  height: 14px;
-  padding: 0 3px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #f59e0b, #ea580c);
-  color: #fff;
-  font-size: 8.5px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-}
-
-.mention-dot {
-  position: absolute;
-  top: 3px;
-  right: 2px;
-  min-width: 14px;
-  height: 14px;
-  padding: 0 3px;
-  border-radius: 999px;
-  background: #e11d48;
-  color: #fff;
-  font-size: 8.5px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-}
-
-.pin-list {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  max-height: 320px;
-  overflow-y: auto;
-}
-
-.pin-list__title {
-  padding: 2px 6px 7px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: #a1a9bb;
-}
-
-.pin-list__empty {
-  margin: 0;
-  padding: 18px 8px;
-  text-align: center;
-  font-size: 11.5px;
-  color: #a2aabc;
-}
-
-.pin-item {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 7px 9px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  text-align: left;
-}
-
-.pin-item:hover {
-  background: #f6f7fc;
-}
-
-.pin-item strong {
-  font-size: 11.5px;
-  color: #4f46e5;
-  font-weight: 600;
-}
-
-.pin-item span {
-  font-size: 11.5px;
-  color: #5c6579;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.header__menu {
-  display: none;
 }
 
 .room-mark {
   width: 42px;
   height: 42px;
-  border-radius: 13px;
+  flex-shrink: 0;
+  border-radius: 12px;
   display: grid;
   place-items: center;
-  font-size: 20px;
-  color: #fff;
-  flex-shrink: 0;
-  box-shadow: 0 6px 14px rgba(79, 70, 229, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  font-size: 21px;
+  background: var(--chat-accent-soft);
+  color: var(--chat-accent);
 }
 
 .room-title {
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-  flex: 1;
+  gap: 3px;
 }
 
 .room-title__line {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   min-width: 0;
 }
 
-.room-title__line h1 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-}
-
 .room-title__button {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  padding: 0;
   border: none;
   background: transparent;
-  padding: 0;
   color: inherit;
-  border-radius: 6px;
+}
+
+.room-title__button h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--chat-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .room-title__button .el-icon {
   font-size: 13px;
-  color: #b3bac9;
-  opacity: 0.55;
+  color: #b0bbb7;
+  opacity: 0;
   transition: opacity 0.15s ease, color 0.15s ease;
 }
 
@@ -384,76 +237,44 @@ const statusText = computed(() => {
   color: var(--chat-accent);
 }
 
-.music-dot {
-  position: absolute;
-  right: 5px;
-  bottom: 5px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #c3cad8;
-  border: 1px solid #fff;
-}
-
-.music-dot.is-playing {
-  background: #22c55e;
-  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.18);
-}
-
 .room-title__topic {
-  font-size: 11.5px;
-  color: var(--chat-text-3);
+  font-size: 12.5px;
+  color: var(--chat-text-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .room-title__meta {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  color: #8f98ab;
-  white-space: nowrap;
-  overflow: hidden;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--chat-text-3);
+  min-width: 0;
 }
 
 .connection {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-weight: 500;
-  color: #6f788c;
+  color: var(--chat-text-2);
 }
 
 .connection i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #c3cad8;
-}
-
-.connection.connected {
-  color: #15803d;
+  background: #c8d1ce;
 }
 
 .connection.connected i {
   background: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.14);
-}
-
-.connection.connecting {
-  color: #b45309;
 }
 
 .connection.connecting i {
   background: #f59e0b;
-  animation: blink 1.2s infinite;
-}
-
-.connection.disconnected,
-.connection.closed {
-  color: #b91c1c;
 }
 
 .connection.disconnected i,
@@ -462,45 +283,37 @@ const statusText = computed(() => {
 }
 
 .dot-sep {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #cbd1de;
-  flex-shrink: 0;
+  width: 1px;
+  height: 10px;
+  background: var(--chat-border-strong);
 }
 
 .typing {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: #6d5ce0;
-  font-weight: 500;
-  margin-left: 2px;
-  overflow: hidden;
-}
-
-.typing__text {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  gap: 5px;
+  color: var(--chat-accent);
+  font-size: 11.5px;
+  white-space: nowrap;
 }
 
 .header__right {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
+  gap: 2px;
+  margin-left: auto;
 }
 
 .avatar-stack {
   display: flex;
   align-items: center;
-  padding-left: 4px;
+  padding-right: 10px;
 }
 
 .avatar-stack__item {
   border: 2px solid #fff;
-  margin-left: -8px;
-  box-shadow: 0 1px 4px rgba(30, 36, 50, 0.12);
+  border-radius: 50%;
+  margin-left: -7px;
 }
 
 .avatar-stack__item:first-child {
@@ -508,32 +321,83 @@ const statusText = computed(() => {
 }
 
 .avatar-stack__more {
-  margin-left: -6px;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #eef0f7;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  margin-left: -7px;
+  padding: 0 5px;
   border: 2px solid #fff;
-  color: #7b849a;
-  font-size: 10px;
+  border-radius: 999px;
+  background: #f0f4f3;
+  color: var(--chat-text-2);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+.pin-count {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--chat-accent);
+  color: #fff;
+  font-size: 9px;
   font-weight: 600;
   display: grid;
   place-items: center;
 }
 
-@keyframes blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.3;
-  }
+.pin-list__title {
+  padding: 2px 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--chat-text);
+}
+
+.pin-list__empty {
+  margin: 0;
+  padding: 6px 4px 10px;
+  font-size: 12px;
+  color: var(--chat-text-3);
+}
+
+.pin-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 7px 8px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+}
+
+.pin-item:hover {
+  background: #f3f7f6;
+}
+
+.pin-item strong {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--chat-accent);
+}
+
+.pin-item span {
+  font-size: 12px;
+  color: var(--chat-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .fade-slide-enter-active,
 .fade-slide-leave-active {
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
 .fade-slide-enter-from,
@@ -542,21 +406,17 @@ const statusText = computed(() => {
   transform: translateY(3px);
 }
 
-@media (max-width: 1280px) {
+@media (max-width: 1180px) {
   .avatar-stack {
     display: none;
-  }
-
-  .header__right {
-    gap: 8px;
   }
 }
 
 @media (max-width: 900px) {
   .chat-header {
-    height: 66px;
+    height: 64px;
     padding: 0 12px;
-    gap: 10px;
+    gap: 9px;
   }
 
   .header__menu {
@@ -566,27 +426,27 @@ const statusText = computed(() => {
   .room-mark {
     width: 36px;
     height: 36px;
-    border-radius: 11px;
-    font-size: 17px;
+    border-radius: 10px;
+    font-size: 18px;
+  }
+
+  .room-title__button h1 {
+    font-size: 15px;
   }
 
   .room-title__topic,
-  .avatar-stack {
+  .dot-sep {
     display: none;
   }
 
-  .room-title__line h1 {
-    font-size: 15px;
+  .ghost-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 17px;
   }
-}
 
-@media (max-width: 640px) {
-  .header__share {
+  .pin-btn {
     display: none;
-  }
-
-  .header__right {
-    gap: 4px;
   }
 }
 </style>

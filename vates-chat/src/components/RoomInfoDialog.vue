@@ -9,10 +9,7 @@
   >
     <div class="info" v-loading="loading">
       <header class="info__head">
-        <div
-          class="info__mark"
-          :style="{ background: `linear-gradient(135deg, ${room?.theme?.[0] || '#6366f1'}, ${room?.theme?.[1] || '#8b5cf6'})` }"
-        >
+        <div class="info__mark">
           {{ room?.icon || '#' }}
         </div>
         <div class="info__title">
@@ -167,8 +164,8 @@ function reset() {
   display: grid;
   place-items: center;
   font-size: 23px;
-  color: #fff;
-  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.22);
+  color: var(--chat-accent);
+  background: var(--chat-accent-soft);
   flex-shrink: 0;
 }
 
@@ -213,8 +210,8 @@ function reset() {
 .stat {
   padding: 12px 13px;
   border-radius: 13px;
-  background: linear-gradient(150deg, #f8f9ff, #f2f4fc);
-  border: 1px solid #eef0f8;
+  background: linear-gradient(150deg, #fafcfb, #f3f8f6);
+  border: 1px solid var(--chat-border);
   display: flex;
   flex-direction: column;
   gap: 2px;

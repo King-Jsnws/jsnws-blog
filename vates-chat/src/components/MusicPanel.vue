@@ -1,148 +1,138 @@
 <template>
-  <el-drawer
-    v-model="visible"
-    direction="rtl"
-    size="392px"
-    :with-header="false"
-    class="drawer-plain chat-drawer music-drawer"
-  >
-    <div class="music-panel">
-      <header class="music-panel__head">
-        <div>
-          <h2>点歌台</h2>
-          <p>房间同步播放 · {{ queue.length }} 首待播</p>
+  <div class="music-panel">
+    <header class="music-panel__head">
+      <h2>点歌台</h2>
+      <span class="sync-pill"><i /> 房间同步</span>
+    </header>
+
+    <div class="tabs">
+      <button
+        v-for="tab in tabs"
+        :key="tab.key"
+        type="button"
+        :class="{ 'is-active': activeTab === tab.key }"
+        @click="activeTab = tab.key"
+      >
+        {{ tab.label }}
+        <em>{{ tab.count }}</em>
+      </button>
+    </div>
+
+    <section class="now" :class="{ 'is-idle': !song }">
+      <div class="now__cover">
+        <img v-if="song?.cover" :src="song.cover" alt="" />
+        <el-icon v-else><Headset /></el-icon>
+        <span v-if="state.playing" class="now__wave"><i /><i /><i /><i /></span>
+      </div>
+      <div class="now__meta">
+        <span class="now__label">{{ song ? (state.playing ? '正在播放' : '已暂停') : '还没有播放中的歌曲' }}</span>
+        <strong>{{ song?.title || '从曲库点一首歌' }}</strong>
+        <span class="now__sub">
+          {{
+            song
+              ? `${song.artist || '未知歌手'}${song.requester ? ' · ' + song.requester.name + ' 点播' : ''}`
+              : '房间里的所有人会同步听到同一段音乐'
+          }}
+        </span>
+      </div>
+    </section>
+
+    <template v-if="song">
+      <div class="progress">
+        <el-slider v-model="sliderTime" :max="duration" :show-tooltip="false" @input="dragging = true" @change="seek" />
+        <div class="progress__time">
+          <span>{{ formatTime(dragging ? sliderTime : elapsed) }}</span>
+          <span>{{ formatTime(duration) }}</span>
         </div>
-        <button type="button" class="close-btn" aria-label="关闭点歌台" @click="visible = false">
-          <el-icon><Close /></el-icon>
+      </div>
+
+      <div class="player-actions">
+        <button type="button" class="play-pill" @click="toggle">
+          <el-icon v-if="state.playing"><VideoPause /></el-icon>
+          <el-icon v-else><VideoPlay /></el-icon>
+          <span>{{ state.playing ? '暂停' : '播放' }}</span>
         </button>
-      </header>
 
-      <section class="now" :class="{ 'is-idle': !song }">
-        <div class="now__cover">
-          <img v-if="song?.cover" :src="song.cover" alt="" />
-          <el-icon v-else><Headset /></el-icon>
-          <span v-if="state.playing" class="now__wave"><i /><i /><i /><i /></span>
-        </div>
-        <div class="now__meta">
-          <span class="now__label">{{ song ? (state.playing ? '正在播放' : '已暂停') : '还没有播放中的歌曲' }}</span>
-          <strong>{{ song?.title || '从曲库点一首歌' }}</strong>
-          <span>{{ song ? `${song.artist || '未知歌手'}${song.requester ? ' · ' + song.requester.name + ' 点播' : ''}` : '房间里的所有人会同步听到同一段音乐' }}</span>
-        </div>
-      </section>
+        <button type="button" class="round-btn" aria-label="上一首" title="上一首" @click="control('prev')">
+          <el-icon><CaretLeft /></el-icon>
+        </button>
+        <button type="button" class="round-btn" aria-label="下一首" title="下一首" @click="control('next')">
+          <el-icon><CaretRight /></el-icon>
+        </button>
 
-      <template v-if="song">
-        <div class="progress">
-          <el-slider
-            v-model="sliderTime"
-            :max="duration"
-            :show-tooltip="false"
-            @input="dragging = true"
-            @change="seek"
-          />
-          <div class="progress__time">
-            <span>{{ formatTime(dragging ? sliderTime : elapsed) }}</span>
-            <span>{{ formatTime(duration) }}</span>
-          </div>
-        </div>
+        <span class="player-actions__spacer" />
 
-        <div class="controls">
-          <button type="button" class="mode" :title="modeTip" @click="cycleMode">
+        <el-tooltip :content="modeTip" placement="top">
+          <button type="button" class="round-btn" :aria-label="modeTip" @click="cycleMode">
             <el-icon v-if="state.mode === 'single'"><RefreshRight /></el-icon>
             <el-icon v-else-if="state.mode === 'shuffle'"><Sort /></el-icon>
             <el-icon v-else><List /></el-icon>
-            <span>{{ modeLabel }}</span>
           </button>
-          <div class="controls__main">
-            <button type="button" aria-label="上一首" @click="control('prev')">
-              <el-icon><CaretLeft /></el-icon>
-            </button>
-            <button type="button" class="play" aria-label="播放或暂停" @click="toggle">
-              <el-icon v-if="state.playing"><VideoPause /></el-icon>
-              <el-icon v-else><VideoPlay /></el-icon>
-            </button>
-            <button type="button" aria-label="下一首" @click="control('next')">
-              <el-icon><CaretRight /></el-icon>
-            </button>
-          </div>
-          <button type="button" class="mode" title="清空待播" @click="clearQueue">
+        </el-tooltip>
+        <el-tooltip content="清空待播" placement="top">
+          <button type="button" class="round-btn" aria-label="清空待播" @click="clearQueue">
             <el-icon><Delete /></el-icon>
-            <span>清空</span>
+          </button>
+        </el-tooltip>
+      </div>
+    </template>
+
+    <div class="panel-body scroll-thin">
+      <template v-if="activeTab === 'library'">
+        <p class="hint">曲库由本站自托管，离线环境也能播放。</p>
+        <div v-for="track in library" :key="track.id" class="track">
+          <div class="track__cover">
+            <el-icon><Headset /></el-icon>
+          </div>
+          <div class="track__meta">
+            <strong>{{ track.title }}</strong>
+            <span>{{ track.artist }} · {{ formatTime(track.durationMs / 1000) }}</span>
+          </div>
+          <button
+            type="button"
+            class="track__action"
+            :disabled="song?.musicId === track.id && state.playing"
+            @click="request(track)"
+          >
+            {{ song?.musicId === track.id ? '已加入' : '点歌' }}
           </button>
         </div>
       </template>
 
-      <div class="tabs">
-        <button
-          v-for="tab in tabs"
-          :key="tab.key"
-          type="button"
-          :class="{ 'is-active': activeTab === tab.key }"
-          @click="activeTab = tab.key"
-        >
-          {{ tab.label }}
-          <em>{{ tab.count }}</em>
-        </button>
-      </div>
-
-      <div class="panel-body scroll-thin">
-        <template v-if="activeTab === 'library'">
-          <p class="hint">曲库由本站自托管，离线环境也能播放。</p>
-          <div v-for="track in library" :key="track.id" class="track">
-            <div class="track__cover">
-              <el-icon><Headset /></el-icon>
-            </div>
-            <div class="track__meta">
-              <strong>{{ track.title }}</strong>
-              <span>{{ track.artist }} · {{ formatTime(track.durationMs / 1000) }}</span>
-            </div>
-            <button
-              type="button"
-              class="track__action"
-              :disabled="song?.musicId === track.id && state.playing"
-              @click="request(track)"
-            >
-              {{ song?.musicId === track.id ? '已加入' : '点歌' }}
-            </button>
+      <template v-else-if="activeTab === 'queue'">
+        <p v-if="!queue.length" class="empty">待播列表是空的，去曲库点一首吧。</p>
+        <div v-for="(item, index) in queue" :key="item.id" class="track">
+          <span class="track__index">{{ index + 1 }}</span>
+          <div class="track__meta">
+            <strong>{{ item.title }}</strong>
+            <span>{{ item.artist }} · {{ item.requester?.name || '成员' }} 点播</span>
           </div>
-        </template>
+          <button type="button" class="track__remove" aria-label="移除" @click="remove(item)">
+            <el-icon><Close /></el-icon>
+          </button>
+        </div>
+      </template>
 
-        <template v-else-if="activeTab === 'queue'">
-          <p v-if="!queue.length" class="empty">待播列表是空的，去曲库点一首吧。</p>
-          <div v-for="(item, index) in queue" :key="item.id" class="track">
-            <span class="track__index">{{ index + 1 }}</span>
-            <div class="track__meta">
-              <strong>{{ item.title }}</strong>
-              <span>{{ item.artist }} · {{ item.requester?.name || '成员' }} 点播</span>
-            </div>
-            <button type="button" class="track__remove" aria-label="移除" @click="remove(item)">
-              <el-icon><Close /></el-icon>
-            </button>
+      <template v-else>
+        <p v-if="!history.length" class="empty">还没有播放记录。</p>
+        <div v-for="item in history" :key="item.id" class="track">
+          <div class="track__cover track__cover--muted">
+            <el-icon><Timer /></el-icon>
           </div>
-        </template>
-
-        <template v-else>
-          <p v-if="!history.length" class="empty">还没有播放记录。</p>
-          <div v-for="item in history" :key="item.id" class="track">
-            <div class="track__cover track__cover--muted">
-              <el-icon><Timer /></el-icon>
-            </div>
-            <div class="track__meta">
-              <strong>{{ item.title }}</strong>
-              <span>{{ item.artist }} · {{ fromNow(item.playedAt) }}</span>
-            </div>
-            <button type="button" class="track__action track__action--ghost" @click="replay(item)">
-              再点
-            </button>
+          <div class="track__meta">
+            <strong>{{ item.title }}</strong>
+            <span>{{ item.artist }} · {{ fromNow(item.playedAt) }}</span>
           </div>
-        </template>
-      </div>
-
-      <footer class="music-panel__foot">
-        <span><i class="live-dot" /> 所有人同步</span>
-        <span v-if="state.updatedBy">最后操作：{{ state.updatedBy }}</span>
-      </footer>
+          <button type="button" class="track__action track__action--ghost" @click="replay(item)">再点</button>
+        </div>
+      </template>
     </div>
-  </el-drawer>
+
+    <footer class="music-panel__foot">
+      <span><i class="live-dot" /> 所有人同步</span>
+      <span v-if="state.updatedBy">最后操作：{{ state.updatedBy }}</span>
+    </footer>
+  </div>
 </template>
 
 <script setup>
@@ -164,11 +154,6 @@ timer = setInterval(() => {
 }, 800)
 
 onBeforeUnmount(() => clearInterval(timer))
-
-const visible = computed({
-  get: () => store.state.chat.player.panelOpen,
-  set: (value) => (value ? store.dispatch('chat/openPlayerPanel') : store.dispatch('chat/closePlayerPanel'))
-})
 
 const song = computed(() => store.getters['chat/currentSong'])
 const state = computed(() => store.getters['chat/playerState'])
@@ -274,71 +259,79 @@ function fromNow(value) {
 <style scoped>
 .music-panel {
   height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background: #fff;
 }
 
 .music-panel__head {
+  flex-shrink: 0;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 20px 20px 12px;
+  align-items: center;
+  gap: 8px;
+  height: 64px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--chat-border);
 }
 
 .music-panel__head h2 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 650;
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.music-panel__head p {
-  margin: 4px 0 0;
-  font-size: 11.5px;
-  color: var(--chat-text-3);
+.sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--chat-accent-soft);
+  color: var(--chat-accent);
+  font-size: 10.5px;
+  font-weight: 500;
 }
 
-.close-btn {
-  width: 30px;
-  height: 30px;
-  border: none;
-  border-radius: 9px;
-  background: #f4f5fa;
-  color: #6b7488;
-  display: grid;
-  place-items: center;
+.sync-pill i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .now {
   display: flex;
-  gap: 14px;
-  margin: 4px 20px 12px;
-  padding: 14px;
-  border-radius: 16px;
-  background:
-    radial-gradient(320px 140px at 0% 0%, rgba(99, 102, 241, 0.16), transparent 70%),
-    linear-gradient(140deg, #1e1b4b, #312e81);
-  color: #fff;
-  overflow: hidden;
+  gap: 12px;
+  margin: 14px 16px 10px;
+  padding: 12px;
+  border: 1px solid var(--chat-border);
+  border-radius: 14px;
+  background: linear-gradient(160deg, #fbfdfc, #f5faf8);
 }
 
 .now.is-idle {
-  background: linear-gradient(140deg, #f1f3fa, #e9edf9);
-  color: var(--chat-text);
+  background: #fafcfb;
 }
 
 .now__cover {
   position: relative;
-  width: 58px;
-  height: 58px;
+  width: 54px;
+  height: 54px;
   flex-shrink: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
-  font-size: 24px;
-  background: linear-gradient(135deg, var(--chat-accent), var(--chat-accent-2));
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  font-size: 22px;
+  color: #fff;
+  background: linear-gradient(140deg, #12968c, #0f766e);
   overflow: hidden;
+}
+
+.now.is-idle .now__cover {
+  background: #eef4f2;
+  color: #a5b1ad;
 }
 
 .now__cover img {
@@ -349,15 +342,15 @@ function fromNow(value) {
 
 .now__wave {
   position: absolute;
-  right: 5px;
-  bottom: 5px;
-  height: 13px;
+  right: 4px;
+  bottom: 4px;
+  height: 12px;
   display: flex;
   align-items: flex-end;
   gap: 2px;
   padding: 2px 3px;
   border-radius: 4px;
-  background: rgba(15, 23, 42, 0.32);
+  background: rgba(10, 32, 29, 0.34);
 }
 
 .now__wave i {
@@ -399,157 +392,158 @@ function fromNow(value) {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   justify-content: center;
 }
 
 .now__label {
   font-size: 10px;
-  letter-spacing: 0.08em;
-  opacity: 0.7;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--chat-accent);
 }
 
 .now__meta strong {
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
+  color: var(--chat-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.now__meta span:last-child {
-  font-size: 11px;
-  opacity: 0.72;
+.now__sub {
+  font-size: 11.5px;
+  color: var(--chat-text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .progress {
-  padding: 0 22px;
+  padding: 0 18px;
 }
 
 .progress :deep(.el-slider) {
-  --el-slider-height: 4px;
-  --el-slider-button-size: 12px;
+  --el-slider-height: 3px;
+  --el-slider-button-size: 11px;
 }
 
 .progress__time {
   display: flex;
   justify-content: space-between;
+  margin-top: -2px;
   font-size: 10.5px;
   color: var(--chat-text-3);
-  margin-top: -2px;
   font-variant-numeric: tabular-nums;
 }
 
-.controls {
+.player-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 8px 20px 12px;
+  gap: 4px;
+  padding: 10px 16px 12px;
 }
 
-.controls button {
+.play-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 104px;
+  height: 36px;
   border: none;
+  border-radius: 999px;
+  background: var(--chat-accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.play-pill:hover {
+  background: #0c655e;
+}
+
+.play-pill:active {
+  transform: scale(0.97);
+}
+
+.player-actions__spacer {
+  flex: 1;
+}
+
+.round-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
   background: transparent;
-  color: #5c6579;
+  color: #7d8884;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  font-size: 17px;
+  font-size: 16px;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
 }
 
-.controls button:hover {
-  background: #f2f4fa;
+.round-btn:hover {
+  background: #f3f7f6;
   color: var(--chat-accent);
 }
 
-.controls .play {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  color: #fff;
-  background: linear-gradient(135deg, var(--chat-accent), var(--chat-accent-2));
-  box-shadow: 0 7px 16px rgba(79, 70, 229, 0.28);
-}
-
-.controls .play:hover {
-  color: #fff;
-}
-
-.controls__main {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.mode {
-  width: auto !important;
-  display: flex !important;
-  flex-direction: row;
-  gap: 4px;
-  padding: 0 9px;
-  font-size: 10.5px !important;
-  background: #f5f6fb !important;
-  color: #6b7488 !important;
-}
-
 .tabs {
+  flex-shrink: 0;
   display: flex;
-  gap: 6px;
-  padding: 0 20px;
+  gap: 4px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--chat-border);
 }
 
 .tabs button {
-  position: relative;
-  border: none;
-  background: transparent;
-  padding: 9px 8px 11px;
-  font-size: 12px;
-  color: var(--chat-text-3);
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  height: 36px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--chat-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
-.tabs button em {
-  font-style: normal;
-  font-size: 9.5px;
-  background: #eef0f7;
-  color: #8b93a7;
-  padding: 1px 4px;
-  border-radius: 999px;
+.tabs button:hover {
+  background: #f5f8f7;
 }
 
 .tabs button.is-active {
   color: var(--chat-accent);
-  font-weight: 600;
+  background: var(--chat-accent-soft);
 }
 
-.tabs button.is-active::after {
-  content: '';
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: -1px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--chat-accent);
+.tabs button em {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: #a9b4b0;
+}
+
+.tabs button.is-active em {
+  color: var(--chat-accent);
 }
 
 .panel-body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 8px 14px 14px;
+  padding: 6px 10px 10px;
 }
 
 .hint {
-  margin: 2px 6px 8px;
-  font-size: 10.5px;
+  margin: 4px 8px 6px;
+  font-size: 11px;
   color: var(--chat-text-3);
 }
 
@@ -557,35 +551,37 @@ function fromNow(value) {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px;
-  border-radius: 12px;
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  transition: background 0.14s ease;
 }
 
 .track:hover {
-  background: #f7f8fc;
+  background: #f5f8f7;
 }
 
 .track__cover {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
-  border-radius: 10px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
   color: #fff;
-  font-size: 16px;
-  background: linear-gradient(135deg, #818cf8, #c084fc);
+  font-size: 15px;
+  background: linear-gradient(140deg, #12968c, #0f766e);
 }
 
 .track__cover--muted {
-  background: #eef0f7;
-  color: #9aa2b5;
+  background: #eef4f2;
+  color: #9faba7;
 }
 
 .track__index {
   width: 18px;
   text-align: center;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--chat-text-3);
 }
 
@@ -594,19 +590,20 @@ function fromNow(value) {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .track__meta strong {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--chat-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .track__meta span {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--chat-text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -615,44 +612,49 @@ function fromNow(value) {
 
 .track__action {
   flex-shrink: 0;
+  height: 28px;
+  padding: 0 12px;
   border: 1px solid var(--chat-border);
+  border-radius: 8px;
   background: #fff;
   color: var(--chat-accent);
-  border-radius: 999px;
-  padding: 4px 11px;
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 600;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
 }
 
 .track__action:hover {
   background: var(--chat-accent-soft);
+  border-color: var(--chat-accent-line);
 }
 
 .track__action:disabled {
-  color: #9aa2b5;
-  border-color: #e8eaf2;
-  background: #f7f8fc;
+  color: #9faba7;
+  border-color: var(--chat-border);
+  background: #f7faf9;
   cursor: default;
 }
 
 .track__action--ghost {
-  color: #6b7488;
+  color: var(--chat-text-2);
 }
 
 .track__remove {
   width: 26px;
   height: 26px;
+  flex-shrink: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: 7px;
   background: transparent;
-  color: #9aa2b5;
+  color: #9faba7;
   display: grid;
   place-items: center;
+  font-size: 13px;
 }
 
 .track__remove:hover {
   background: #fee2e2;
-  color: #dc2626;
+  color: var(--chat-red);
 }
 
 .empty {
@@ -667,7 +669,7 @@ function fromNow(value) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 11px 20px;
+  padding: 11px 18px;
   border-top: 1px solid var(--chat-border);
   font-size: 10.5px;
   color: var(--chat-text-3);
@@ -680,6 +682,11 @@ function fromNow(value) {
   margin-right: 5px;
   border-radius: 50%;
   background: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.14);
+}
+
+@media (max-width: 900px) {
+  .music-panel__head {
+    height: 56px;
+  }
 }
 </style>

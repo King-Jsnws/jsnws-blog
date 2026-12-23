@@ -41,7 +41,7 @@
         v-model="text"
         type="textarea"
         resize="none"
-        :autosize="{ minRows: 1, maxRows: 6 }"
+        :autosize="{ minRows: 3, maxRows: 8 }"
         :placeholder="placeholder"
         @keydown="onKeydown"
         @input="onInput"
@@ -59,7 +59,7 @@
             :class="{ 'is-active': index === mentionIndex }"
             @mousedown.prevent="insertMention(member)"
           >
-            <el-avatar shape="square" :size="24" :src="member.avatar" />
+            <el-avatar :size="24" :src="member.avatar" />
             <span>{{ member.name }}</span>
             <em v-if="member.id === self.id">你</em>
           </button>
@@ -77,8 +77,8 @@
             :offset="8"
           >
             <template #reference>
-              <button type="button" class="tool tool--emoji" title="插入表情">
-                <span>😊</span>
+              <button type="button" class="tool" title="插入表情" aria-label="插入表情">
+                <el-icon><Sunny /></el-icon>
               </button>
             </template>
             <EmojiPicker title="常用表情" @select="insertEmoji" />
@@ -93,8 +93,8 @@
             :offset="8"
           >
             <template #reference>
-              <button type="button" class="tool" title="贴纸表情">
-                <span class="tool__sticker">🧩</span>
+              <button type="button" class="tool" title="贴纸表情" aria-label="贴纸表情">
+                <el-icon><MagicStick /></el-icon>
               </button>
             </template>
             <div class="sticker-packs">
@@ -140,7 +140,7 @@
               :class="{ 'is-active': markdownMode }"
               @click="markdownMode = !markdownMode"
             >
-              M↓
+              <el-icon><EditPen /></el-icon>
             </button>
           </el-tooltip>
 
@@ -157,7 +157,7 @@
         <button type="button" class="send" :disabled="!canSend" @click="send">
           <el-icon v-if="sending" class="is-loading"><Loading /></el-icon>
           <span>{{ sending ? '发送中' : '发送' }}</span>
-          <kbd v-if="!sending">↵</kbd>
+          <el-icon v-if="!sending" class="send__plane"><Promotion /></el-icon>
         </button>
       </div>
 
@@ -261,7 +261,7 @@ const filteredMembers = computed(() => {
 const typingNames = computed(() => typingMembers.value.slice(0, 2).map((member) => member.name))
 const isImage = computed(() => attachment.value?.mime?.startsWith('image/'))
 const canSend = computed(() => Boolean(text.value.trim() || attachment.value) && !uploading.value && !sending.value)
-const placeholder = computed(() => `发消息到「${room.value?.name || '聊天室'}」`)
+const placeholder = computed(() => `在 #${room.value?.name || '聊天室'} 中说点什么…`)
 
 watch(replyTarget, async (target) => {
   if (!target) return
@@ -502,8 +502,8 @@ function onDrop(event) {
 <style scoped>
 .composer {
   flex-shrink: 0;
-  padding: 2px 20px 16px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, #ffffff 22%);
+  background: #fff;
+  border-top: 1px solid var(--chat-border);
 }
 
 .reply-bar,
@@ -511,18 +511,18 @@ function onDrop(event) {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 2px 8px;
+  margin: 8px 28px 0;
   padding: 8px 10px;
-  background: #f7f8fd;
-  border: 1px solid #e7eaf5;
-  border-radius: 11px;
+  background: #f4f7f6;
+  border: 1px solid var(--chat-border);
+  border-radius: 10px;
 }
 
 .reply-bar__line {
   width: 3px;
   align-self: stretch;
   border-radius: 3px;
-  background: linear-gradient(180deg, #818cf8, #c084fc);
+  background: var(--chat-accent-line);
   flex-shrink: 0;
 }
 
@@ -536,18 +536,18 @@ function onDrop(event) {
 
 .reply-bar__label {
   font-size: 11px;
-  color: #7a849a;
+  color: var(--chat-text-2);
 }
 
 .reply-bar__label b {
-  color: #5560a8;
+  color: var(--chat-accent);
   font-weight: 600;
 }
 
 .reply-bar__text {
   margin: 0;
-  font-size: 11.5px;
-  color: #98a1b4;
+  font-size: 12px;
+  color: var(--chat-text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -561,7 +561,7 @@ function onDrop(event) {
   border: none;
   background: transparent;
   border-radius: 6px;
-  color: #98a1b4;
+  color: var(--chat-text-3);
   display: grid;
   place-items: center;
   font-size: 13px;
@@ -569,8 +569,8 @@ function onDrop(event) {
 
 .reply-bar__close:hover,
 .attachment__close:hover {
-  background: #eceff8;
-  color: #5b6478;
+  background: #eaf1ef;
+  color: var(--chat-text-2);
 }
 
 .attachment__thumb {
@@ -579,7 +579,7 @@ function onDrop(event) {
   border-radius: 8px;
   overflow: hidden;
   flex-shrink: 0;
-  background: #eef0f7;
+  background: #eef3f1;
 }
 
 .attachment__thumb img {
@@ -596,8 +596,8 @@ function onDrop(event) {
   display: grid;
   place-items: center;
   font-size: 19px;
-  color: #4f46e5;
-  background: #eef2ff;
+  color: var(--chat-accent);
+  background: var(--chat-accent-soft);
 }
 
 .attachment__info {
@@ -609,9 +609,9 @@ function onDrop(event) {
 }
 
 .attachment__info strong {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: #333a4a;
+  color: var(--chat-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -619,32 +619,26 @@ function onDrop(event) {
 
 .attachment__info span {
   font-size: 10.5px;
-  color: #9aa2b4;
+  color: var(--chat-text-3);
 }
 
 .composer__box {
   position: relative;
-  padding: 10px 11px 8px 14px;
-  background: #ffffff;
-  border: 1px solid #e5e8f1;
-  border-radius: 15px;
-  box-shadow: 0 4px 18px rgba(30, 36, 50, 0.05);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.composer__box:focus-within {
-  border-color: #c3c8f3;
-  box-shadow: 0 6px 22px rgba(79, 70, 229, 0.1);
+  display: flex;
+  flex-direction: column;
+  padding: 13px 28px 6px;
+  background: transparent;
 }
 
 .composer__box.is-dragging {
-  border-color: #a5b4fc;
-  background: #fbfbff;
+  background: #f6fbf9;
 }
 
 .composer__box :deep(.el-textarea__inner) {
-  padding: 4px 2px 6px;
-  min-height: 28px;
+  padding: 0;
+  min-height: 64px;
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 .composer__footer {
@@ -652,31 +646,33 @@ function onDrop(event) {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding-top: 2px;
+  min-height: 48px;
+  padding: 4px 28px 12px 23px;
 }
 
 .tools {
   display: flex;
   align-items: center;
   gap: 2px;
+  flex: 1;
   min-width: 0;
 }
 
 .tool {
-  width: 29px;
-  height: 29px;
+  width: 28px;
+  height: 28px;
   border: none;
   background: transparent;
-  border-radius: 8px;
-  color: #7f889c;
+  border-radius: 7px;
+  color: #8a948f;
   display: grid;
   place-items: center;
-  font-size: 15px;
-  transition: background 0.12s ease, color 0.12s ease;
+  font-size: 19px;
+  transition: background 0.12s ease, color 0.12s ease, transform 0.12s ease;
 }
 
 .tool:hover:not(:disabled) {
-  background: #f1f3fa;
+  background: #f3f7f6;
   color: var(--chat-accent);
 }
 
@@ -685,26 +681,21 @@ function onDrop(event) {
   cursor: default;
 }
 
-.tool--emoji span {
-  font-size: 15px;
-  line-height: 1;
-}
-
-.tool__sticker {
-  font-size: 15px;
-  line-height: 1;
+.tool.is-active {
+  color: var(--chat-accent);
+  background: var(--chat-accent-soft);
 }
 
 .mention-pop {
   position: absolute;
-  left: 12px;
-  right: 12px;
+  left: 28px;
+  right: 28px;
   bottom: calc(100% + 8px);
   padding: 6px;
   background: #fff;
-  border: 1px solid #e8eaf2;
+  border: 1px solid var(--chat-border);
   border-radius: 12px;
-  box-shadow: 0 14px 34px rgba(24, 32, 56, 0.16);
+  box-shadow: 0 14px 34px rgba(24, 42, 36, 0.14);
   z-index: 6;
   max-height: 220px;
   overflow-y: auto;
@@ -712,10 +703,10 @@ function onDrop(event) {
 
 .mention-pop__title {
   padding: 3px 8px 6px;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  color: #a1a9bb;
+  letter-spacing: 0.06em;
+  color: var(--chat-text-3);
 }
 
 .mention-pop__item {
@@ -727,26 +718,22 @@ function onDrop(event) {
   border: none;
   border-radius: 8px;
   background: transparent;
-  font-size: 12px;
-  color: #333a4a;
+  font-size: 12.5px;
+  color: var(--chat-text);
   text-align: left;
 }
 
 .mention-pop__item:hover,
 .mention-pop__item.is-active {
-  background: #f2f4ff;
-}
-
-.mention-pop__item :deep(.el-avatar) {
-  border-radius: 7px;
+  background: var(--chat-accent-soft);
 }
 
 .mention-pop__item em {
   margin-left: auto;
   font-style: normal;
   font-size: 9px;
-  color: #7a849a;
-  background: #eef0f7;
+  color: var(--chat-text-2);
+  background: #eef2f1;
   border-radius: 4px;
   padding: 1px 4px;
 }
@@ -760,10 +747,10 @@ function onDrop(event) {
 .sticker-pack__title {
   display: block;
   margin-bottom: 5px;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 600;
-  color: #a1a9bb;
-  letter-spacing: 0.06em;
+  color: var(--chat-text-3);
+  letter-spacing: 0.04em;
 }
 
 .sticker-grid {
@@ -786,7 +773,7 @@ function onDrop(event) {
 }
 
 .sticker-grid__item:hover {
-  background: #f2f4ff;
+  background: var(--chat-accent-soft);
   transform: scale(1.08);
 }
 
@@ -798,9 +785,9 @@ function onDrop(event) {
 }
 
 .poll-field > span {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
-  color: #4c566b;
+  color: var(--chat-text-2);
 }
 
 .poll-option-list {
@@ -821,52 +808,40 @@ function onDrop(event) {
   flex-shrink: 0;
   border: none;
   border-radius: 7px;
-  background: #f4f5fa;
-  color: #8b94a8;
+  background: #f4f7f6;
+  color: #93a09c;
   display: grid;
   place-items: center;
 }
 
 .poll-option-remove:hover {
   background: #ffe8ee;
-  color: #e11d48;
+  color: var(--chat-red);
 }
 
 .poll-option-add {
   align-self: flex-start;
-  border: 1px dashed #d8dcec;
+  border: 1px dashed var(--chat-border-strong);
   border-radius: 8px;
   background: transparent;
-  color: #6d5ce0;
-  font-size: 11.5px;
+  color: var(--chat-accent);
+  font-size: 12px;
   padding: 6px 12px;
 }
 
 .poll-option-add:hover {
-  border-color: #b9b4f5;
-  background: #f7f6ff;
-}
-
-.tool--md {
-  font-family: var(--chat-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #98a1b4;
-}
-
-.tool--md.is-active {
-  color: #4338ca;
-  background: #eef2ff;
+  border-color: var(--chat-accent-line);
+  background: #f6fbf9;
 }
 
 .tools__hint {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-left: 6px;
-  font-size: 10.5px;
-  color: #a7aec0;
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 11px;
+  color: #a3aeab;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -875,51 +850,50 @@ function onDrop(event) {
 .send {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 4px;
+  width: 76px;
   height: 32px;
-  padding: 0 15px;
+  flex-shrink: 0;
   border: none;
-  border-radius: 9px;
-  background: linear-gradient(135deg, #6366f1, #7c3aed);
+  border-radius: 8px;
+  background: var(--chat-accent);
   color: #fff;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  box-shadow: 0 5px 14px rgba(99, 102, 241, 0.28);
-  transition: opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  transition: background 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
 }
 
 .send:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 7px 18px rgba(99, 102, 241, 0.36);
+  background: #0c655e;
+}
+
+.send:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .send:disabled {
   opacity: 0.45;
   cursor: default;
-  box-shadow: none;
 }
 
-.send kbd {
-  font-family: var(--chat-mono);
-  font-size: 9.5px;
-  background: rgba(255, 255, 255, 0.18);
-  border-radius: 4px;
-  padding: 1px 4px;
+.send__plane {
+  font-size: 13px;
 }
 
 .drop-mask {
   position: absolute;
-  inset: 0;
-  border-radius: 15px;
-  background: rgba(248, 249, 255, 0.94);
-  border: 1.5px dashed #a5b4fc;
+  inset: 6px 20px;
+  border-radius: 12px;
+  background: rgba(246, 251, 249, 0.94);
+  border: 1.5px dashed var(--chat-accent-line);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  color: #6d5ce0;
+  color: var(--chat-accent);
   font-size: 12px;
   z-index: 2;
 }
@@ -939,13 +913,36 @@ function onDrop(event) {
   transform: translateY(4px);
 }
 
-@media (max-width: 640px) {
-  .composer {
-    padding: 2px 12px 10px;
+@media (max-width: 900px) {
+  .composer__box {
+    padding: 10px 14px 4px;
+  }
+
+  .composer__box :deep(.el-textarea__inner) {
+    min-height: 40px;
+  }
+
+  .composer__footer {
+    padding: 2px 14px 10px 9px;
+    min-height: 44px;
+  }
+
+  .reply-bar,
+  .attachment {
+    margin: 8px 14px 0;
   }
 
   .tools__hint {
     display: none;
+  }
+
+  .mention-pop {
+    left: 14px;
+    right: 14px;
+  }
+
+  .drop-mask {
+    inset: 6px 10px;
   }
 }
 </style>

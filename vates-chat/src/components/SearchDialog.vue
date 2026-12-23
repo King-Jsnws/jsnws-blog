@@ -185,8 +185,8 @@ function highlight(item) {
 .search-item__top em {
   font-style: normal;
   font-size: 10px;
-  color: #6d5ce0;
-  background: #f0efff;
+  color: var(--chat-accent);
+  background: var(--chat-accent-soft);
   border-radius: 4px;
   padding: 1px 5px;
 }

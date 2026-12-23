@@ -81,18 +81,18 @@ async function submit() {
   place-items: center;
   padding: 20px;
   background:
-    radial-gradient(900px 500px at 12% 8%, #e8e6ff 0%, transparent 60%),
-    radial-gradient(800px 500px at 92% 90%, #ffe8f5 0%, transparent 62%),
-    #f2f4fb;
+    radial-gradient(900px 500px at 12% 8%, #e0f1ec 0%, transparent 60%),
+    radial-gradient(800px 500px at 92% 90%, #eef6e6 0%, transparent 62%),
+    #f7fbf9;
 }
 
 .login-card {
   width: min(400px, 100%);
   padding: 32px 30px 24px;
   background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  border-radius: 22px;
-  box-shadow: 0 26px 70px rgba(23, 31, 56, 0.16);
+  border: 1px solid var(--chat-border);
+  border-radius: 20px;
+  box-shadow: 0 26px 70px rgba(23, 42, 38, 0.14);
   backdrop-filter: blur(12px);
 }
 
@@ -110,8 +110,8 @@ async function submit() {
   display: grid;
   place-items: center;
   color: #fff;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6 60%, #d946ef);
-  box-shadow: 0 10px 22px rgba(99, 102, 241, 0.32);
+  background: linear-gradient(140deg, #12968c, #0f766e 60%, #0d9488);
+  box-shadow: 0 10px 22px rgba(15, 118, 110, 0.26);
 }
 
 .login-brand__mark svg {
@@ -147,7 +147,7 @@ async function submit() {
 .login-field span {
   font-size: 12px;
   font-weight: 600;
-  color: #4c566b;
+  color: var(--chat-text-2);
 }
 
 .login-error {
@@ -167,7 +167,7 @@ async function submit() {
   margin: 18px 0 0;
   font-size: 11px;
   line-height: 1.6;
-  color: #98a1b4;
+  color: var(--chat-text-3);
   text-align: center;
 }
 </style>

@@ -1,51 +1,55 @@
 <template>
   <ChatLogin v-if="authRequired" />
 
-  <div v-else class="app-frame">
-    <div class="chat-shell" :class="{ 'without-members': !desktopMembersVisible }">
-      <RoomSidebar class="chat-shell__rooms" />
+  <div v-else class="chat-app">
+    <SiteNav />
 
-      <section class="chat-main">
-        <ChatHeader @open-rooms="roomsDrawer = true" @toggle-members="toggleMembers" />
+    <div class="chat-body">
+      <div class="chat-shell" :class="{ 'without-music': !desktopMusic }">
+        <RoomSidebar class="chat-shell__side" />
 
-        <template v-if="ready">
-          <MessageList />
-          <MusicBar />
-          <MessageComposer />
-        </template>
+        <section class="chat-main">
+          <ChatHeader @open-rooms="roomsDrawer = true" @toggle-members="toggleMembers" />
 
-        <div v-else class="boot">
-          <template v-if="error">
-            <div class="boot__icon boot__icon--error">
-              <el-icon><WarningFilled /></el-icon>
-            </div>
-            <h2>聊天室加载失败</h2>
-            <p>{{ error }}</p>
-            <el-button type="primary" round @click="reload">重新加载</el-button>
+          <template v-if="ready">
+            <MessageList />
+            <MusicBar class="mobile-music-bar" />
+            <MessageComposer />
           </template>
-          <template v-else>
-            <div class="boot__icon">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M4.5 6.8A3.8 3.8 0 0 1 8.3 3h7.4a3.8 3.8 0 0 1 3.8 3.8v4.9a3.8 3.8 0 0 1-3.8 3.8h-4.1L7 19.2v-3.7h-.2a2.3 2.3 0 0 1-2.3-2.3V6.8Z"
-                  fill="currentColor"
-                />
-              </svg>
-            </div>
-            <h2>正在连接聊天室</h2>
-            <p>初始化房间、消息与实时通道…</p>
-            <span class="boot__bar"><i /></span>
-          </template>
-        </div>
-      </section>
 
-      <MemberPanel v-if="desktopMembersVisible" class="chat-shell__members" />
+          <div v-else class="boot">
+            <template v-if="error">
+              <div class="boot__icon boot__icon--error">
+                <el-icon><WarningFilled /></el-icon>
+              </div>
+              <h2>聊天室加载失败</h2>
+              <p>{{ error }}</p>
+              <el-button type="primary" round @click="reload">重新加载</el-button>
+            </template>
+            <template v-else>
+              <div class="boot__icon">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M4.5 6.8A3.8 3.8 0 0 1 8.3 3h7.4a3.8 3.8 0 0 1 3.8 3.8v4.9a3.8 3.8 0 0 1-3.8 3.8h-4.1L7 19.2v-3.7h-.2a2.3 2.3 0 0 1-2.3-2.3V6.8Z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </div>
+              <h2>正在连接聊天室</h2>
+              <p>初始化房间、消息与实时通道…</p>
+              <span class="boot__bar"><i /></span>
+            </template>
+          </div>
+        </section>
+
+        <MusicPanel v-if="desktopMusic" class="chat-shell__music" />
+      </div>
     </div>
 
     <el-drawer
       v-model="roomsDrawer"
       direction="ltr"
-      size="286px"
+      size="300px"
       :with-header="false"
       class="drawer-plain chat-drawer"
     >
@@ -53,19 +57,18 @@
     </el-drawer>
 
     <el-drawer
-      v-model="membersDrawer"
+      v-model="musicDrawer"
       direction="rtl"
-      size="300px"
+      size="380px"
       :with-header="false"
       class="drawer-plain chat-drawer"
     >
-      <MemberPanel embedded @close="membersDrawer = false" />
+      <MusicPanel />
     </el-drawer>
 
     <ThreadPanel />
     <SearchDialog />
     <MemberCardDialog />
-    <MusicPanel />
     <RoomInfoDialog />
     <SharePickerDialog />
     <SettingsDialog />
@@ -73,13 +76,13 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch, watchEffect } from 'vue'
+import { computed, onMounted, ref, watchEffect } from 'vue'
 import { useStore } from 'vuex'
+import SiteNav from '@/components/SiteNav.vue'
 import RoomSidebar from '@/components/RoomSidebar.vue'
 import ChatHeader from '@/components/ChatHeader.vue'
 import MessageList from '@/components/MessageList.vue'
 import MessageComposer from '@/components/MessageComposer.vue'
-import MemberPanel from '@/components/MemberPanel.vue'
 import ChatLogin from '@/components/ChatLogin.vue'
 import ThreadPanel from '@/components/ThreadPanel.vue'
 import SearchDialog from '@/components/SearchDialog.vue'
@@ -97,22 +100,15 @@ const ready = computed(() => store.state.chat.ready)
 const error = computed(() => store.state.chat.error)
 const authRequired = computed(() => store.state.chat.authRequired)
 const roomsDrawer = ref(false)
-const membersDrawer = ref(false)
-const desktopMembersVisible = ref(true)
+const desktopMusic = useMediaQuery('(min-width: 1181px)')
 
-const isMedium = useMediaQuery('(max-width: 1180px)')
-
-watch(
-  isMedium,
-  (value) => {
-    desktopMembersVisible.value = !value
-  },
-  { immediate: true }
-)
+const musicDrawer = computed({
+  get: () => store.state.chat.player.panelOpen,
+  set: (value) => (value ? store.dispatch('chat/openPlayerPanel') : store.dispatch('chat/closePlayerPanel'))
+})
 
 function toggleMembers() {
-  if (isMedium.value) membersDrawer.value = true
-  else desktopMembersVisible.value = !desktopMembersVisible.value
+  roomsDrawer.value = true
 }
 
 function reload() {
@@ -150,37 +146,53 @@ watchEffect(() => {
 </script>
 
 <style scoped>
-.app-frame {
+.chat-app {
+  display: flex;
+  flex-direction: column;
   height: 100vh;
   height: 100dvh;
+  background: var(--chat-canvas);
+  overflow: hidden;
+}
+
+.chat-body {
+  flex: 1;
+  min-height: 0;
   display: flex;
-  padding: 18px;
 }
 
 .chat-shell {
   flex: 1;
   min-width: 0;
-  max-width: 1680px;
-  margin: 0 auto;
   display: grid;
-  grid-template-columns: 278px minmax(0, 1fr) 272px;
-  background: var(--chat-surface);
-  border-radius: 22px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  box-shadow: 0 26px 70px rgba(23, 31, 56, 0.14), 0 2px 8px rgba(23, 31, 56, 0.04);
+  grid-template-columns: 335px minmax(0, 1fr) 380px;
+  height: 100%;
+  background: transparent;
+  animation: shell-in 0.32s ease both;
 }
 
-.chat-shell.without-members {
-  grid-template-columns: 278px minmax(0, 1fr);
+.chat-shell.without-music {
+  grid-template-columns: 335px minmax(0, 1fr);
 }
 
-.chat-shell__rooms {
+@keyframes shell-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.chat-shell__side {
   min-height: 0;
 }
 
-.chat-shell__members {
+.chat-shell__music {
   min-height: 0;
+  border-left: 1px solid var(--chat-border);
 }
 
 .chat-main {
@@ -188,7 +200,11 @@ watchEffect(() => {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: #fff;
+  background: transparent;
+}
+
+.mobile-music-bar {
+  display: none;
 }
 
 .boot {
@@ -200,9 +216,6 @@ watchEffect(() => {
   gap: 8px;
   padding: 30px;
   text-align: center;
-  background:
-    radial-gradient(500px 280px at 50% 20%, #f2f0ff 0%, transparent 70%),
-    #fff;
 }
 
 .boot__icon {
@@ -212,8 +225,8 @@ watchEffect(() => {
   display: grid;
   place-items: center;
   color: #fff;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
-  box-shadow: 0 14px 30px rgba(99, 102, 241, 0.32);
+  background: linear-gradient(140deg, #12968c, #0f766e);
+  box-shadow: 0 14px 30px rgba(15, 118, 110, 0.22);
   margin-bottom: 8px;
 }
 
@@ -223,8 +236,8 @@ watchEffect(() => {
 }
 
 .boot__icon--error {
-  background: linear-gradient(135deg, #fb7185, #e11d48);
-  box-shadow: 0 14px 30px rgba(225, 29, 72, 0.24);
+  background: linear-gradient(140deg, #fb7185, #e11d48);
+  box-shadow: 0 14px 30px rgba(225, 29, 72, 0.22);
   font-size: 26px;
 }
 
@@ -244,7 +257,7 @@ watchEffect(() => {
   width: 140px;
   height: 4px;
   border-radius: 999px;
-  background: #eef0f8;
+  background: #eaf1ef;
   overflow: hidden;
   margin-top: 6px;
 }
@@ -254,7 +267,7 @@ watchEffect(() => {
   width: 40%;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #818cf8, #c084fc);
+  background: linear-gradient(90deg, #4b9a92, #0f766e);
   animation: boot-slide 1.2s ease-in-out infinite;
 }
 
@@ -268,37 +281,33 @@ watchEffect(() => {
 }
 
 @media (max-width: 1280px) {
-  .app-frame {
-    padding: 10px;
-  }
-
   .chat-shell {
-    border-radius: 18px;
-    grid-template-columns: 256px minmax(0, 1fr) 250px;
+    grid-template-columns: 300px minmax(0, 1fr) 340px;
   }
 
-  .chat-shell.without-members {
-    grid-template-columns: 256px minmax(0, 1fr);
+  .chat-shell.without-music {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1180px) {
+  .chat-shell,
+  .chat-shell.without-music {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .mobile-music-bar {
+    display: flex;
   }
 }
 
 @media (max-width: 900px) {
-  .app-frame {
-    padding: 0;
-  }
-
-  .chat-shell {
-    border-radius: 0;
-    grid-template-columns: minmax(0, 1fr);
-    border: none;
-    box-shadow: none;
-  }
-
-  .chat-shell.without-members {
+  .chat-shell,
+  .chat-shell.without-music {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .chat-shell__rooms {
+  .chat-shell__side {
     display: none;
   }
 }

@@ -76,7 +76,7 @@ export default {
       total: 0,
       selected: null
     },
-    preferences: { accent: 'indigo', wallpaper: 'none', wallpaperImage: '' },
+    preferences: { accent: 'teal', wallpaper: 'none', wallpaperImage: '' },
     push: {
       supported: false,
       permission: 'default',

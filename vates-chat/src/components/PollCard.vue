@@ -67,8 +67,8 @@ const percent = computed(() => (option) => {
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: #6d5ce0;
-  background: #eeebff;
+  color: var(--chat-accent);
+  background: var(--chat-accent-soft);
   border-radius: 5px;
   padding: 2px 6px;
   flex-shrink: 0;
@@ -120,7 +120,7 @@ const percent = computed(() => (option) => {
   left: 0;
   top: 0;
   bottom: 0;
-  background: linear-gradient(90deg, rgba(99, 102, 241, 0.13), rgba(168, 85, 247, 0.09));
+  background: linear-gradient(90deg, rgba(15, 118, 110, 0.13), rgba(13, 148, 136, 0.09));
   transition: width 0.3s ease;
 }
 
@@ -130,7 +130,7 @@ const percent = computed(() => (option) => {
 }
 
 .poll-option.is-mine .poll-option__bar {
-  background: linear-gradient(90deg, rgba(99, 102, 241, 0.24), rgba(168, 85, 247, 0.16));
+  background: linear-gradient(90deg, rgba(15, 118, 110, 0.24), rgba(13, 148, 136, 0.16));
 }
 
 .poll-option__label {
@@ -143,7 +143,7 @@ const percent = computed(() => (option) => {
 }
 
 .poll-option__label .el-icon {
-  color: #4f46e5;
+  color: var(--chat-accent);
   font-size: 13px;
 }
 

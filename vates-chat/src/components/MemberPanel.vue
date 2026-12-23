@@ -1,6 +1,6 @@
 <template>
-  <aside class="member-panel">
-    <header class="member-panel__head">
+  <aside class="member-panel" :class="{ 'is-inline': inline }">
+    <header v-if="!inline" class="member-panel__head">
       <div>
         <h2>成员</h2>
         <span>{{ onlineCount }} 在线 · {{ members.length }} 人</span>
@@ -10,7 +10,7 @@
       </button>
     </header>
 
-    <div class="member-search">
+    <div v-if="!inline" class="member-search">
       <el-input v-model="keyword" placeholder="搜索成员" clearable>
         <template #prefix>
           <el-icon><Search /></el-icon>
@@ -31,22 +31,22 @@
           :class="{ 'is-offline': !member.online }"
           @click="openCard(member.id)"
         >
-          <div class="member__avatar">
-            <el-avatar shape="square" :size="34" :src="member.avatar" />
+          <span class="member__avatar">
+            <el-avatar :size="32" :src="member.avatar" />
             <i class="member__dot" :class="{ 'is-online': member.online }" />
-          </div>
-          <div class="member__info">
-            <strong>
+          </span>
+          <span class="member__info">
+            <span class="member__name">
               {{ member.name }}
               <span v-if="member.isSelf" class="you">你</span>
-            </strong>
-            <span>{{ member.title || '成员' }}</span>
-          </div>
+              <span v-if="member.role !== 'member'" class="member__role" :class="`is-${member.role}`">
+                {{ ROLE_LABELS[member.role] }}
+              </span>
+            </span>
+            <span class="member__title">{{ member.title || '成员' }}</span>
+          </span>
           <span v-if="isTyping(member)" class="member__typing">
             <span class="typing-dots"><i /><i /><i /></span>
-          </span>
-          <span v-else-if="member.role !== 'member'" class="member__role" :class="`is-${member.role}`">
-            {{ ROLE_LABELS[member.role] }}
           </span>
         </div>
       </section>
@@ -57,7 +57,7 @@
       </div>
     </div>
 
-    <footer class="member-panel__foot">
+    <footer v-if="!inline" class="member-panel__foot">
       <template v-if="typingMembers.length">
         <span class="typing-dots"><i /><i /><i /></span>
         <span>{{ typingMembers.map((member) => member.name).join('、') }} 正在输入…</span>
@@ -76,7 +76,8 @@ import { useStore } from 'vuex'
 import { ROLE_LABELS } from '@/utils/message'
 
 defineProps({
-  embedded: { type: Boolean, default: false }
+  embedded: { type: Boolean, default: false },
+  inline: { type: Boolean, default: false }
 })
 defineEmits(['close'])
 
@@ -113,9 +114,13 @@ function openCard(userId) {
   flex-direction: column;
   width: 100%;
   height: 100%;
-  padding: 18px 12px 12px;
-  background: linear-gradient(180deg, #fcfcff 0%, #f9f9fe 100%);
-  border-left: 1px solid var(--chat-border);
+  min-height: 0;
+  background: #fff;
+}
+
+.member-panel.is-inline {
+  height: auto;
+  background: transparent;
 }
 
 .member-panel__head {
@@ -123,19 +128,18 @@ function openCard(userId) {
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 6px 14px;
+  padding: 18px 18px 12px;
 }
 
 .member-panel__head h2 {
   margin: 0 0 3px;
   font-size: 14px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
+  font-weight: 600;
 }
 
 .member-panel__head span {
-  font-size: 10.5px;
-  color: #9aa2b4;
+  font-size: 11px;
+  color: var(--chat-text-3);
 }
 
 .close-btn {
@@ -144,80 +148,87 @@ function openCard(userId) {
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: #8b94a8;
+  color: #93a09c;
   display: grid;
   place-items: center;
   font-size: 14px;
 }
 
 .close-btn:hover {
-  background: #f0f2fa;
-  color: #5b6478;
+  background: #f3f6f5;
+  color: var(--chat-text-2);
 }
 
 .member-search {
-  padding: 0 4px 14px;
+  padding: 0 14px 12px;
 }
 
 .member-search :deep(.el-input__wrapper) {
-  background: #f1f3fa;
+  background: #f4f7f6;
+  height: 32px;
 }
 
 .member-scroll {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 2px;
+  padding: 0 2px 6px;
+}
+
+.is-inline .member-scroll {
+  flex: none;
+  overflow: visible;
+  padding: 0;
 }
 
 .group + .group {
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .group__title {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 8px 6px;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: #a1a9bb;
-  text-transform: uppercase;
+  padding: 10px 10px 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--chat-text-3);
 }
 
 .group__title em {
   font-style: normal;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: #b2b9c9;
+  font-weight: 500;
+  font-size: 11px;
+  color: #a9b4b0;
 }
 
 .member {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 6px 8px;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 10px;
   border-radius: 10px;
   cursor: pointer;
-  transition: background 0.14s ease;
+  transition: background 0.14s ease, transform 0.12s ease;
 }
 
 .member:hover {
-  background: #f2f4fa;
+  background: #f5f8f7;
 }
 
 .member.is-offline {
-  opacity: 0.62;
+  opacity: 0.55;
 }
 
 .member__avatar {
   position: relative;
   flex-shrink: 0;
+  display: inline-flex;
 }
 
 .member__avatar :deep(.el-avatar) {
-  border-radius: 10px;
+  border-radius: 50%;
 }
 
 .member__dot {
@@ -227,8 +238,8 @@ function openCard(userId) {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #c6ccda;
-  border: 2px solid #fbfbfe;
+  background: #c8d1ce;
+  border: 2px solid #fff;
 }
 
 .member__dot.is-online {
@@ -238,57 +249,58 @@ function openCard(userId) {
 .member__info {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
   flex: 1;
 }
 
-.member__info strong {
+.member__name {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #333a4a;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--chat-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.member__title {
+  font-size: 11.5px;
+  color: var(--chat-text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .you {
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 500;
-  color: #7a849a;
-  background: #eef0f7;
-  border-radius: 4px;
-  padding: 1px 4px;
-}
-
-.member__info > span {
-  font-size: 10.5px;
-  color: #9aa2b4;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--chat-text-2);
+  background: #f1f4f3;
+  border-radius: 999px;
+  padding: 1px 5px;
+  flex-shrink: 0;
 }
 
 .member__role {
   flex-shrink: 0;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 600;
-  padding: 2px 5px;
-  border-radius: 5px;
-  line-height: 1.2;
+  padding: 2px 6px;
+  border-radius: 999px;
+  line-height: 1.25;
 }
 
 .member__role.is-owner {
-  color: #b45309;
-  background: #fef3c7;
+  color: #8a5a00;
+  background: #f7e3bd;
 }
 
 .member__role.is-admin {
-  color: #1d4ed8;
-  background: #e0ecff;
+  color: var(--chat-accent);
+  background: var(--chat-accent-soft);
 }
 
 .member__typing {
@@ -302,25 +314,25 @@ function openCard(userId) {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 32px 0;
-  color: #a4acbe;
-  font-size: 11.5px;
+  padding: 28px 0;
+  color: #a4aeab;
+  font-size: 12px;
 }
 
 .member-empty .el-icon {
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .member-panel__foot {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 7px;
   min-height: 34px;
-  margin-top: 8px;
-  padding: 9px 10px 2px;
+  padding: 9px 14px;
   border-top: 1px solid var(--chat-border);
-  font-size: 10.5px;
-  color: #9aa2b4;
+  font-size: 11px;
+  color: var(--chat-text-3);
 }
 
 .member-panel__foot .typing-dots {
@@ -332,7 +344,6 @@ function openCard(userId) {
   height: 6px;
   border-radius: 50%;
   background: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.14);
   flex-shrink: 0;
 }
 </style>

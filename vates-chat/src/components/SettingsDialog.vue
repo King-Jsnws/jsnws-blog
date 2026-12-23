@@ -467,7 +467,7 @@ async function localPreview() {
   width: 26px;
   height: 26px;
   border-radius: 9px;
-  box-shadow: 0 4px 10px rgba(79, 70, 229, 0.22);
+  box-shadow: 0 4px 10px rgba(15, 118, 110, 0.22);
 }
 
 .accent__label {
@@ -534,8 +534,8 @@ async function localPreview() {
   gap: 8px;
   padding: 10px 13px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #f5f3ff, #eef2ff);
-  color: #6357c9;
+  background: linear-gradient(140deg, #eef8f5, #e6f2ee);
+  color: #0f766e;
   font-size: 10.5px;
 }
 

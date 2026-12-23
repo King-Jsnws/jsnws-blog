@@ -1,8 +1,9 @@
 /**
  * 自定义主题与壁纸：主题色写入 CSS 变量（含 Element Plus 主色阶），
- * 壁纸只作用于页面背景，聊天面板保持白色以保证可读性。
+ * 壁纸作用于页面底色与中栏消息区，左右面板保持白色以保证可读性。
  */
 export const ACCENT_OPTIONS = [
+  { id: 'teal', label: '青瓷', color: '#0f766e', color2: '#0d9488', dot: 'linear-gradient(135deg,#12968c,#0f766e)' },
   { id: 'indigo', label: '靛紫', color: '#4f46e5', color2: '#7c3aed', dot: 'linear-gradient(135deg,#6366f1,#8b5cf6)' },
   { id: 'ocean', label: '海蓝', color: '#0284c7', color2: '#0ea5e9', dot: 'linear-gradient(135deg,#38bdf8,#0284c7)' },
   { id: 'emerald', label: '松绿', color: '#059669', color2: '#10b981', dot: 'linear-gradient(135deg,#34d399,#059669)' },
@@ -15,58 +16,62 @@ export const WALLPAPER_OPTIONS = [
   {
     id: 'none',
     label: '默认',
-    preview: 'linear-gradient(135deg,#eef2ff,#fdf2f8)'
+    preview: 'radial-gradient(circle at 20% 0%,#d7ece7,transparent 65%),#fbfdfc',
+    css:
+      'radial-gradient(900px 520px at 12% -10%, #e4f2ee 0%, transparent 62%),' +
+      'radial-gradient(760px 440px at 100% 0%, #f0f8f4 0%, transparent 58%), #fbfdfc'
   },
   {
     id: 'aurora',
     label: '极光',
-    preview: 'radial-gradient(circle at 20% 20%,#c7d2fe,transparent 60%),radial-gradient(circle at 80% 10%,#fbcfe8,transparent 55%),#eef2ff',
+    preview:
+      'radial-gradient(circle at 20% 20%,#bfe6dd,transparent 60%),radial-gradient(circle at 80% 10%,#e4f0d8,transparent 55%),#f4faf7',
     css:
-      'radial-gradient(1100px 620px at 8% -12%, #dfe5ff 0%, transparent 60%),' +
-      'radial-gradient(900px 520px at 102% -6%, #fbe4f0 0%, transparent 58%), #edf0f8'
+      'radial-gradient(1100px 620px at 8% -12%, #cdeae3 0%, transparent 60%),' +
+      'radial-gradient(900px 520px at 102% -6%, #e6f2dd 0%, transparent 58%), #f7fbf9'
   },
   {
     id: 'sunset',
     label: '晚霞',
     preview: 'linear-gradient(160deg,#fde68a,#f9a8d4,#c4b5fd)',
     css:
-      'linear-gradient(165deg, rgba(253,230,138,0.55) 0%, rgba(249,168,212,0.45) 45%, rgba(196,181,253,0.55) 100%),' +
-      ' #f7f2fb'
+      'linear-gradient(165deg, rgba(253,230,138,0.42) 0%, rgba(249,168,212,0.34) 45%, rgba(196,181,253,0.42) 100%),' +
+      ' #f9f6fa'
   },
   {
     id: 'mint',
     label: '薄荷',
-    preview: 'linear-gradient(150deg,#d1fae5,#bfdbfe)',
+    preview: 'linear-gradient(150deg,#d1fae5,#d9f0e8)',
     css:
-      'radial-gradient(900px 540px at 0% 0%, #d1fae5 0%, transparent 60%),' +
-      'radial-gradient(800px 500px at 100% 100%, #dbeafe 0%, transparent 58%), #f0f7f6'
+      'radial-gradient(900px 540px at 0% 0%, #d7f2e8 0%, transparent 60%),' +
+      'radial-gradient(800px 500px at 100% 100%, #e7f3ea 0%, transparent 58%), #f5faf8'
   },
   {
     id: 'night',
     label: '星夜',
-    preview: 'radial-gradient(circle at 30% 20%,#4338ca,transparent 50%),linear-gradient(160deg,#0f172a,#1e1b4b)',
+    preview: 'radial-gradient(circle at 30% 20%,#0f766e,transparent 50%),linear-gradient(160deg,#0b1716,#12302c)',
     css:
-      'radial-gradient(900px 520px at 12% 0%, rgba(99,102,241,0.45) 0%, transparent 60%),' +
-      'radial-gradient(800px 480px at 100% 20%, rgba(168,85,247,0.28) 0%, transparent 58%),' +
-      'linear-gradient(160deg,#0f172a 0%,#1e1b4b 100%)'
+      'radial-gradient(900px 520px at 12% 0%, rgba(15,118,110,0.5) 0%, transparent 60%),' +
+      'radial-gradient(800px 480px at 100% 20%, rgba(13,148,136,0.26) 0%, transparent 58%),' +
+      'linear-gradient(160deg,#0a1413 0%,#12302c 100%)'
   },
   {
     id: 'grid',
     label: '网格',
     preview:
-      'linear-gradient(#e2e8f0 1px,transparent 1px),linear-gradient(90deg,#e2e8f0 1px,transparent 1px),#f8fafc',
+      'linear-gradient(#e2e8e6 1px,transparent 1px),linear-gradient(90deg,#e2e8e6 1px,transparent 1px),#f8fbfa',
     css:
-      'linear-gradient(rgba(148,163,184,0.16) 1px, transparent 1px),' +
-      'linear-gradient(90deg, rgba(148,163,184,0.16) 1px, transparent 1px),' +
-      'linear-gradient(160deg,#f8fafc,#eef2ff)'
+      'linear-gradient(rgba(120,160,150,0.14) 1px, transparent 1px),' +
+      'linear-gradient(90deg, rgba(120,160,150,0.14) 1px, transparent 1px),' +
+      'linear-gradient(160deg,#f8fbfa,#eff6f3)'
   }
 ]
 
-export const DEFAULT_PREFERENCE = { accent: 'indigo', wallpaper: 'none', wallpaperImage: '' }
+export const DEFAULT_PREFERENCE = { accent: 'teal', wallpaper: 'none', wallpaperImage: '' }
 
 export function normalizePreference(input) {
   const pref = { ...DEFAULT_PREFERENCE, ...(input || {}) }
-  if (!ACCENT_OPTIONS.some((item) => item.id === pref.accent)) pref.accent = 'indigo'
+  if (!ACCENT_OPTIONS.some((item) => item.id === pref.accent)) pref.accent = 'teal'
   if (!WALLPAPER_OPTIONS.some((item) => item.id === pref.wallpaper)) pref.wallpaper = 'none'
   pref.wallpaperImage = pref.wallpaperImage || ''
   return pref
@@ -92,6 +97,7 @@ export function applyAppearance(input) {
   root.style.setProperty('--chat-accent', accent.color)
   root.style.setProperty('--chat-accent-2', accent.color2)
   root.style.setProperty('--chat-accent-soft', mix(accent.color, '#ffffff', 0.9))
+  root.style.setProperty('--chat-accent-line', mix(accent.color, '#ffffff', 0.74))
   root.style.setProperty('--el-color-primary', accent.color)
   root.style.setProperty('--el-color-primary-dark-2', mix(accent.color, '#000000', 0.2))
   root.style.setProperty('--el-color-primary-light-3', mix(accent.color, '#ffffff', 0.3))
@@ -100,19 +106,22 @@ export function applyAppearance(input) {
   root.style.setProperty('--el-color-primary-light-8', mix(accent.color, '#ffffff', 0.8))
   root.style.setProperty('--el-color-primary-light-9', mix(accent.color, '#ffffff', 0.9))
 
-  const body = document.body
+  let canvas = ''
   if (pref.wallpaper === 'custom' && pref.wallpaperImage) {
     const safe = pref.wallpaperImage.replace(/"/g, '%22').replace(/\n/g, '')
-    body.style.background = `linear-gradient(160deg, rgba(15,23,42,0.18), rgba(15,23,42,0.06)), url("${safe}") center / cover no-repeat fixed, #edf0f8`
+    canvas = `linear-gradient(160deg, rgba(15,23,42,0.18), rgba(15,23,42,0.06)), url("${safe}") center / cover no-repeat fixed, #fbfdfc`
   } else if (pref.wallpaper === 'grid') {
-    body.style.background =
-      'linear-gradient(rgba(148,163,184,0.18) 1px, transparent 1px) 0 0 / 28px 28px,' +
-      'linear-gradient(90deg, rgba(148,163,184,0.18) 1px, transparent 1px) 0 0 / 28px 28px,' +
-      'linear-gradient(160deg,#f8fafc,#eef2ff)'
+    canvas =
+      'linear-gradient(rgba(120,160,150,0.16) 1px, transparent 1px) 0 0 / 28px 28px,' +
+      'linear-gradient(90deg, rgba(120,160,150,0.16) 1px, transparent 1px) 0 0 / 28px 28px,' +
+      'linear-gradient(160deg,#f8fbfa,#eff6f3)'
   } else {
     const wallpaper = WALLPAPER_OPTIONS.find((item) => item.id === pref.wallpaper)
-    body.style.background = wallpaper && wallpaper.css ? wallpaper.css : ''
+    canvas = wallpaper && wallpaper.css ? wallpaper.css : ''
   }
+
+  root.style.setProperty('--chat-canvas', canvas || WALLPAPER_OPTIONS[0].css)
+  document.body.style.background = canvas
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) meta.setAttribute('content', accent.color)
 }

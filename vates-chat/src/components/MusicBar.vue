@@ -309,7 +309,7 @@ function formatTime(seconds) {
   color: #fff;
   font-size: 18px;
   background: linear-gradient(135deg, var(--chat-accent), var(--chat-accent-2));
-  box-shadow: 0 6px 14px rgba(79, 70, 229, 0.24);
+  box-shadow: 0 6px 14px rgba(15, 118, 110, 0.2);
 }
 
 .music-bar__cover img {
@@ -414,7 +414,7 @@ function formatTime(seconds) {
   border-radius: 50%;
   color: #fff;
   background: linear-gradient(135deg, var(--chat-accent), var(--chat-accent-2));
-  box-shadow: 0 5px 12px rgba(79, 70, 229, 0.28);
+  box-shadow: 0 5px 12px rgba(15, 118, 110, 0.24);
   font-size: 16px;
 }
 

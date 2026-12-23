@@ -159,10 +159,10 @@ function thumbStyle(item) {
   return {
     background:
       item.kind === 'article'
-        ? 'linear-gradient(135deg,#818cf8,#c084fc)'
+        ? 'linear-gradient(140deg,#12968c,#0f766e)'
         : item.kind === 'note'
-          ? 'linear-gradient(135deg,#34d399,#0ea5e9)'
-          : 'linear-gradient(135deg,#fbbf24,#f97316)'
+          ? 'linear-gradient(140deg,#38b2a5,#0d9488)'
+          : 'linear-gradient(140deg,#8bc9b5,#4d9c8b)'
   }
 }
 
@@ -301,7 +301,7 @@ function reset() {
 
 .share-item.is-active {
   background: var(--chat-accent-soft);
-  border-color: rgba(79, 70, 229, 0.18);
+  border-color: rgba(15, 118, 110, 0.18);
 }
 
 .share-item__thumb {

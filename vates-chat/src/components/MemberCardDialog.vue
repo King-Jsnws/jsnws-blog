@@ -171,8 +171,8 @@ async function mention() {
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 5px;
-  color: #6d5ce0;
-  background: #f0efff;
+  color: var(--chat-accent);
+  background: var(--chat-accent-soft);
 }
 
 .member-card__role.is-owner {
@@ -242,9 +242,9 @@ async function mention() {
 }
 
 .badge--violet {
-  color: #6d28d9;
-  background: #f5f3ff;
-  border-color: #ddd6fe;
+  color: #0f766e;
+  background: #eef8f5;
+  border-color: #cfe6e0;
 }
 
 .badge--sky {
@@ -307,8 +307,8 @@ async function mention() {
 
 .member-card__room-list span {
   font-size: 10.5px;
-  color: #6d5ce0;
-  background: #f4f3ff;
+  color: var(--chat-accent);
+  background: var(--chat-accent-soft);
   border-radius: 6px;
   padding: 3px 8px;
 }

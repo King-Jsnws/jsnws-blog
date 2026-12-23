@@ -105,13 +105,13 @@ function download() {
   const ctx = canvas.getContext('2d')
 
   const gradient = ctx.createLinearGradient(0, 0, width, height)
-  gradient.addColorStop(0, '#eef2ff')
+  gradient.addColorStop(0, '#e6f2ee')
   gradient.addColorStop(0.55, '#ffffff')
   gradient.addColorStop(1, '#fdf2ff')
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, width, height)
 
-  ctx.fillStyle = '#4f46e5'
+  ctx.fillStyle = '#0f766e'
   ctx.fillRect(0, 0, width, 6)
 
   ctx.fillStyle = '#1e2432'
@@ -178,17 +178,17 @@ function wrapText(value, maxWidth, font) {
   padding: 20px 22px 16px;
   border-radius: 16px;
   background:
-    radial-gradient(320px 180px at 8% 4%, #eef2ff 0%, transparent 70%),
-    radial-gradient(260px 160px at 96% 96%, #fdf2ff 0%, transparent 72%),
+    radial-gradient(320px 180px at 8% 4%, #e6f2ee 0%, transparent 70%),
+    radial-gradient(260px 160px at 96% 96%, #eef7e9 0%, transparent 72%),
     #fff;
-  border: 1px solid #ecebf7;
+  border: 1px solid var(--chat-border);
 }
 
 .share-card__glow {
   position: absolute;
   inset: 0 0 auto;
   height: 4px;
-  background: linear-gradient(90deg, #6366f1, #a855f7, #ec4899);
+  background: linear-gradient(90deg, #12968c, #2fae9c, #7ec9a6);
 }
 
 .share-card__head {
@@ -252,7 +252,7 @@ function wrapText(value, maxWidth, font) {
 .share-card__poll {
   margin-top: 9px;
   font-size: 11.5px;
-  color: #6d5ce0;
+  color: #0f766e;
   background: #f3f2ff;
   border-radius: 8px;
   padding: 6px 10px;

@@ -12,7 +12,6 @@
     <div class="gutter">
       <el-avatar
         v-if="!compact"
-        shape="square"
         :size="38"
         :src="message.sender.avatar"
         class="gutter__avatar"
@@ -27,7 +26,6 @@
         <span v-if="isSelf" class="tag tag--self">我</span>
         <span v-else-if="roleTag" class="tag" :class="`tag--${message.sender.role}`">{{ roleTag }}</span>
         <span v-if="message.pinned" class="tag tag--pin"><el-icon><Top /></el-icon>置顶</span>
-        <time class="meta__time">{{ formatTime(message.createdAt) }}</time>
       </div>
 
       <div v-if="message.revoked" class="revoked-line">
@@ -113,12 +111,7 @@
         </div>
 
         <div v-else-if="message.type === 'share' && message.share" class="share-msg">
-          <a
-            class="share-msg__card"
-            :href="message.share.url || '#'"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <a class="share-msg__card" :href="message.share.url || '#'" target="_blank" rel="noopener noreferrer">
             <span class="share-msg__cover" :class="`share-msg__cover--${message.share.kind}`">
               <img v-if="message.share.cover" :src="message.share.cover" alt="" />
               <el-icon v-else>
@@ -168,15 +161,14 @@
           </button>
         </div>
 
-        <button
-          v-if="message.threadCount"
-          type="button"
-          class="thread-link"
-          @click="$emit('thread', message)"
-        >
+        <button v-if="message.threadCount" type="button" class="thread-link" @click="$emit('thread', message)">
           <el-icon><ChatLineRound /></el-icon>
           <span>{{ message.threadCount }} 条话题回复</span>
         </button>
+
+        <div v-if="!compact" class="time-row">
+          <time>{{ formatTime(message.createdAt) }}</time>
+        </div>
       </template>
 
       <div class="actions" v-if="!message.revoked">
@@ -385,14 +377,13 @@ async function onMarkdownClick(event) {
 .message {
   position: relative;
   display: flex;
-  gap: 11px;
-  padding: 6px 22px;
-  border-radius: 14px;
+  gap: 10px;
+  padding: 6px 36px;
   transition: background 0.15s ease;
 }
 
 .message:hover {
-  background: rgba(246, 247, 252, 0.9);
+  background: rgba(243, 247, 246, 0.72);
 }
 
 .message.is-compact {
@@ -411,7 +402,7 @@ async function onMarkdownClick(event) {
   }
   18%,
   55% {
-    background: #fff7d6;
+    background: #fdf3d8;
   }
 }
 
@@ -420,22 +411,22 @@ async function onMarkdownClick(event) {
   flex-shrink: 0;
   display: flex;
   justify-content: center;
-  padding-top: 2px;
+  padding-top: 1px;
 }
 
 .gutter__avatar {
-  border-radius: 11px;
-  box-shadow: 0 2px 6px rgba(30, 36, 50, 0.08);
+  border-radius: 50%;
+  cursor: pointer;
 }
 
 .gutter__time {
   width: 38px;
   text-align: center;
-  font-size: 10px;
-  color: #b3bacb;
+  font-size: 10.5px;
+  color: var(--chat-text-3);
   opacity: 0;
   transition: opacity 0.15s ease;
-  line-height: 28px;
+  line-height: 26px;
 }
 
 .message:hover .gutter__time {
@@ -448,73 +439,22 @@ async function onMarkdownClick(event) {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 3px;
 }
 
 .meta {
   display: flex;
   align-items: center;
-  gap: 7px;
-  min-height: 20px;
+  gap: 6px;
+  min-height: 18px;
+  margin-bottom: 1px;
+  padding: 0 2px;
 }
 
 .meta__name {
   font-size: 13px;
-  font-weight: 600;
-  color: #333a4a;
-}
-
-.is-self .meta__name {
-  color: #4338ca;
-}
-
-.meta__time {
-  font-size: 10.5px;
-  color: #a7aec0;
-  margin-left: 1px;
-}
-
-.tag {
-  font-size: 9.5px;
-  font-weight: 600;
-  line-height: 1;
-  padding: 3px 5px;
-  border-radius: 5px;
-  letter-spacing: 0.02em;
-}
-
-.tag--owner {
-  color: #b45309;
-  background: #fef3c7;
-  border: 1px solid #fde68a;
-}
-
-.tag--admin {
-  color: #1d4ed8;
-  background: #e0ecff;
-  border: 1px solid #c7ddff;
-}
-
-.tag--self {
-  color: #6d5ce0;
-  background: #eeebff;
-  border: 1px solid #ded8ff;
-}
-
-.tag--pin {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: #b45309;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-}
-
-.tag--pin .el-icon {
-  font-size: 9px;
-}
-
-.meta__name {
+  font-weight: 500;
+  color: var(--chat-text);
   cursor: pointer;
 }
 
@@ -522,13 +462,45 @@ async function onMarkdownClick(event) {
   color: var(--chat-accent);
 }
 
-.gutter__avatar {
-  cursor: pointer;
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 2.7px 6px;
+  border-radius: 999px;
+  letter-spacing: 0.01em;
+}
+
+.tag--owner {
+  color: #8a5a00;
+  background: #f7e3bd;
+}
+
+.tag--admin {
+  color: var(--chat-accent);
+  background: var(--chat-accent-soft);
+}
+
+.tag--self {
+  color: var(--chat-text-2);
+  background: #eef2f1;
+}
+
+.tag--pin {
+  color: #8a5a00;
+  background: #fdf3d8;
+}
+
+.tag--pin .el-icon {
+  font-size: 9px;
 }
 
 .mention {
-  color: #4f46e5;
-  background: #eef2ff;
+  color: var(--chat-accent);
+  background: var(--chat-accent-soft);
   border-radius: 4px;
   padding: 0 2px;
   font-weight: 500;
@@ -543,7 +515,7 @@ async function onMarkdownClick(event) {
 .sticker {
   font-size: 62px;
   line-height: 1.05;
-  filter: drop-shadow(0 6px 12px rgba(30, 36, 50, 0.14));
+  filter: drop-shadow(0 6px 12px rgba(30, 36, 50, 0.12));
   user-select: none;
 }
 
@@ -555,70 +527,74 @@ async function onMarkdownClick(event) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  margin-top: 2px;
+  margin-top: 1px;
   padding: 2px 8px 2px 2px;
   border: none;
   background: transparent;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
-  color: #6d5ce0;
+  color: var(--chat-accent);
   border-radius: 6px;
 }
 
 .thread-link:hover {
-  background: #f3f2ff;
+  background: var(--chat-accent-soft);
 }
 
 .thread-link .el-icon {
   font-size: 12px;
 }
 
-.actions__btn.is-active {
-  color: #b45309;
-  background: #fff7e0;
-}
-
 .bubble {
-  max-width: min(680px, 100%);
-  font-size: 14px;
-  line-height: 1.7;
+  max-width: min(600px, 82%);
+  font-size: 16px;
+  line-height: 1.58;
   word-break: break-word;
 }
 
 .bubble--text {
-  padding: 8px 13px;
-  background: #f4f5fa;
-  border-radius: 4px 13px 13px 13px;
+  padding: 10px 14px;
+  background: #f5f7f6;
+  border-radius: 0 18px 18px 18px;
   white-space: pre-wrap;
-  color: #262d3d;
+  color: var(--chat-text);
 }
 
 .is-self .bubble--text {
-  background: linear-gradient(135deg, #eef2ff, #f5f1ff);
-  border: 1px solid #e4e5fb;
+  background: var(--chat-accent-soft);
 }
 
 .bubble--markdown {
-  padding: 11px 15px;
+  padding: 12px 16px;
   background: #fff;
-  border: 1px solid #e9ebf4;
-  border-radius: 4px 13px 13px 13px;
+  border: 1px solid var(--chat-border);
+  border-radius: 0 18px 18px 18px;
   box-shadow: 0 2px 10px rgba(30, 36, 50, 0.035);
 }
 
 .is-compact .bubble--text {
-  border-radius: 4px 13px 13px 13px;
+  border-radius: 0 18px 18px 18px;
+}
+
+.time-row {
+  padding: 1px 2px 0;
+}
+
+.time-row time {
+  font-size: 11px;
+  color: var(--chat-text-3);
+  font-variant-numeric: tabular-nums;
 }
 
 .reply {
   display: flex;
   align-items: center;
   gap: 7px;
-  max-width: min(660px, 100%);
-  padding: 4px 9px 4px 0;
-  font-size: 11.5px;
-  color: #7c8599;
-  background: #f7f8fc;
+  max-width: min(560px, 100%);
+  padding: 4px 10px 4px 8px;
+  font-size: 12px;
+  color: var(--chat-text-2);
+  background: #f4f7f6;
   border-radius: 8px;
   cursor: pointer;
   overflow: hidden;
@@ -626,20 +602,20 @@ async function onMarkdownClick(event) {
 }
 
 .reply:hover {
-  background: #eef1fa;
+  background: #eaf1ef;
 }
 
 .reply__bar {
   width: 3px;
-  height: 24px;
+  height: 22px;
   border-radius: 2px;
-  background: #a5b4fc;
+  background: var(--chat-accent-line);
   flex-shrink: 0;
 }
 
 .reply__name {
   font-weight: 600;
-  color: #5560a8;
+  color: var(--chat-accent);
   flex-shrink: 0;
 }
 
@@ -647,11 +623,11 @@ async function onMarkdownClick(event) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #8a93a8;
+  color: var(--chat-text-3);
 }
 
 .code-wrap {
-  max-width: min(680px, 100%);
+  max-width: min(620px, 100%);
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -666,10 +642,10 @@ async function onMarkdownClick(event) {
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  font-size: 11.5px;
-  color: #9aa2b4;
-  background: #f7f8fc;
-  border: 1px dashed #e3e6f0;
+  font-size: 12px;
+  color: var(--chat-text-3);
+  background: #f6f8f7;
+  border: 1px dashed var(--chat-border-strong);
   border-radius: 8px;
 }
 
@@ -690,10 +666,10 @@ async function onMarkdownClick(event) {
   max-width: 320px;
   max-height: 260px;
   border-radius: 12px;
-  border: 1px solid #e9ebf4;
+  border: 1px solid var(--chat-border);
   cursor: zoom-in;
   overflow: hidden;
-  background: #f2f4f9;
+  background: #f2f6f5;
 }
 
 .image :deep(img) {
@@ -707,7 +683,7 @@ async function onMarkdownClick(event) {
   height: 140px;
   display: grid;
   place-items: center;
-  color: #b6bdcd;
+  color: #b6c1bd;
   font-size: 22px;
 }
 
@@ -715,7 +691,7 @@ async function onMarkdownClick(event) {
   display: flex;
   gap: 8px;
   font-size: 10.5px;
-  color: #a4acbe;
+  color: var(--chat-text-3);
 }
 
 .file-wrap {
@@ -733,15 +709,15 @@ async function onMarkdownClick(event) {
   max-width: 100%;
   padding: 10px 11px;
   background: #fff;
-  border: 1px solid #e7eaf3;
+  border: 1px solid var(--chat-border);
   border-radius: 12px;
   box-shadow: 0 2px 10px rgba(30, 36, 50, 0.04);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .file-card:hover {
-  border-color: #d8ddf0;
-  box-shadow: 0 4px 14px rgba(30, 36, 50, 0.07);
+  border-color: var(--chat-accent-line);
+  box-shadow: 0 4px 14px rgba(30, 36, 50, 0.06);
 }
 
 .file-card__icon {
@@ -752,8 +728,8 @@ async function onMarkdownClick(event) {
   display: grid;
   place-items: center;
   font-size: 18px;
-  color: #4f46e5;
-  background: #eef2ff;
+  color: var(--chat-accent);
+  background: var(--chat-accent-soft);
 }
 
 .file-card__info {
@@ -765,17 +741,17 @@ async function onMarkdownClick(event) {
 }
 
 .file-card__info strong {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
-  color: #333a4a;
+  color: var(--chat-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .file-card__info span {
-  font-size: 10.5px;
-  color: #9aa2b4;
+  font-size: 11px;
+  color: var(--chat-text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -787,14 +763,14 @@ async function onMarkdownClick(event) {
   border-radius: 8px;
   display: grid;
   place-items: center;
-  color: #7b849a;
-  background: #f4f6fb;
+  color: #7b8481;
+  background: #f4f7f6;
   text-decoration: none;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
 .file-card__action:hover {
-  background: #eef2ff;
+  background: var(--chat-accent-soft);
   color: var(--chat-accent);
 }
 
@@ -812,23 +788,23 @@ async function onMarkdownClick(event) {
   gap: 4px;
   height: 24px;
   padding: 0 8px;
-  border: 1px solid #e6e8f0;
+  border: 1px solid var(--chat-border);
   border-radius: 999px;
   background: #fff;
   font-size: 12px;
-  color: #5d6679;
+  color: var(--chat-text-2);
   transition: all 0.13s ease;
 }
 
 .reaction:hover {
-  border-color: #cfd4e6;
+  border-color: var(--chat-accent-line);
   transform: translateY(-1px);
 }
 
 .reaction.is-mine {
-  background: #eef2ff;
-  border-color: #c7d0fc;
-  color: #4338ca;
+  background: var(--chat-accent-soft);
+  border-color: var(--chat-accent-line);
+  color: var(--chat-accent);
 }
 
 .reaction__emoji {
@@ -846,29 +822,29 @@ async function onMarkdownClick(event) {
   align-items: center;
   gap: 4px;
   font-size: 10.5px;
-  color: #a4acbe;
+  color: var(--chat-text-3);
   background: transparent;
   border: none;
   padding: 0 2px;
 }
 
 .status--error {
-  color: #e11d48;
+  color: var(--chat-red);
   cursor: pointer;
 }
 
 .actions {
   position: absolute;
-  top: -12px;
-  right: 20px;
+  top: -11px;
+  right: 30px;
   display: flex;
   align-items: center;
   gap: 1px;
   padding: 2px;
   background: #fff;
-  border: 1px solid #e8eaf2;
+  border: 1px solid var(--chat-border);
   border-radius: 9px;
-  box-shadow: 0 6px 18px rgba(24, 32, 56, 0.1);
+  box-shadow: 0 6px 18px rgba(24, 42, 36, 0.09);
   opacity: 0;
   transform: translateY(3px);
   pointer-events: none;
@@ -889,19 +865,24 @@ async function onMarkdownClick(event) {
   border: none;
   background: transparent;
   border-radius: 6px;
-  color: #78829a;
+  color: #7b8582;
   display: grid;
   place-items: center;
   font-size: 14px;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: background 0.12s ease, color 0.12s ease, transform 0.12s ease;
 }
 
 .actions__btn:hover {
-  background: #f2f4fa;
+  background: #f3f7f6;
   color: var(--chat-accent);
 }
 
-@media (max-width: 640px) {
+.actions__btn.is-active {
+  color: #8a5a00;
+  background: #fdf3d8;
+}
+
+@media (max-width: 900px) {
   .message {
     padding: 6px 14px;
     gap: 9px;
@@ -909,6 +890,11 @@ async function onMarkdownClick(event) {
 
   .actions {
     right: 12px;
+  }
+
+  .bubble {
+    max-width: 100%;
+    font-size: 15px;
   }
 
   .file-card {
@@ -933,17 +919,17 @@ async function onMarkdownClick(event) {
   padding: 11px;
   border: 1px solid var(--chat-border);
   border-radius: 14px;
-  background: linear-gradient(160deg, #ffffff, #fbfcff);
+  background: #fff;
   text-decoration: none;
   color: inherit;
-  box-shadow: 0 5px 16px rgba(30, 36, 50, 0.05);
+  box-shadow: 0 4px 14px rgba(30, 36, 50, 0.045);
   transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .share-msg__card:hover {
-  border-color: rgba(99, 102, 241, 0.32);
+  border-color: var(--chat-accent-line);
   transform: translateY(-1px);
-  box-shadow: 0 9px 22px rgba(30, 36, 50, 0.09);
+  box-shadow: 0 9px 22px rgba(30, 36, 50, 0.08);
 }
 
 .share-msg__cover {
@@ -956,15 +942,15 @@ async function onMarkdownClick(event) {
   color: #fff;
   font-size: 22px;
   overflow: hidden;
-  background: linear-gradient(135deg, #818cf8, #c084fc);
+  background: linear-gradient(140deg, #12968c, #0f766e);
 }
 
 .share-msg__cover--note {
-  background: linear-gradient(135deg, #34d399, #0ea5e9);
+  background: linear-gradient(140deg, #38b2a5, #0d9488);
 }
 
 .share-msg__cover--link {
-  background: linear-gradient(135deg, #fbbf24, #f97316);
+  background: linear-gradient(140deg, #8bc9b5, #4d9c8b);
 }
 
 .share-msg__cover img {
@@ -983,7 +969,7 @@ async function onMarkdownClick(event) {
 
 .share-msg__kind {
   align-self: flex-start;
-  font-size: 9px;
+  font-size: 9.5px;
   font-weight: 600;
   color: var(--chat-accent);
   background: var(--chat-accent-soft);
@@ -992,8 +978,8 @@ async function onMarkdownClick(event) {
 }
 
 .share-msg__body strong {
-  font-size: 12.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--chat-text);
   line-height: 1.45;
   display: -webkit-box;
@@ -1004,7 +990,7 @@ async function onMarkdownClick(event) {
 
 .share-msg__body p {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 11.5px;
   line-height: 1.55;
   color: var(--chat-text-3);
   display: -webkit-box;
@@ -1017,8 +1003,8 @@ async function onMarkdownClick(event) {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 9.5px;
-  color: #a2aabc;
+  font-size: 10.5px;
+  color: var(--chat-text-3);
   overflow: hidden;
   white-space: nowrap;
 }
@@ -1039,7 +1025,7 @@ async function onMarkdownClick(event) {
   display: grid;
   place-items: center;
   font-size: 10px;
-  color: #8f98ab;
-  background: #f2f4fa;
+  color: #8a948f;
+  background: #f3f7f6;
 }
 </style>

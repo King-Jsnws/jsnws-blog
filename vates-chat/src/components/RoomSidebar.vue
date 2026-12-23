@@ -1,80 +1,80 @@
 <template>
   <aside class="room-sidebar">
-    <header class="brand">
-      <div class="brand__mark">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M4.5 6.8A3.8 3.8 0 0 1 8.3 3h7.4a3.8 3.8 0 0 1 3.8 3.8v4.9a3.8 3.8 0 0 1-3.8 3.8h-4.1L7 19.2v-3.7h-.2a2.3 2.3 0 0 1-2.3-2.3V6.8Z"
-            fill="currentColor"
-          />
-          <circle cx="9.2" cy="9.1" r="1.05" fill="#fff" />
-          <circle cx="12.4" cy="9.1" r="1.05" fill="#fff" />
-          <circle cx="15.6" cy="9.1" r="1.05" fill="#fff" />
-        </svg>
-      </div>
-      <div class="brand__text">
-        <strong>Vates Chat</strong>
-        <span>团队聊天室</span>
-      </div>
-      <el-tooltip :content="modeTip" placement="bottom">
-        <span class="mode-chip">{{ modeLabel }}</span>
-      </el-tooltip>
+    <header class="sidebar-head">
+      <h2>房间与成员</h2>
+      <span class="conn-pill" :class="connection"><i />{{ connectionLabel }}</span>
+      <button
+        type="button"
+        class="head-btn"
+        :aria-label="searchOpen ? '收起房间搜索' : '搜索房间'"
+        :title="searchOpen ? '收起房间搜索' : '搜索房间'"
+        @click="searchOpen = !searchOpen"
+      >
+        <el-icon><Search /></el-icon>
+      </button>
     </header>
 
-    <div class="search">
-      <el-input v-model="keyword" placeholder="搜索房间" clearable>
-        <template #prefix>
-          <el-icon><Search /></el-icon>
-        </template>
-      </el-input>
-    </div>
+    <div class="sidebar-body scroll-thin">
+      <transition name="fade-slide">
+        <div v-if="searchOpen" class="search">
+          <el-input v-model="keyword" placeholder="搜索房间" clearable>
+            <template #prefix>
+              <el-icon><Search /></el-icon>
+            </template>
+          </el-input>
+        </div>
+      </transition>
 
-    <div class="section-label">
-      <span>房间</span>
-      <em>{{ filteredRooms.length }}</em>
-    </div>
-
-    <nav class="room-list scroll-thin">
-      <button
-        v-for="room in filteredRooms"
-        :key="room.id"
-        type="button"
-        class="room-item"
-        :class="{ 'is-active': room.id === activeRoomId }"
-        @click="selectRoom(room.id)"
-      >
-        <span
-          class="room-item__icon"
-          :style="{ background: `linear-gradient(135deg, ${room.theme?.[0] || '#6366f1'}, ${room.theme?.[1] || '#8b5cf6'})` }"
-          >{{ room.icon }}</span
-        >
-        <span class="room-item__body">
-          <span class="room-item__top">
-            <span class="room-item__name">{{ room.name }}</span>
-            <span class="room-item__time">{{ formatListTime(room.lastMessage?.createdAt) }}</span>
-          </span>
-          <span class="room-item__bottom">
-            <span class="room-item__preview">{{ previewOf(room) }}</span>
-            <span v-if="room.unread" class="room-item__badge">{{ room.unread > 99 ? '99+' : room.unread }}</span>
-          </span>
-        </span>
-      </button>
-
-      <div v-if="!filteredRooms.length" class="room-empty">
-        <el-icon><Search /></el-icon>
-        <span>没有找到相关房间</span>
+      <div class="list-label">
+        <span>全部房间</span>
+        <em>{{ filteredRooms.length }}</em>
       </div>
-    </nav>
+
+      <nav class="room-list">
+        <button
+          v-for="room in filteredRooms"
+          :key="room.id"
+          type="button"
+          class="room-item"
+          :class="{ 'is-active': room.id === activeRoomId }"
+          @click="selectRoom(room.id)"
+        >
+          <span class="room-item__icon">{{ room.icon }}</span>
+          <span class="room-item__body">
+            <span class="room-item__top">
+              <span class="room-item__name">{{ room.name }}</span>
+              <span class="room-item__time">{{ room.memberCount || '' }}</span>
+            </span>
+            <span class="room-item__bottom">
+              <span class="room-item__preview">{{ previewOf(room) }}</span>
+              <span v-if="room.unread" class="room-item__badge">{{ room.unread > 99 ? '99+' : room.unread }}</span>
+            </span>
+          </span>
+        </button>
+
+        <div v-if="!filteredRooms.length" class="room-empty">
+          <el-icon><Search /></el-icon>
+          <span>没有找到相关房间</span>
+        </div>
+      </nav>
+
+      <div class="section-divider" />
+
+      <MemberPanel inline />
+    </div>
 
     <footer class="me">
-      <el-avatar :src="self.avatar" :size="38" class="me__avatar" @click="openSelfCard" />
+      <el-avatar :src="self.avatar" :size="36" class="me__avatar" @click="openSelfCard" />
       <div class="me__info">
-        <strong>{{ self.name || 'Vates' }}<span v-if="self.role === 'owner'" class="me__role">站长</span></strong>
+        <strong>
+          {{ self.name || 'Vates' }}
+          <span v-if="self.role === 'owner'" class="me__role">站长</span>
+        </strong>
         <span class="me__status"><i class="status-dot" :class="connection" />{{ statusText }}</span>
       </div>
-      <el-tooltip content="查看我的成员名片" placement="top">
-        <el-icon class="me__settings" @click="openSelfCard"><Setting /></el-icon>
-      </el-tooltip>
+      <button type="button" class="me__settings" aria-label="我的成员名片" title="我的成员名片" @click="openSelfCard">
+        <el-icon><Setting /></el-icon>
+      </button>
     </footer>
   </aside>
 </template>
@@ -82,20 +82,18 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useStore } from 'vuex'
-import { formatListTime } from '@/utils/time'
+import MemberPanel from './MemberPanel.vue'
 
 const emit = defineEmits(['select'])
 
 const store = useStore()
 const keyword = ref('')
+const searchOpen = ref(false)
 
 const self = computed(() => store.state.chat.self)
 const rooms = computed(() => store.state.chat.rooms)
 const activeRoomId = computed(() => store.state.chat.activeRoomId)
 const connection = computed(() => store.state.chat.connection)
-
-const modeLabel = '在线'
-const modeTip = '已接入 vates-server 的 REST + WebSocket 实时通道'
 
 const filteredRooms = computed(() => {
   const value = keyword.value.trim().toLowerCase()
@@ -103,9 +101,11 @@ const filteredRooms = computed(() => {
   return rooms.value.filter((room) => `${room.name} ${room.topic}`.toLowerCase().includes(value))
 })
 
+const connectionLabel = computed(() => (connection.value === 'connected' ? '已连接' : '连接中'))
+
 const statusText = computed(() => {
   const map = {
-    connecting: '连接中…',
+    connecting: '正在连接实时通道',
     connected: '已连接实时通道',
     disconnected: '实时通道已断开',
     closed: '实时通道已关闭'
@@ -136,102 +136,115 @@ function openSelfCard() {
   flex-direction: column;
   width: 100%;
   height: 100%;
-  padding: 18px 14px 14px;
-  background: linear-gradient(180deg, #fcfcff 0%, #f7f8fd 100%);
+  min-height: 0;
+  background: #fff;
   border-right: 1px solid var(--chat-border);
 }
 
-.brand {
+.sidebar-head {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 2px 6px 18px;
+  gap: 8px;
+  height: 54px;
+  padding: 0 14px 0 16px;
+  border-bottom: 1px solid var(--chat-border);
 }
 
-.brand__mark {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+.sidebar-head h2 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--chat-text);
+}
+
+.conn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--chat-accent-soft);
+  color: var(--chat-accent);
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.conn-pill i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.conn-pill.connecting {
+  background: #fdf3e3;
+  color: #b45309;
+}
+
+.head-btn {
+  margin-left: auto;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #93a09c;
   display: grid;
   place-items: center;
-  color: #fff;
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 55%, #d946ef 100%);
-  box-shadow: 0 8px 18px rgba(99, 102, 241, 0.3);
+  font-size: 16px;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
-.brand__mark svg {
-  width: 20px;
-  height: 20px;
+.head-btn:hover {
+  background: #f3f6f5;
+  color: var(--chat-accent);
 }
 
-.brand__text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.brand__text strong {
-  font-size: 15.5px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-}
-
-.brand__text span {
-  font-size: 11.5px;
-  color: var(--chat-text-3);
-}
-
-.mode-chip {
-  margin-left: auto;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  color: #6d5ce0;
-  background: #eeebff;
-  border: 1px solid #ded8ff;
-  padding: 3px 6px;
-  border-radius: 6px;
-  cursor: help;
-}
-
-.search {
-  padding: 0 2px;
-}
-
-.search :deep(.el-input__wrapper) {
-  border-radius: 10px;
-  background: #f1f3fa;
-  padding-left: 10px;
-}
-
-.section-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 8px 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--chat-text-3);
-}
-
-.section-label em {
-  font-style: normal;
-  letter-spacing: 0;
-  font-weight: 600;
-  color: #a7aec0;
-}
-
-.room-list {
+.sidebar-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  padding: 8px 10px 10px;
+}
+
+.search {
+  padding: 2px 2px 8px;
+}
+
+.search :deep(.el-input__wrapper) {
+  border-radius: 8px;
+  background: #f4f7f6;
+  height: 32px;
+}
+
+.search :deep(.el-input__inner) {
+  font-size: 13px;
+}
+
+.list-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 10px 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--chat-text-3);
+}
+
+.list-label em {
+  font-style: normal;
+  font-size: 11px;
+  color: #a9b4b0;
+}
+
+.room-list {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 0 2px 8px;
+  gap: 2px;
 }
 
 .room-item {
@@ -239,41 +252,43 @@ function openSelfCard() {
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 9px 9px;
-  border: 1px solid transparent;
-  border-radius: 13px;
+  min-height: 50px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 12px;
   background: transparent;
   text-align: left;
-  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease,
-    transform 0.16s ease;
+  transition: background 0.15s ease, transform 0.12s ease;
 }
 
 .room-item:hover {
-  background: #f1f3fa;
+  background: #f5f8f7;
 }
 
 .room-item.is-active {
-  background: linear-gradient(135deg, #eef2ff 0%, #f7f4ff 100%);
-  border-color: #e2e2ff;
-  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.08);
+  background: var(--chat-accent-soft);
 }
 
 .room-item__icon {
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
-  font-size: 18px;
-  color: #fff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  font-size: 16px;
+  color: var(--chat-accent);
+  background: var(--chat-accent-soft);
+}
+
+.room-item.is-active .room-item__icon {
+  background: #fff;
 }
 
 .room-item__body {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
   flex: 1;
 }
@@ -290,25 +305,25 @@ function openSelfCard() {
 .room-item__name {
   font-size: 13.5px;
   font-weight: 600;
-  color: #2a3040;
+  color: var(--chat-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .room-item.is-active .room-item__name {
-  color: #4038c9;
+  color: var(--chat-accent);
 }
 
 .room-item__time {
   font-size: 10.5px;
-  color: #a2aabc;
+  color: var(--chat-text-3);
   flex-shrink: 0;
 }
 
 .room-item__preview {
   font-size: 11.5px;
-  color: #929bb0;
+  color: var(--chat-text-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -321,13 +336,12 @@ function openSelfCard() {
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  background: var(--chat-accent);
   color: #fff;
   font-size: 10px;
   font-weight: 600;
   display: grid;
   place-items: center;
-  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.35);
 }
 
 .room-empty {
@@ -335,33 +349,39 @@ function openSelfCard() {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 28px 0;
+  padding: 24px 0;
   color: var(--chat-text-3);
   font-size: 12px;
 }
 
 .room-empty .el-icon {
-  font-size: 20px;
+  font-size: 18px;
+}
+
+.section-divider {
+  height: 1px;
+  margin: 12px 6px 4px;
+  background: var(--chat-border);
 }
 
 .me {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 13px 8px 2px;
+  padding: 10px 14px;
   border-top: 1px solid var(--chat-border);
 }
 
 .me__avatar {
-  border: 2px solid #fff;
-  box-shadow: 0 2px 8px rgba(30, 36, 50, 0.1);
+  border-radius: 50%;
   cursor: pointer;
 }
 
 .me__info {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
   flex: 1;
 }
@@ -369,7 +389,7 @@ function openSelfCard() {
 .me__info strong {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -378,33 +398,32 @@ function openSelfCard() {
 }
 
 .me__role {
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 600;
-  color: #6d5ce0;
-  background: #eeebff;
-  padding: 1px 5px;
-  border-radius: 5px;
+  color: #8a5a00;
+  background: #f7e3bd;
+  padding: 1px 6px;
+  border-radius: 999px;
 }
 
 .me__status {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 10.5px;
-  color: #96a0b4;
+  font-size: 11px;
+  color: var(--chat-text-3);
 }
 
 .status-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #c3cad8;
+  background: #c8d1ce;
   flex-shrink: 0;
 }
 
 .status-dot.connected {
   background: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.14);
 }
 
 .status-dot.connecting {
@@ -428,12 +447,31 @@ function openSelfCard() {
 }
 
 .me__settings {
-  color: #b3bacb;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #b0bbb7;
+  display: grid;
+  place-items: center;
   font-size: 16px;
-  transition: color 0.15s ease;
+  transition: color 0.15s ease, background 0.15s ease;
 }
 
 .me__settings:hover {
   color: var(--chat-accent);
+  background: #f3f6f5;
+}
+
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.fade-slide-enter-from,
+.fade-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 </style>
