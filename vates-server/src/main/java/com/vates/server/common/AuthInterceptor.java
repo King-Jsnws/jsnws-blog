@@ -12,191 +12,22 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
-import java.util.Arrays;
 import java.util.Deque;
-import java.util.HashSet;
-import java.util.Set;
 
 /**
  * 鉴权拦截器：
  * 1. 解析 Authorization 头中的 token，把 userId、userRole 放入 request 属性
  * 2. /admin/** 按角色等级放行（1 主理人 / 2 管理员 / 3 作者 / 4 普通用户）
  * 3. 未挂在 /admin 下的管理接口按同一套角色规则校验
- * 4. 默认拒绝：只有 PUBLIC_PATHS 可匿名访问，其余接口一律要求有效登录
+ * 4. 默认拒绝：只有公开白名单可匿名访问，其余接口一律要求有效登录
+ *
+ * <p>所有路径规则集中在 {@link AuthRules}，本类只负责解析身份与执行判定。
  */
 @Component
 public class AuthInterceptor implements HandlerInterceptor {
 
     public static final String USER_ID = "userId";
     public static final String USER_ROLE = "userRole";
-
-    /**
-     * 公开接口白名单：无需登录即可访问。
-     * 新增接口必须显式登记到这里，否则默认要求登录（默认拒绝）。
-     */
-    private static final Set<String> PUBLIC_PATHS = new HashSet<>(Arrays.asList(
-            // 登录、注册、退出、找回密码（找回密码是否可用由业务层校验验证码）
-            "/user/login",
-            "/user/regist",
-            "/user/logout",
-            "/user/getCodeForForgetPassword",
-            "/user/getCodeForBind",
-            "/user/updateForForgetPassword",
-            // 前台站点信息
-            "/webInfo/getWebInfo",
-            "/webInfo/getRandomAvatar",
-            "/webInfo/getBossInfo",
-            "/webInfo/getSortInfo",
-            "/webInfo/listSortAndLabel",
-            "/webInfo/listCollect",
-            "/webInfo/listTreeHole",
-            "/webInfo/saveTreeHole",
-            "/webInfo/listAdminLovePhoto",
-            "/webInfo/listResourcePath",
-            "/webInfo/openLoveAlbum",
-            "/webInfo/getLoveAlbumBySlug",
-            "/webInfo/listFunny",
-            "/webInfo/getAdmire",
-            "/webInfo/listChangelog",
-            "/webInfo/getVisitSummary",
-            "/webInfo/getAnalytics",
-            "/webInfo/getPushRhythm",
-            "/webInfo/recordVisit",
-            // 服务状态（只读健康检查，不写库）
-            "/webInfo/serverStatus",
-            // 前台友链
-            "/webInfo/listFriend",
-            "/webInfo/friendClick",
-            // 朋友圈（友链文章更新，只读公开数据）
-            "/friendFeed/list",
-            "/friendFeed/random",
-            "/friendFeed/stats",
-            // 前台文章
-            "/article/listArticle",
-            "/article/listArticleBrief",
-            "/article/listSortArticle",
-            "/article/getArticleById",
-            "/article/getArticleBySlug",
-            // 前台评论与随笔
-            "/comment/getCommentCount",
-            "/comment/listComment",
-            "/comment/saveComment",
-            // 评论者卡片（公开字段：昵称/头像/角色/等级/省份/最近评论/个人网站状态）
-            "/comment/card",
-            "/comment/card/guest",
-            // 在线人数与在线列表（只读公开信息，心跳按 IP 登记）
-            "/online/heartbeat",
-            "/online/count",
-            "/online/list",
-            "/weiYan/listWeiYan",
-            "/weiYan/listNews",
-            // 前台番剧、音乐、我的设备
-            "/webInfo/listAnime",
-            "/webInfo/getAnimeSyncStatus",
-            "/webInfo/listMusic",
-            "/webInfo/listDevice",
-            // 前台公开配置（仅 config_type=2）
-            "/sysConfig/listSysConfig",
-            // 站点 RSS / Atom 订阅（只读公开文章，无需登录）
-            "/rss.xml",
-            "/atom.xml",
-            // 站点 Sitemap（只读公开文章与静态路由，无需登录）
-            "/sitemap.xml",
-            // 爱情页公开数据
-            "/family/getAdminFamily",
-            "/family/listRandomFamily"
-    ));
-
-    /** 2 级管理员可调用的管理接口（友链、留言、评论、赞助、娱乐） */
-    private static final Set<String> ADMIN_PATHS = new HashSet<>(Arrays.asList(
-            // 友链
-            "/webInfo/listAdminFriend",
-            "/webInfo/updateFriend",
-            "/webInfo/deleteFriend",
-            "/webInfo/auditFriend",
-            "/webInfo/recommendFriend",
-            "/webInfo/runFriendProbe",
-            "/sysConfig/listFriendConfig",
-            "/sysConfig/saveFriendConfig",
-            // 留言（树洞）
-            "/webInfo/deleteTreeHole",
-            // 娱乐-番剧
-            "/webInfo/listAdminAnime",
-            "/webInfo/syncAnime",
-            "/webInfo/getBilibiliConfig",
-            "/webInfo/saveBilibiliConfig",
-            "/webInfo/saveAnime",
-            "/webInfo/updateAnime",
-            "/webInfo/deleteAnime",
-            // 娱乐-音乐
-            "/webInfo/saveMusic",
-            "/webInfo/updateMusic",
-            "/webInfo/deleteMusic",
-            // 我的设备（后台手工配置，前台公开只读）
-            "/webInfo/listAdminDevice",
-            "/webInfo/saveDevice",
-            "/webInfo/updateDevice",
-            "/webInfo/deleteDevice",
-            // 娱乐-相册（公开列表在 PUBLIC_PATHS，这里只限制写操作与后台列表）
-            "/webInfo/listAdminResourcePath",
-            "/webInfo/saveResourcePath",
-            "/webInfo/updateResourcePath",
-            "/webInfo/deleteResourcePath",
-            "/webInfo/saveLoveAlbum",
-            "/webInfo/listLoveAlbumMeta",
-            // 娱乐-视频/资源（管理端）
-            "/resource/deleteResource",
-            "/resource/changeResourceStatus",
-            "/resource/listResource",
-            // 访问统计（IP/用户明细，仅管理员及以上）
-            "/webInfo/getHistoryInfo",
-            // 后台配置读取（全部配置含非公开项）
-            "/sysConfig/listConfig",
-            // 爱情小屋后台管理
-            "/family/listFamily",
-            "/family/deleteFamily",
-            "/family/changeLoveStatus"
-    ));
-
-    /** 仅主理人可调用的站点配置 / 分类 / 标签接口 */
-    private static final Set<String> BOSS_PATHS = new HashSet<>(Arrays.asList(
-            "/webInfo/updateWebInfo",
-            "/webInfo/saveSort",
-            "/webInfo/updateSort",
-            "/webInfo/deleteSort",
-            "/webInfo/updateLabel",
-            "/webInfo/deleteLabel",
-            "/sysConfig/saveOrUpdateConfig",
-            "/sysConfig/sendTestMail",
-            "/sysConfig/deleteConfig"
-    ));
-
-    /** 3 级作者可调用：发文、改自己的文章、取上传 token、新建标签（普通登录用户上传素材走默认登录校验） */
-    private static final Set<String> AUTHOR_PATHS = new HashSet<>(Arrays.asList(
-            "/article/saveArticle",
-            "/article/updateArticle",
-            "/qiniu/getUpToken",
-            "/webInfo/saveLabel"
-    ));
-
-    /**
-     * 维护模式仍放行的前台接口：只保留登录入口与站点状态本身，
-     * 保证维护期间能登录后台、前端能识别维护状态并展示维护页。
-     */
-    private static final Set<String> MAINTENANCE_ALLOWED = new HashSet<>(Arrays.asList(
-            "/user/login",
-            "/user/regist",
-            "/user/logout",
-            "/user/getCodeForForgetPassword",
-            "/user/getCodeForBind",
-            "/user/updateForForgetPassword",
-            "/webInfo/getWebInfo",
-            "/webInfo/getBossInfo",
-            "/webInfo/getRandomAvatar",
-            "/rss.xml",
-            "/atom.xml",
-            "/sitemap.xml"
-    ));
 
     @Value("${vates.boss-user-id}")
     private Long bossUserId;
@@ -247,7 +78,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         }
         request.setAttribute(USER_ID, userId);
 
-        if (path.startsWith("/admin/")) {
+        if (AuthRules.isAdminScope(path)) {
             int role = resolveRole(userId, authUser);
             request.setAttribute(USER_ROLE, role);
             if (userId == null) {
@@ -255,21 +86,21 @@ public class AuthInterceptor implements HandlerInterceptor {
             }
             if (role == UserRole.AI_OWNER) {
                 // AI 站长：只放行日常内容管理，账号/运维类接口一律拒绝
-                if (!AiStationPermissions.canUseAdminPath(path)) {
+                if (!AuthRules.canAiUseAdmin(path)) {
                     return rejectForbidden(response);
                 }
                 return true;
             }
-            if (!canUseAdminPath(role, path)) {
+            if (!AuthRules.canUseAdminRoute(role, path)) {
                 return rejectForbidden(response);
             }
             return true;
         }
 
-        if (PUBLIC_PATHS.contains(path)) {
+        if (AuthRules.isPublic(path)) {
             // 公开接口：正常运行时不需要区分角色，直接放行（省去登录用户的一次用户表查询）；
             // 维护模式下才需要判断是否为管理员/作者，普通访客按维护拦截
-            if (!maintenanceService.isMaintenanceOn() || MAINTENANCE_ALLOWED.contains(path)) {
+            if (!maintenanceService.isMaintenanceOn() || AuthRules.isMaintenanceAllowed(path)) {
                 return true;
             }
             int role = resolveRole(userId, authUser);
@@ -284,7 +115,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         request.setAttribute(USER_ROLE, role);
 
         // 维护模式：只拦截前台访客（匿名与普通用户）；放行路径与后台角色继续走后续鉴权
-        if (role == UserRole.USER && !MAINTENANCE_ALLOWED.contains(path) && maintenanceService.isMaintenanceOn()) {
+        if (role == UserRole.USER && !AuthRules.isMaintenanceAllowed(path) && maintenanceService.isMaintenanceOn()) {
             return rejectMaintenance(response);
         }
 
@@ -293,26 +124,24 @@ public class AuthInterceptor implements HandlerInterceptor {
             return reject(response, "登录已失效");
         }
 
-        // AI 站长：仅放行 AiStationPermissions 中登记的内容/设置接口，其余一律拒绝
+        // AI 站长：仅放行 AuthRules 中登记的内容/设置接口，其余一律拒绝
         if (role == UserRole.AI_OWNER) {
-            if (!AiStationPermissions.canUseApiPath(path)) {
+            if (!AuthRules.canAiUseApi(path)) {
                 return rejectForbidden(response);
             }
             return true;
         }
 
-        if (ADMIN_PATHS.contains(path) && role > UserRole.ADMIN) {
+        if (AuthRules.isAdminPath(path) && role > UserRole.ADMIN) {
             return rejectForbidden(response);
         }
 
-        if (AUTHOR_PATHS.contains(path) && role > UserRole.AUTHOR) {
+        if (AuthRules.isAuthorPath(path) && role > UserRole.AUTHOR) {
             return rejectForbidden(response);
         }
 
-        if (BOSS_PATHS.contains(path) || "/article/deleteArticle".equals(path)) {
-            if (role != UserRole.BOSS) {
-                return rejectForbidden(response);
-            }
+        if (AuthRules.isBossOnlyPath(path) && role != UserRole.BOSS) {
+            return rejectForbidden(response);
         }
 
         return true;
@@ -373,27 +202,6 @@ public class AuthInterceptor implements HandlerInterceptor {
             return UserRole.BOSS;
         }
         return UserRole.normalize(user.getUserType());
-    }
-
-    /** /admin/** 路由的角色矩阵 */
-    private boolean canUseAdminPath(int role, String path) {
-        if (role == UserRole.BOSS) {
-            return true;
-        }
-        if (role == UserRole.ADMIN) {
-            // 管理员：留言、评论、赞助、自己的文章统计与文章编辑（友链与娱乐接口不在 /admin 下，由 ADMIN_PATHS 控制）
-            return path.startsWith("/admin/comment/")
-                    || path.startsWith("/admin/treeHole/")
-                    || path.startsWith("/admin/sponsor/")
-                    || "/admin/article/user/list".equals(path)
-                    || "/admin/article/getArticleById".equals(path);
-        }
-        if (role == UserRole.AUTHOR) {
-            // 作者：仅自己的文章列表与详情
-            return "/admin/article/user/list".equals(path)
-                    || "/admin/article/getArticleById".equals(path);
-        }
-        return false;
     }
 
     private boolean reject(HttpServletResponse response, String message) throws Exception {

@@ -6,7 +6,7 @@ package com.vates.server.common;
  * 2 管理员（友链、留言、评论、赞助、娱乐）
  * 3 作者（新增/编辑自己的文章）
  * 4 普通用户（无后台权限）
- * 5 AI 站长（站点日常内容/设置编辑，账号与站点开关除外，权限见 AiStationPermissions）
+ * 5 AI 站长（站点日常内容/设置编辑，账号与站点开关除外，权限见 AuthRules）
  */
 public final class UserRole {
 

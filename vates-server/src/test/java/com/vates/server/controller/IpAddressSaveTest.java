@@ -81,17 +81,10 @@ class IpAddressSaveTest {
 
     @BeforeEach
     void setUp() {
-        WebInfoController webInfoController = new WebInfoController(webInfoMapper,
-                org.mockito.Mockito.mock(SortMapper.class), org.mockito.Mockito.mock(LabelMapper.class),
-                articleMapper, userMapper, treeHoleMapper,
-                org.mockito.Mockito.mock(ResourcePathMapper.class),
-                org.mockito.Mockito.mock(com.vates.server.mapper.ResourceMapper.class),
-                org.mockito.Mockito.mock(com.vates.server.mapper.LoveAlbumMapper.class),
-                org.mockito.Mockito.mock(FriendMapper.class),
-                org.mockito.Mockito.mock(FriendMonitorJob.class), org.mockito.Mockito.mock(HistoryMapper.class),
-                commentMapper, ipLocationUtil, new TokenUtil(), OBJECT_MAPPER,
-                new ServerStatusService(),
-                new com.vates.server.common.MaintenanceService(webInfoMapper));
+        com.vates.server.service.SiteInfoService siteInfoService =
+                org.mockito.Mockito.mock(com.vates.server.service.SiteInfoService.class);
+        TreeHoleController webInfoController = new TreeHoleController(
+                new com.vates.server.service.TreeHoleService(treeHoleMapper, userMapper, siteInfoService));
         webInfoMockMvc = MockMvcBuilders.standaloneSetup(webInfoController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
@@ -114,7 +107,6 @@ class IpAddressSaveTest {
     @Test
     @DisplayName("弹幕保存：按 X-Forwarded-For 首段记录客户端 IP，响应不返回 IP")
     void saveTreeHoleRecordsClientIp() throws Exception {
-        when(webInfoMapper.selectById(1L)).thenReturn(null);
         when(treeHoleMapper.insert(any(TreeHole.class))).thenReturn(1);
 
         JsonNode body = perform(webInfoMockMvc, post("/webInfo/saveTreeHole")
