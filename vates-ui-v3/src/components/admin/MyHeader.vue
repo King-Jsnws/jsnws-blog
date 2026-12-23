@@ -229,7 +229,7 @@
         }
 
         this.accountSaving = true;
-        this.$http.post(this.$constant.baseURL + "/admin/user/updateBossAccount", payload, true)
+        this.$http.post("/admin/user/updateBossAccount", payload, true)
           .then(() => {
             this.$store.commit("loadCurrentAdmin", { ...this.admin, username: username, email: email || null });
             this.accountDialog = false;
@@ -249,7 +249,7 @@
           cancelButtonText: "取消",
           type: "warning"
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/user/logout", {}, true).catch(() => {
+          this.$http.get("/user/logout", {}, true).catch(() => {
           });
           this.$store.commit("loadCurrentAdmin", {});
           localStorage.removeItem("adminToken");

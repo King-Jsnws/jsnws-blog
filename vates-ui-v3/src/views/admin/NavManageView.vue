@@ -66,7 +66,7 @@
     },
     methods: {
       getNavConfig() {
-        this.$http.get(this.$constant.baseURL + "/sysConfig/listConfig", {}, true)
+        this.$http.get("/sysConfig/listConfig", {}, true)
           .then((res) => {
             const list = this.$common.isEmpty(res.data) ? [] : res.data;
             const target = list.find((item) => item.configKey === "navConfig");
@@ -123,7 +123,7 @@
           }
         });
         this.saving = true;
-        this.$http.post(this.$constant.baseURL + "/sysConfig/saveOrUpdateConfig", {
+        this.$http.post("/sysConfig/saveOrUpdateConfig", {
           id: this.configId,
           configName: "前台导航配置",
           configKey: "navConfig",
@@ -147,7 +147,7 @@
         });
       },
       refreshStoreSysConfig() {
-        this.$http.get(this.$constant.baseURL + "/sysConfig/listSysConfig")
+        this.$http.get("/sysConfig/listSysConfig")
           .then((res) => {
             this.$store.commit("loadSysConfig", this.$common.isEmpty(res.data) ? {} : res.data);
           })

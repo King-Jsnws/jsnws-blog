@@ -757,7 +757,7 @@
         }
         if (comment._liking) return;
         comment._liking = true;
-        this.$http.post(this.$constant.baseURL + "/comment/likeComment", { commentId: comment.id })
+        this.$http.post("/comment/likeComment", { commentId: comment.id })
           .then((res) => {
             const data = res.data || {};
             comment.likeCount = Number(data.likeCount) || 0;
@@ -774,7 +774,7 @@
           });
       },
       getTotal() {
-        this.$http.get(this.$constant.baseURL + "/comment/getCommentCount", {source: this.source, type: this.type})
+        this.$http.get("/comment/getCommentCount", {source: this.source, type: this.type})
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.total = res.data;
@@ -887,7 +887,7 @@
           commentType: this.type,
           floorCommentId: item.id
         };
-        this.$http.post(this.$constant.baseURL + "/comment/listComment", pagination)
+        this.$http.post("/comment/listComment", pagination)
           .then((res) => {
             item.childLoading = false;
             if (!this.$common.isEmpty(res.data) && !this.$common.isEmpty(res.data.records)) {
@@ -923,7 +923,7 @@
           commentType: this.type,
           floorCommentId: null
         };
-        this.$http.post(this.$constant.baseURL + "/comment/listComment", pagination)
+        this.$http.post("/comment/listComment", pagination)
           .then((res) => {
             this.listLoading = false;
             if (!this.$common.isEmpty(res.data) && !this.$common.isEmpty(res.data.records)) {
@@ -972,7 +972,7 @@
         if (pagination.floorCommentId == null) {
           pagination.sortType = this.sortType;
         }
-        this.$http.post(this.$constant.baseURL + "/comment/listComment", pagination)
+        this.$http.post("/comment/listComment", pagination)
           .then((res) => {
             if (!this.$common.isEmpty(res.data) && !this.$common.isEmpty(res.data.records)) {
               if (this.$common.isEmpty(floorComment)) {
@@ -1048,7 +1048,7 @@
           commentContent: commentContent
         };
 
-        this.$http.post(this.$constant.baseURL + "/comment/saveComment", comment)
+        this.$http.post("/comment/saveComment", comment)
           .then((res) => {
             this.$message({
               type: 'success',
@@ -1087,7 +1087,7 @@
         // 发表回复后强制展开该楼并补齐剩余回复，保证自己刚发的回复一定可见
         floorComment.childExpanded = true;
 
-        this.$http.post(this.$constant.baseURL + "/comment/saveComment", comment)
+        this.$http.post("/comment/saveComment", comment)
           .then((res) => {
             this.$message({
               type: 'success',
@@ -1136,7 +1136,7 @@
       // 置顶 / 取消置顶：仅站长可见入口，成功后回到第一页重新拉取列表
       toggleTop(item) {
         const top = item.isTop !== 1;
-        this.$http.post(this.$constant.baseURL + "/comment/topComment", {
+        this.$http.post("/comment/topComment", {
           id: item.id,
           top: top
         })
@@ -1257,7 +1257,7 @@
           commentType: this.type,
           floorCommentId: item.id
         };
-        this.$http.post(this.$constant.baseURL + "/comment/listComment", pagination)
+        this.$http.post("/comment/listComment", pagination)
           .then((res) => {
             item.artChildLoading = false;
             if (!this.$common.isEmpty(res.data) && !this.$common.isEmpty(res.data.records)) {
@@ -1293,7 +1293,7 @@
           commentType: this.type,
           floorCommentId: null
         };
-        this.$http.post(this.$constant.baseURL + "/comment/listComment", pagination)
+        this.$http.post("/comment/listComment", pagination)
           .then((res) => {
             this.artListLoading = false;
             if (!this.$common.isEmpty(res.data) && !this.$common.isEmpty(res.data.records)) {
@@ -1366,7 +1366,7 @@
         };
         // 该楼保持展开，拉取第一页后再补齐剩余回复，保证刚发的回复可见
         floorComment.artChildExpanded = true;
-        this.$http.post(this.$constant.baseURL + "/comment/saveComment", comment)
+        this.$http.post("/comment/saveComment", comment)
           .then((res) => {
             this.$message({
               type: 'success',
@@ -1391,7 +1391,7 @@
           commentType: this.type,
           floorCommentId: item.id
         };
-        this.$http.post(this.$constant.baseURL + "/comment/listComment", pagination)
+        this.$http.post("/comment/listComment", pagination)
           .then((res) => {
             if (!this.$common.isEmpty(res.data) && !this.$common.isEmpty(res.data.records)) {
               item.childComments = res.data;

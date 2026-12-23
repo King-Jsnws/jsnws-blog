@@ -67,7 +67,7 @@
           isAdmin: true
         };
 
-        this.$http.post(this.$constant.baseURL + "/user/login", user, true, false)
+        this.$http.post("/user/login", user, true, false)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               localStorage.setItem("adminToken", res.data.accessToken);

@@ -533,11 +533,11 @@
         if (!this.$common.isEmpty(this.article.labelId)) {
           params.labelId = this.article.labelId;
         }
-        this.$http.post(this.$constant.baseURL + "/article/listArticle", params)
+        this.$http.post("/article/listArticle", params)
           .then((res) => {
             merge(res.data && res.data.records);
             if (this.relatedArticles.length < 3 && !this.$common.isEmpty(this.article.sortId)) {
-              return this.$http.post(this.$constant.baseURL + "/article/listArticle", {
+              return this.$http.post("/article/listArticle", {
                 current: 1,
                 size: 6,
                 sortId: this.article.sortId
@@ -577,7 +577,7 @@
           cancelButtonText: '取消',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/user/subscribe", {
+          this.$http.get("/user/subscribe", {
             labelId: this.article.labelId,
             flag: !this.subscribe
           })
@@ -626,7 +626,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/weiYan/deleteWeiYan", {id: id})
+          this.$http.get("/weiYan/deleteWeiYan", {id: id})
             .then((res) => {
               this.$message({
                 type: 'success',
@@ -654,7 +654,7 @@
           source: this.article.id
         };
 
-        this.$http.post(this.$constant.baseURL + "/weiYan/saveNews", weiYan)
+        this.$http.post("/weiYan/saveNews", weiYan)
           .then((res) => {
             this.weiYanDialogVisible = false;
             this.newsTime = "";
@@ -668,7 +668,7 @@
           });
       },
       getNews() {
-        this.$http.post(this.$constant.baseURL + "/weiYan/listNews", {
+        this.$http.post("/weiYan/listNews", {
           current: 1,
           size: 9999,
           source: this.article.id
@@ -729,7 +729,7 @@
         const key = this.routeSlug;
         // 旧的 /article/{数字id} 仍按 id 查询，成功后再替换成 slug 地址
         const isLegacyId = /^\d+$/.test(key);
-        const url = this.$constant.baseURL + (isLegacyId ? "/article/getArticleById" : "/article/getArticleBySlug");
+        const url = isLegacyId ? "/article/getArticleById" : "/article/getArticleBySlug";
         const params = isLegacyId ? {id: key, password: password} : {slug: key, password: password};
         this.$http.get(url, params)
           .then((res) => {

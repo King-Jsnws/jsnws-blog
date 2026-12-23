@@ -252,7 +252,7 @@
       },
       // 统计接口公开可读；失败时保持空位，不显示假数据
       getHistoryInfo() {
-        sharedGet(this.$http, this.$constant.baseURL + '/webInfo/getVisitSummary').then((res) => {
+        sharedGet(this.$http, '/webInfo/getVisitSummary').then((res) => {
           if (!this.$common.isEmpty(res.data)) {
             this.historyInfo = res.data
           }
@@ -264,7 +264,7 @@
       },
       // 在线心跳：只更新人数，失败静默（不打扰访客）
       heartbeat() {
-        this.$http.get(this.$constant.baseURL + '/online/heartbeat')
+        this.$http.get('/online/heartbeat')
           .then((res) => {
             if (res && res.data) {
               this.onlineCount = Number(res.data.count) || 0
@@ -276,7 +276,7 @@
       // 打开在线列表：同时刷新人数与明细
       openOnline() {
         this.onlineVisible = true
-        this.$http.get(this.$constant.baseURL + '/online/list')
+        this.$http.get('/online/list')
           .then((res) => {
             if (res && res.data) {
               this.onlineCount = Number(res.data.count) || 0

@@ -113,7 +113,7 @@
           this.loaded = true;
           return;
         }
-        this.$http.get(this.$constant.baseURL + "/webInfo/getSortInfo")
+        this.$http.get("/webInfo/getSortInfo")
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.$store.commit("loadSortInfo", res.data);
@@ -127,7 +127,7 @@
       },
       // 右栏统计 / 日历 / 贡献图需要全量文章（与归档页同一数据源）
       loadArticles() {
-        fetchAllArticles(this.$http, this.$constant)
+        fetchAllArticles(this.$http)
           .then((articles) => {
             this.articles = articles;
           })

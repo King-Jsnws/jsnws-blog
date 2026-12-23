@@ -147,7 +147,7 @@
 
     methods: {
       getSortAndLabel() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/listSortAndLabel")
+        this.$http.get("/webInfo/listSortAndLabel")
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.sorts = res.data.sorts;
@@ -180,7 +180,7 @@
         } else {
           url = "/admin/article/user/list";
         }
-        this.$http.post(this.$constant.baseURL + url, this.pagination, true)
+        this.$http.post(url, this.pagination, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.articles = res.data.records;
@@ -226,7 +226,7 @@
             isTop: article.isTop
           }
         }
-        this.$http.get(this.$constant.baseURL + "/admin/article/changeArticleStatus", param, true)
+        this.$http.get("/admin/article/changeArticleStatus", param, true)
           .then((res) => {
             if (flag === 1) {
               this.$message({
@@ -256,7 +256,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/article/deleteArticle", {id: item.id}, true)
+          this.$http.get("/article/deleteArticle", {id: item.id}, true)
             .then((res) => {
               this.pagination.current = 1;
               this.getArticles();

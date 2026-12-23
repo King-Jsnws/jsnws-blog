@@ -375,16 +375,15 @@
       },
 
       async loadDashboard() {
-        const base = this.$constant.baseURL;
         const articleUrl = this.isBoss ? "/admin/article/boss/list" : "/admin/article/user/list";
         const commentUrl = this.isBoss ? "/admin/comment/boss/list" : "/admin/comment/user/list";
         const visitUrl = this.canViewVisitDetail ? "/webInfo/getHistoryInfo" : "/webInfo/getVisitSummary";
 
         const results = await Promise.allSettled([
-          this.$http.post(base + articleUrl, {current: 1, size: 5}, true),
-          this.$http.post(base + commentUrl, {current: 1, size: 6}, true),
-          this.$http.get(base + "/webInfo/listSortAndLabel", {}, true),
-          this.$http.get(base + visitUrl, {}, true)
+          this.$http.post(articleUrl, {current: 1, size: 5}, true),
+          this.$http.post(commentUrl, {current: 1, size: 6}, true),
+          this.$http.get("/webInfo/listSortAndLabel", {}, true),
+          this.$http.get(visitUrl, {}, true)
         ]);
 
         const articleRes = results[0];
@@ -412,7 +411,7 @@
         }
 
         if (this.isBoss) {
-          this.$http.post(base + "/admin/user/list", {current: 1, size: 1}, true)
+          this.$http.post("/admin/user/list", {current: 1, size: 1}, true)
             .then((res) => {
               if (res.data) {
                 this.metrics.user = res.data.total;

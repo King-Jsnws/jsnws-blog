@@ -132,7 +132,7 @@
           this.loaded = true;
           return;
         }
-        this.$http.get(this.$constant.baseURL + "/webInfo/getSortInfo")
+        this.$http.get("/webInfo/getSortInfo")
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.$store.commit("loadSortInfo", res.data);

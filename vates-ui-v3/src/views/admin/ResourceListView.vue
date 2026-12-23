@@ -168,7 +168,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.post(this.$constant.baseURL + "/resource/deleteResource", {path: item.path}, true, false)
+          this.$http.post("/resource/deleteResource", {path: item.path}, true, false)
             .then((res) => {
               this.pagination.current = 1;
               this.getResources();
@@ -254,7 +254,7 @@
         this.getResources();
       },
       getResources() {
-        this.$http.post(this.$constant.baseURL + "/resource/listResource", this.pagination, true)
+        this.$http.post("/resource/listResource", this.pagination, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.resources = res.data.records;
@@ -269,7 +269,7 @@
           });
       },
       changeStatus(item) {
-        this.$http.get(this.$constant.baseURL + "/resource/changeResourceStatus", {
+        this.$http.get("/resource/changeResourceStatus", {
           id: item.id,
           flag: item.status
         }, true)

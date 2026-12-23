@@ -73,7 +73,7 @@
     methods: {
       getMessages() {
         let url = this.isBoss ? "/admin/comment/boss/list" : "/admin/comment/user/list";
-        this.$http.post(this.$constant.baseURL + url, this.pagination, true)
+        this.$http.post(url, this.pagination, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.messages = res.data.records;
@@ -99,7 +99,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + url, {id: item.id}, true)
+          this.$http.get(url, {id: item.id}, true)
             .then(() => {
               this.pagination.current = 1;
               this.getMessages();

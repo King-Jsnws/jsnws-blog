@@ -384,7 +384,7 @@
         this.getUsers();
       },
       getUsers() {
-        this.$http.post(this.$constant.baseURL + "/admin/user/list", this.pagination, true)
+        this.$http.post("/admin/user/list", this.pagination, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.users = res.data.records;
@@ -399,7 +399,7 @@
           });
       },
       changeUserStatus(user) {
-        this.$http.get(this.$constant.baseURL + "/admin/user/changeUserStatus", {
+        this.$http.get("/admin/user/changeUserStatus", {
           userId: user.id,
           flag: user.userStatus
         }, true)
@@ -426,7 +426,7 @@
           return;
         }
         user.admireSaving = true;
-        this.$http.post(this.$constant.baseURL + "/admin/sponsor/save", {
+        this.$http.post("/admin/sponsor/save", {
           name: this.$common.isEmpty(user.nickname) ? user.username : user.nickname,
           avatar: user.avatar,
           amount: amount,
@@ -500,7 +500,7 @@
         }
         const userId = this.usernameForm.id;
         this.usernameSaving = true;
-        this.$http.get(this.$constant.baseURL + "/admin/user/updateUsername", {
+        this.$http.get("/admin/user/updateUsername", {
           userId: userId,
           username: value
         }, true)
@@ -569,7 +569,7 @@
         }
         const userId = this.websiteForm.id;
         this.websiteSaving = true;
-        this.$http.get(this.$constant.baseURL + "/admin/user/updateWebsite", {
+        this.$http.get("/admin/user/updateWebsite", {
           userId: userId,
           website: value
         }, true)
@@ -633,7 +633,7 @@
           const nickname = this.createForm.nickname.trim();
           const password = this.createForm.password.trim();
           this.createSaving = true;
-          this.$http.post(this.$constant.baseURL + "/admin/user/create", {
+          this.$http.post("/admin/user/create", {
             username: username,
             nickname: nickname,
             password: this.$common.encrypt(password),
@@ -673,7 +673,7 @@
         this.editVisible = false;
       },
       saveEdit() {
-        this.$http.get(this.$constant.baseURL + "/admin/user/changeUserType", {
+        this.$http.get("/admin/user/changeUserType", {
           userId: this.changeUser.id,
           userType: this.changeUser.userType
         }, true)

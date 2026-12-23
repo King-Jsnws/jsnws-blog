@@ -126,7 +126,7 @@
       loadDevices() {
         this.loading = true
         this.error = ''
-        this.$http.get(this.$constant.baseURL + '/webInfo/listDevice')
+        this.$http.get('/webInfo/listDevice')
           .then((res) => {
             this.devices = this.$common.isEmpty(res.data) ? [] : res.data
           })

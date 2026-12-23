@@ -217,7 +217,7 @@
       loadArticles() {
         this.loading = true
         this.error = ''
-        fetchAllArticles(this.$http, this.$constant)
+        fetchAllArticles(this.$http)
           .then((articles) => {
             this.articles = articles
           })

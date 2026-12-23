@@ -13,10 +13,10 @@ const CACHE_TTL = 15000
 const cache = new Map()
 const inflight = new Map()
 
-export function fetchAllArticles(http, constant, options = {}) {
+export function fetchAllArticles(http, options = {}) {
   const size = options.size || 100
   const maxPage = options.maxPage || 20
-  const url = constant.baseURL + (options.full ? '/article/listArticle' : '/article/listArticleBrief')
+  const url = options.full ? '/article/listArticle' : '/article/listArticleBrief'
   const key = url + '|' + size + '|' + maxPage
 
   const hit = cache.get(key)

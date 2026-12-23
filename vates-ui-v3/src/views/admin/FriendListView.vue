@@ -426,7 +426,7 @@
       },
       // 本站友链信息：读 sys_config，缺省回落到前端常量（保持原有展示不变）
       getSiteInfo() {
-        this.$http.get(this.$constant.baseURL + "/sysConfig/listFriendConfig", {}, true)
+        this.$http.get("/sysConfig/listFriendConfig", {}, true)
           .then((res) => {
             const list = this.$common.isEmpty(res.data) ? [] : res.data;
             const map = {};
@@ -471,7 +471,7 @@
           ["friendRssUrl", "友链 RSS 地址", this.siteForm.friendRssUrl],
           ["friendScreenshotUrl", "友链站点主页截图地址", this.siteForm.friendScreenshotUrl]
         ];
-        const tasks = items.map((item) => this.$http.post(this.$constant.baseURL + "/sysConfig/saveFriendConfig", {
+        const tasks = items.map((item) => this.$http.post("/sysConfig/saveFriendConfig", {
           id: this.siteConfigIds[item[0]] || null,
           configName: item[1],
           configKey: item[0],
@@ -495,7 +495,7 @@
       },
       // 同步到 Vuex，前台友链页无需刷新即可拿到最新配置
       refreshStoreSysConfig() {
-        this.$http.get(this.$constant.baseURL + "/sysConfig/listSysConfig")
+        this.$http.get("/sysConfig/listSysConfig")
           .then((res) => {
             this.$store.commit("loadSysConfig", this.$common.isEmpty(res.data) ? {} : res.data);
           })
@@ -503,7 +503,7 @@
           });
       },
       getFriends() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/listAdminFriend", {}, true)
+        this.$http.get("/webInfo/listAdminFriend", {}, true)
           .then((res) => {
             this.allFriends = this.$common.isEmpty(res.data) ? [] : res.data;
           })
@@ -522,7 +522,7 @@
           type: status === 1 ? 'success' : 'warning',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/webInfo/auditFriend",
+          this.$http.get("/webInfo/auditFriend",
             {id: friend.id, status: status}, true)
             .then(() => {
               this.getFriends();
@@ -554,7 +554,7 @@
         this.recommendVisible = true;
       },
       submitRecommend() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/recommendFriend",
+        this.$http.get("/webInfo/recommendFriend",
           {id: this.recommendForm.id, recommended: 1, label: this.recommendForm.label || ""}, true)
           .then(() => {
             this.recommendVisible = false;
@@ -578,7 +578,7 @@
           type: 'warning',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/webInfo/recommendFriend",
+          this.$http.get("/webInfo/recommendFriend",
             {id: friend.id, recommended: 0}, true)
             .then(() => {
               this.getFriends();
@@ -617,7 +617,7 @@
         }
         let data = Object.assign({}, this.form);
         let url = data.id ? "/webInfo/updateFriend" : "/webInfo/saveFriend";
-        this.$http.post(this.$constant.baseURL + url, data, true)
+        this.$http.post(url, data, true)
           .then(() => {
             this.handleClose();
             this.getFriends();
@@ -640,7 +640,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/webInfo/deleteFriend", {id: friend.id}, true)
+          this.$http.get("/webInfo/deleteFriend", {id: friend.id}, true)
             .then(() => {
               this.getFriends();
               this.$message({

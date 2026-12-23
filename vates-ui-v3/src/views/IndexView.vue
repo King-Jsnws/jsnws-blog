@@ -299,7 +299,7 @@
       },
 
       async getArticles() {
-        await this.$http.post(this.$constant.baseURL + "/article/listArticle", this.pagination)
+        await this.$http.post("/article/listArticle", this.pagination)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.articles = this.articles.concat(res.data.records);
@@ -315,7 +315,7 @@
       },
       // 首页展示线上全部已发布文章：先取总数，再按总数一次性取回，不受分类或条数限制
       async getHomeArticles() {
-        const url = this.$constant.baseURL + "/article/listArticle";
+        const url = "/article/listArticle";
         try {
           const first = await this.$http.post(url, { current: 1, size: 1, searchKey: "" });
           const total = Number(first.data && first.data.total) || 0;

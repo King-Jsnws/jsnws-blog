@@ -478,7 +478,7 @@
       afterFirstPaint(() => {
         this.loadChangelogVersion();
         if (!this.articles.length) {
-          fetchAllArticles(this.$http, this.$constant)
+          fetchAllArticles(this.$http)
             .then((articles) => {
               this.localArticles = articles;
             })
@@ -499,7 +499,7 @@
       },
       // 版本号跟随更新日志：接口不可用或没有版本字段时展示静态兜底
       loadChangelogVersion() {
-        sharedGet(this.$http, this.$constant.baseURL + '/webInfo/listChangelog')
+        sharedGet(this.$http, '/webInfo/listChangelog')
           .then((res) => {
             const list = Array.isArray(res.data) ? res.data : [];
             const latest = list.find(item => item && String(item.version || '').trim());

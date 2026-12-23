@@ -428,7 +428,7 @@
         this.randomCover.push(res);
       },
       changeWebStatus(webInfo) {
-        this.$http.post(this.$constant.baseURL + "/webInfo/updateWebInfo", {
+        this.$http.post("/webInfo/updateWebInfo", {
           id: webInfo.id,
           status: webInfo.status
         }, true)
@@ -447,7 +447,7 @@
           });
       },
       changePrinterEnabled(val) {
-        this.$http.post(this.$constant.baseURL + "/sysConfig/saveOrUpdateConfig", {
+        this.$http.post("/sysConfig/saveOrUpdateConfig", {
           id: this.printerConfigId,
           configName: "首页诗句",
           configKey: "printerEnabled",
@@ -471,7 +471,7 @@
           });
       },
       changeTitleEnabled(val) {
-        this.$http.post(this.$constant.baseURL + "/sysConfig/saveOrUpdateConfig", {
+        this.$http.post("/sysConfig/saveOrUpdateConfig", {
           id: this.titleConfigId,
           configName: "首屏标题",
           configKey: "titleEnabled",
@@ -495,7 +495,7 @@
           });
       },
       changeAvatarGlowEnabled(val) {
-        this.$http.post(this.$constant.baseURL + "/sysConfig/saveOrUpdateConfig", {
+        this.$http.post("/sysConfig/saveOrUpdateConfig", {
           id: this.avatarGlowConfigId,
           configName: "头像呼吸光环",
           configKey: "avatarGlowEnabled",
@@ -543,7 +543,7 @@
         this.grayDates.splice(index, 1);
       },
       saveGrayMode() {
-        this.$http.post(this.$constant.baseURL + "/sysConfig/saveOrUpdateConfig", {
+        this.$http.post("/sysConfig/saveOrUpdateConfig", {
           id: this.grayConfigId,
           configName: "网站灰度",
           configKey: "grayMode",
@@ -568,7 +568,7 @@
             });
           });
       },
-      getWebInfo() {        this.$http.get(this.$constant.baseURL + "/admin/webInfo/getAdminWebInfo", {}, true)
+      getWebInfo() {        this.$http.get("/admin/webInfo/getAdminWebInfo", {}, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.webInfo.id = res.data.id;
@@ -602,7 +602,7 @@
           });
       },
       getSysConfig() {
-        this.$http.get(this.$constant.baseURL + "/sysConfig/listConfig", {}, true)
+        this.$http.get("/sysConfig/listConfig", {}, true)
           .then((res) => {
             const list = this.$common.isEmpty(res.data) ? [] : res.data;
             const beian = list.find((item) => item.configKey === "beian");
@@ -663,7 +663,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          let tasks = [this.$http.post(this.$constant.baseURL + "/webInfo/updateWebInfo", {
+          let tasks = [this.$http.post("/webInfo/updateWebInfo", {
             id: this.webInfo.id,
             footer: this.webInfo.footer
           }, true)];
@@ -708,7 +708,7 @@
         if (!id && !value) {
           return null;
         }
-        return this.$http.post(this.$constant.baseURL + "/sysConfig/saveOrUpdateConfig", {
+        return this.$http.post("/sysConfig/saveOrUpdateConfig", {
           id: id,
           configName: name,
           configKey: key,
@@ -717,7 +717,7 @@
         }, true);
       },
       refreshStoreSysConfig() {
-        this.$http.get(this.$constant.baseURL + "/sysConfig/listSysConfig")
+        this.$http.get("/sysConfig/listSysConfig")
           .then((res) => {
             this.$store.commit("loadSysConfig", this.$common.isEmpty(res.data) ? {} : res.data);
           });
@@ -820,7 +820,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.post(this.$constant.baseURL + "/webInfo/updateWebInfo", value, true)
+          this.$http.post("/webInfo/updateWebInfo", value, true)
             .then((res) => {
               this.getWebInfo();
               this.refreshStoreWebInfo();

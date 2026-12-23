@@ -782,7 +782,7 @@
         this.showAdmireDialog = true;
       },
       getAdmire() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/getAdmire")
+        this.$http.get("/webInfo/getAdmire")
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.admires = res.data;
@@ -796,7 +796,7 @@
           });
       },
       getMusic() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/listMusic")
+        this.$http.get("/webInfo/listMusic")
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.musicData = res.data;

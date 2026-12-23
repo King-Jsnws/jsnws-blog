@@ -660,7 +660,7 @@
           floorCommentId: null,
           sortType: this.sortType
         };
-        this.$http.post(this.$constant.baseURL + "/comment/listComment", pagination)
+        this.$http.post("/comment/listComment", pagination)
           .then((res) => {
             this.listLoading = false;
             const data = res.data || {};
@@ -707,7 +707,7 @@
         this.getComments(true);
       },
       getTotal() {
-        this.$http.get(this.$constant.baseURL + "/comment/getCommentCount", {
+        this.$http.get("/comment/getCommentCount", {
           source: this.source,
           type: "message"
         })
@@ -763,7 +763,7 @@
           commentType: "message",
           floorCommentId: item.id
         };
-        this.$http.post(this.$constant.baseURL + "/comment/listComment", pagination)
+        this.$http.post("/comment/listComment", pagination)
           .then((res) => {
             item.childLoading = false;
             if (!this.$common.isEmpty(res.data) && !this.$common.isEmpty(res.data.records)) {
@@ -797,7 +797,7 @@
           return;
         }
         comment._liking = true;
-        this.$http.post(this.$constant.baseURL + "/comment/likeComment", { commentId: comment.id })
+        this.$http.post("/comment/likeComment", { commentId: comment.id })
           .then((res) => {
             const data = res.data || {};
             comment.likeCount = Number(data.likeCount) || 0;
@@ -898,7 +898,7 @@
         formData.append("file", file);
         formData.append("type", "comment");
         formData.append("storeType", "local");
-        this.$http.upload(this.$constant.baseURL + "/resource/upload", formData, false)
+        this.$http.upload("/resource/upload", formData, false)
           .then((res) => {
             if (this.$common.isEmpty(res.data)) {
               this.$message({
@@ -939,7 +939,7 @@
           payload.email = (this.guest.email || "").trim();
           payload.website = (this.guest.website || "").trim();
         }
-        this.$http.post(this.$constant.baseURL + "/comment/saveComment", payload)
+        this.$http.post("/comment/saveComment", payload)
           .then(() => {
             this.$message({
               type: "success",
@@ -985,7 +985,7 @@
           });
           return;
         }
-        this.$http.post(this.$constant.baseURL + "/comment/saveComment", {
+        this.$http.post("/comment/saveComment", {
           source: this.source,
           commentType: "message",
           floorCommentId: floorComment.id,
@@ -1020,7 +1020,7 @@
           commentType: "message",
           floorCommentId: item.id
         };
-        this.$http.post(this.$constant.baseURL + "/comment/listComment", pagination)
+        this.$http.post("/comment/listComment", pagination)
           .then((res) => {
             if (!this.$common.isEmpty(res.data) && !this.$common.isEmpty(res.data.records)) {
               item.childComments = res.data;
@@ -1040,7 +1040,7 @@
       // 置顶 / 取消置顶：仅站长可见入口
       toggleTop(item) {
         const top = item.isTop !== 1;
-        this.$http.post(this.$constant.baseURL + "/comment/topComment", {
+        this.$http.post("/comment/topComment", {
           id: item.id,
           top: top
         })

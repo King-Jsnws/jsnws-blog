@@ -135,7 +135,7 @@
           return;
         }
         this.loading = true;
-        this.$http.post(this.$constant.baseURL + "/admin/treeHole/list", {
+        this.$http.post("/admin/treeHole/list", {
           current: this.pagination.current,
           size: this.pagination.size,
           category: this.filters.category,
@@ -183,7 +183,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/admin/treeHole/delete", {id: item.id}, true)
+          this.$http.get("/admin/treeHole/delete", {id: item.id}, true)
             .then(() => {
               // 删除当前页最后一条时回到上一页，避免停留在空页
               if (this.messages.length === 1 && this.pagination.current > 1) {

@@ -105,7 +105,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/sysConfig/deleteConfig", {id: id}, true)
+          this.$http.get("/sysConfig/deleteConfig", {id: id}, true)
             .then((res) => {
               this.$message({
                 message: "删除成功！",
@@ -138,7 +138,7 @@
           return;
         }
 
-        this.$http.post(this.$constant.baseURL + "/sysConfig/saveOrUpdateConfig", this.config, true)
+        this.$http.post("/sysConfig/saveOrUpdateConfig", this.config, true)
           .then((res) => {
             this.$message({
               message: "保存成功！",
@@ -173,7 +173,7 @@
         this.configDialog = false;
       },
       getConfigInfo() {
-        this.$http.get(this.$constant.baseURL + "/sysConfig/listConfig", {}, true)
+        this.$http.get("/sysConfig/listConfig", {}, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.configList = res.data;

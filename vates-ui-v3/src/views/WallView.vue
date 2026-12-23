@@ -288,7 +288,7 @@
       // 留言墙数据：站内留言墙接口（树洞留言），与留言页留言板的 comment 接口不共用
       getMessages() {
         this.loading = true;
-        this.$http.get(this.$constant.baseURL + "/webInfo/listTreeHole")
+        this.$http.get("/webInfo/listTreeHole")
           .then((res) => {
             this.messages = Array.isArray(res.data) ? res.data : [];
             this.loading = false;
@@ -461,7 +461,7 @@
           payload.email = this.composeEmail.trim();
         }
         this.composing = true;
-        this.$http.post(this.$constant.baseURL + "/webInfo/saveTreeHole", payload)
+        this.$http.post("/webInfo/saveTreeHole", payload)
           .then(() => {
             this.composing = false;
             this.composeOpen = false;

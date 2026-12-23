@@ -431,7 +431,7 @@
         }
       },
       getSyncStatus() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/getAnimeSyncStatus")
+        this.$http.get("/webInfo/getAnimeSyncStatus")
           .then((res) => {
             const data = res.data || {};
             this.syncStatus = {
@@ -446,7 +446,7 @@
           });
       },
       getAnime() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/listAnime")
+        this.$http.get("/webInfo/listAnime")
           .then((res) => {
             if (this.$common.isEmpty(res.data)) {
               this.animeList = [];

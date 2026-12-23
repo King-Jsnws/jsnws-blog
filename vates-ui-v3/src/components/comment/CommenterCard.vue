@@ -287,7 +287,7 @@
         this.card = null
         const url = isGuest ? "/comment/card/guest" : "/comment/card"
         const params = isGuest ? {commentId} : {userId}
-        this.$http.get(this.$constant.baseURL + url, params)
+        this.$http.get(url, params)
           .then((res) => {
             if (token !== this.requestToken) {
               return

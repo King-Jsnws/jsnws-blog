@@ -228,7 +228,7 @@
           size: this.pagination.size,
           searchKey: this.searchKey
         };
-        this.$http.post(this.$constant.baseURL + "/admin/sponsor/list", params, true)
+        this.$http.post("/admin/sponsor/list", params, true)
           .then((res) => {
             if (this.$common.isEmpty(res.data)) {
               this.recordList = [];
@@ -278,7 +278,7 @@
         }
         let data = Object.assign({}, this.form);
         let url = data.id ? "/admin/sponsor/update" : "/admin/sponsor/save";
-        this.$http.post(this.$constant.baseURL + url, data, true)
+        this.$http.post(url, data, true)
           .then(() => {
             this.handleClose();
             this.getRecords();
@@ -301,7 +301,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/admin/sponsor/delete", {id: record.id}, true)
+          this.$http.get("/admin/sponsor/delete", {id: record.id}, true)
             .then(() => {
               this.getRecords();
               this.$message({
@@ -323,7 +323,7 @@
         });
       },
       getRewardConfig() {
-        this.$http.get(this.$constant.baseURL + "/admin/webInfo/getAdminWebInfo", {}, true)
+        this.$http.get("/admin/webInfo/getAdminWebInfo", {}, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.webInfoId = res.data.id || 1;
@@ -346,7 +346,7 @@
           center: true
         }).then(() => {
           this.rewardSaving = true;
-          this.$http.post(this.$constant.baseURL + "/webInfo/updateWebInfo", {
+          this.$http.post("/webInfo/updateWebInfo", {
             id: this.webInfoId,
             wechatReward: this.wechatReward,
             alipay: this.alipay

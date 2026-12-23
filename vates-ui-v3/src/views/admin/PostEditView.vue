@@ -797,7 +797,7 @@
         }
       },
       saveLocal(fd, done) {
-        this.$http.upload(this.$constant.baseURL + "/resource/upload", fd, true)
+        this.$http.upload("/resource/upload", fd, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               done(res.data);
@@ -811,7 +811,7 @@
           });
       },
       saveQiniu(fd, done) {
-        this.$http.get(this.$constant.baseURL + "/qiniu/getUpToken", {key: fd.get("key")}, true)
+        this.$http.get("/qiniu/getUpToken", {key: fd.get("key")}, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               fd.append("token", res.data);
@@ -859,7 +859,7 @@
       },
       // 拉取分类与标签全量数据，供标签下拉按分类过滤
       loadLabels() {
-        return this.$http.get(this.$constant.baseURL + "/webInfo/listSortAndLabel")
+        return this.$http.get("/webInfo/listSortAndLabel")
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.sorts = res.data.sorts;
@@ -923,7 +923,7 @@
         }
         const sortId = this.article.sortId;
         this.labelCreating = true;
-        this.$http.post(this.$constant.baseURL + "/webInfo/saveLabel", {
+        this.$http.post("/webInfo/saveLabel", {
           sortId: sortId,
           labelName: name,
           labelDescription: ""
@@ -957,7 +957,7 @@
           });
       },
       getArticle() {
-        this.$http.get(this.$constant.baseURL + "/admin/article/getArticleById", {id: this.id}, true)
+        this.$http.get("/admin/article/getArticleById", {id: this.id}, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.article = res.data;
@@ -1015,7 +1015,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.post(this.$constant.baseURL + url, value, true)
+          this.$http.post(url, value, true)
             .then((res) => {
               this.$message({
                 message: "保存成功！",

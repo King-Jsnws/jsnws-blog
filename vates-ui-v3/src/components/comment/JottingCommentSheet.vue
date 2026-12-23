@@ -300,7 +300,7 @@
           // 点赞多的排前面；点赞数相同按时间倒序（后端 hot 排序）
           sortType: 'hot'
         }
-        this.$http.post(this.$constant.baseURL + '/comment/listComment', pagination)
+        this.$http.post('/comment/listComment', pagination)
           .then((res) => {
             const data = res.data || {}
             const records = data.records || []
@@ -332,7 +332,7 @@
           commentType: 'jotting',
           floorCommentId: item.id
         }
-        this.$http.post(this.$constant.baseURL + '/comment/listComment', pagination)
+        this.$http.post('/comment/listComment', pagination)
           .then((res) => {
             const records = (res.data && res.data.records) || []
             item.childComments = (item.childComments || []).concat(records)
@@ -530,7 +530,7 @@
           payload.parentUserId = this.replyTarget.userId
         }
         this.submitting = true
-        this.$http.post(this.$constant.baseURL + '/comment/saveComment', payload)
+        this.$http.post('/comment/saveComment', payload)
           .then(() => {
             this.$message({ message: '发送成功', type: 'success' })
             this.draft = ''
@@ -558,7 +558,7 @@
           return
         }
         this.likingIds[comment.id] = true
-        this.$http.post(this.$constant.baseURL + '/comment/likeComment', { commentId: comment.id })
+        this.$http.post('/comment/likeComment', { commentId: comment.id })
           .then((res) => {
             const data = res.data || {}
             comment.likeCount = Number(data.likeCount) || 0

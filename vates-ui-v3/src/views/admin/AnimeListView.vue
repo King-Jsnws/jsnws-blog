@@ -271,7 +271,7 @@
         this.getBilibiliConfig();
       },
       getBilibiliConfig() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/getBilibiliConfig", {}, true)
+        this.$http.get("/webInfo/getBilibiliConfig", {}, true)
           .then((res) => {
             const data = res.data || {};
             this.configInfo = {
@@ -322,7 +322,7 @@
           detailEnrich: this.configForm.detailEnrich,
           sessdata: this.configForm.sessdata ? this.configForm.sessdata.trim() : ""
         };
-        this.$http.post(this.$constant.baseURL + "/webInfo/saveBilibiliConfig", data, true)
+        this.$http.post("/webInfo/saveBilibiliConfig", data, true)
           .then((res) => {
             const result = res.data || {};
             this.configInfo = {
@@ -362,7 +362,7 @@
         return formatSeasonType(seasonType);
       },
       getAnime() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/listAdminAnime", {}, true)
+        this.$http.get("/webInfo/listAdminAnime", {}, true)
           .then((res) => {
             this.animeList = this.$common.isEmpty(res.data) ? [] : res.data;
           })
@@ -374,7 +374,7 @@
           });
       },
       getSyncStatus() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/getAnimeSyncStatus", {}, true)
+        this.$http.get("/webInfo/getAnimeSyncStatus", {}, true)
           .then((res) => {
             this.syncStatus = Object.assign({}, this.syncStatus, res.data || {});
           })
@@ -384,7 +384,7 @@
       },
       syncAnime() {
         this.syncing = true;
-        this.$http.get(this.$constant.baseURL + "/webInfo/syncAnime", {}, true)
+        this.$http.get("/webInfo/syncAnime", {}, true)
           .then((res) => {
             const data = res.data || {};
             let type = "success";
@@ -456,7 +456,7 @@
           data.score = Number(this.form.score);
         }
         let url = data.id ? "/webInfo/updateAnime" : "/webInfo/saveAnime";
-        this.$http.post(this.$constant.baseURL + url, data, true)
+        this.$http.post(url, data, true)
           .then(() => {
             this.handleClose();
             this.getAnime();
@@ -479,7 +479,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/webInfo/deleteAnime", {id: anime.id}, true)
+          this.$http.get("/webInfo/deleteAnime", {id: anime.id}, true)
             .then(() => {
               this.getAnime();
               this.$message({

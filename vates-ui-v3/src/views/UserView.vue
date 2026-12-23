@@ -375,7 +375,7 @@
           return;
         }
 
-        this.$http.get(this.$constant.baseURL + "/user/getCodeForForgetPassword", {
+        this.$http.get("/user/getCodeForForgetPassword", {
           flag: 2,
           place: this.email.trim()
         })
@@ -416,7 +416,7 @@
         };
 
         this.loginLoading = true;
-        this.$http.post(this.$constant.baseURL + "/user/login", user, false, false)
+        this.$http.post("/user/login", user, false, false)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.$store.commit("loadCurrentUser", res.data);
@@ -494,7 +494,7 @@
         };
 
         this.registLoading = true;
-        this.$http.post(this.$constant.baseURL + "/user/regist", user)
+        this.$http.post("/user/regist", user)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.$store.commit("loadCurrentUser", res.data);
@@ -547,7 +547,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.post(this.$constant.baseURL + "/user/updateUserInfo", user)
+          this.$http.post("/user/updateUserInfo", user)
             .then((res) => {
               if (!this.$common.isEmpty(res.data)) {
                 this.$store.commit("loadCurrentUser", res.data);
@@ -660,7 +660,7 @@
               avatar: this.avatar.trim()
             };
 
-            this.$http.post(this.$constant.baseURL + "/user/updateUserInfo", user)
+            this.$http.post("/user/updateUserInfo", user)
               .then((res) => {
                 if (!this.$common.isEmpty(res.data)) {
                   this.$store.commit("loadCurrentUser", res.data);
@@ -718,7 +718,7 @@
         }
 
         if (this.dialogTitle === "找回密码") {
-          this.$http.post(this.$constant.baseURL + "/user/updateForForgetPassword", params, false, false)
+          this.$http.post("/user/updateForForgetPassword", params, false, false)
             .then((res) => {
               this.clearDialog();
               this.$message({
@@ -733,7 +733,7 @@
               });
             });
         } else {
-          this.$http.post(this.$constant.baseURL + "/user/updateSecretInfo", params, false, false)
+          this.$http.post("/user/updateSecretInfo", params, false, false)
             .then((res) => {
               if (!this.$common.isEmpty(res.data)) {
                 this.$store.commit("loadCurrentUser", res.data);
@@ -768,7 +768,7 @@
             url = "/user/getCodeForBind";
           }
 
-          this.$http.get(this.$constant.baseURL + url, params)
+          this.$http.get(url, params)
             .then((res) => {
               this.$message({
                 message: "验证码已发送，请注意查收！",

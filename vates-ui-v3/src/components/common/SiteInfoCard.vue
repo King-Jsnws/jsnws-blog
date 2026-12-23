@@ -115,7 +115,7 @@
     },
     methods: {
       getVisitSummary() {
-        sharedGet(this.$http, this.$constant.baseURL + "/webInfo/getVisitSummary")
+        sharedGet(this.$http, "/webInfo/getVisitSummary")
           .then((res) => {
             this.visitSummary = res && res.data && typeof res.data === "object" ? res.data : null;
           })

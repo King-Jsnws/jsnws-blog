@@ -397,7 +397,7 @@
       loadData() {
         this.loading = true
         this.error = ''
-        Promise.all([this.loadSorts(), fetchAllArticles(this.$http, this.$constant)])
+        Promise.all([this.loadSorts(), fetchAllArticles(this.$http)])
           .then(([sorts, articles]) => {
             this.sorts = sorts
             this.articles = articles
@@ -418,7 +418,7 @@
         if (!this.$common.isEmpty(sortInfo)) {
           return Promise.resolve(sortInfo)
         }
-        return this.$http.get(this.$constant.baseURL + '/webInfo/getSortInfo')
+        return this.$http.get('/webInfo/getSortInfo')
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.$store.commit('loadSortInfo', res.data)

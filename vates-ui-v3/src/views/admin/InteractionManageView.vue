@@ -411,7 +411,7 @@
         }
         const url = this.isBoss ? "/admin/comment/boss/list" : "/admin/comment/user/list";
         this.commentLoading = true;
-        this.$http.post(this.$constant.baseURL + url, this.commentPagination, true)
+        this.$http.post(url, this.commentPagination, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.comments = res.data.records;
@@ -456,7 +456,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + url, {id: item.id}, true)
+          this.$http.get(url, {id: item.id}, true)
             .then(() => {
               this.commentPagination.current = 1;
               this.getComments();
@@ -486,7 +486,7 @@
         }
         const url = this.isBoss ? "/admin/comment/boss/list" : "/admin/comment/user/list";
         this.messageLoading = true;
-        this.$http.post(this.$constant.baseURL + url, this.messagePagination, true)
+        this.$http.post(url, this.messagePagination, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.messages = res.data.records;
@@ -516,7 +516,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + url, {id: item.id}, true)
+          this.$http.get(url, {id: item.id}, true)
             .then(() => {
               this.messagePagination.current = 1;
               this.getMessages();
@@ -545,7 +545,7 @@
           return;
         }
         this.wallLoading = true;
-        this.$http.post(this.$constant.baseURL + "/admin/treeHole/list", {
+        this.$http.post("/admin/treeHole/list", {
           current: this.wallPagination.current,
           size: this.wallPagination.size,
           category: this.wallPagination.category,
@@ -592,7 +592,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/admin/treeHole/delete", {id: item.id}, true)
+          this.$http.get("/admin/treeHole/delete", {id: item.id}, true)
             .then(() => {
               // 删除当前页最后一条时回到上一页，避免停留在空页
               if (this.wallList.length === 1 && this.wallPagination.current > 1) {
@@ -639,7 +639,7 @@
           return;
         }
         this.barrageLoading = true;
-        this.$http.post(this.$constant.baseURL + "/admin/treeHole/boss/list", this.barragePagination, true)
+        this.$http.post("/admin/treeHole/boss/list", this.barragePagination, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.barrageList = res.data.records;
@@ -681,7 +681,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/webInfo/deleteTreeHole", {id: item.id}, true)
+          this.$http.get("/webInfo/deleteTreeHole", {id: item.id}, true)
             .then(() => {
               this.barragePagination.current = 1;
               this.getBarrage();

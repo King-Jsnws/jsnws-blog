@@ -93,7 +93,7 @@
 
     methods: {
       getConfigInfo() {
-        this.$http.get(this.$constant.baseURL + "/sysConfig/listConfig", {}, true)
+        this.$http.get("/sysConfig/listConfig", {}, true)
           .then((res) => {
             this.configList = this.$common.isEmpty(res.data) ? [] : res.data;
             this.loadMailConfig();
@@ -192,7 +192,7 @@
           if (!id && !value) {
             return;
           }
-          tasks.push(this.$http.post(this.$constant.baseURL + "/sysConfig/saveOrUpdateConfig", {
+          tasks.push(this.$http.post("/sysConfig/saveOrUpdateConfig", {
             id: id || null,
             configName: item[1],
             configKey: item[0],
@@ -231,7 +231,7 @@
         }
         this.testMail.loading = true;
         this.testMail.result = null;
-        this.$http.post(this.$constant.baseURL + "/sysConfig/sendTestMail", {to: to}, true)
+        this.$http.post("/sysConfig/sendTestMail", {to: to}, true)
           .then((res) => {
             const data = res.data || {};
             this.testMail.result = {

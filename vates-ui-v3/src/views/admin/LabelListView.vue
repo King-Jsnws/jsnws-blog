@@ -119,7 +119,7 @@
     methods: {
       loadData() {
         this.loading = true;
-        this.$http.get(this.$constant.baseURL + "/webInfo/listSortAndLabel")
+        this.$http.get("/webInfo/listSortAndLabel")
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.sorts = res.data.sorts || [];
@@ -166,7 +166,7 @@
           return;
         }
         this.saving = true;
-        this.$http.post(this.$constant.baseURL + "/webInfo/saveLabel", {
+        this.$http.post("/webInfo/saveLabel", {
           sortId: this.form.sortId,
           labelName: String(this.form.labelName).trim(),
           slug: String(this.form.slug || "").trim(),

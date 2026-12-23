@@ -145,7 +145,7 @@
         }
       },
       getAdmire() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/getAdmire")
+        this.$http.get("/webInfo/getAdmire")
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.admires = res.data;

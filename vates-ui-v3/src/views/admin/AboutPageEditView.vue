@@ -173,7 +173,7 @@
 
     methods: {
       getWebInfo() {
-        this.$http.get(this.$constant.baseURL + "/admin/webInfo/getAdminWebInfo", {}, true)
+        this.$http.get("/admin/webInfo/getAdminWebInfo", {}, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.webInfo.id = res.data.id;
@@ -204,7 +204,7 @@
           });
       },
       getProjectsConfig() {
-        this.$http.get(this.$constant.baseURL + "/sysConfig/listConfig", {}, true)
+        this.$http.get("/sysConfig/listConfig", {}, true)
           .then((res) => {
             const list = this.$common.isEmpty(res.data) ? [] : res.data;
             const projects = list.find((item) => item.configKey === "aboutProjects");
@@ -225,7 +225,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.post(this.$constant.baseURL + "/sysConfig/saveOrUpdateConfig", {
+          this.$http.post("/sysConfig/saveOrUpdateConfig", {
             id: this.projectsConfigId,
             configName: "本人项目",
             configKey: "aboutProjects",
@@ -234,7 +234,7 @@
           }, true)
             .then(() => {
               this.getProjectsConfig();
-              this.$http.get(this.$constant.baseURL + "/sysConfig/listSysConfig")
+              this.$http.get("/sysConfig/listSysConfig")
                 .then((res) => {
                   this.$store.commit("loadSysConfig", this.$common.isEmpty(res.data) ? {} : res.data);
                 });
@@ -263,7 +263,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.post(this.$constant.baseURL + "/webInfo/updateWebInfo", {
+          this.$http.post("/webInfo/updateWebInfo", {
             id: this.webInfo.id,
             interestDesc: this.webInfo.interestDesc,
             interestTags: this.webInfo.interestTags,
@@ -286,7 +286,7 @@
             .then(() => {
               this.getWebInfo();
               // 同步刷新前台缓存的站点信息，保存后打开关于页即刻生效
-              this.$http.get(this.$constant.baseURL + "/webInfo/getWebInfo")
+              this.$http.get("/webInfo/getWebInfo")
                 .then((res) => {
                   if (!this.$common.isEmpty(res.data)) {
                     this.$store.commit("loadWebInfo", res.data);

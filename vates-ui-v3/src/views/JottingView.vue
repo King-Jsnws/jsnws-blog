@@ -209,7 +209,7 @@
         this.loading = !append
         this.error = ''
 
-        this.$http.post(this.$constant.baseURL + '/weiYan/listWeiYan', {
+        this.$http.post('/weiYan/listWeiYan', {
           current: this.pagination.current,
           size: this.pagination.size
         }).then((res) => {
@@ -269,7 +269,7 @@
           this.$message({ message: '请先登录！', type: 'warning' })
           return
         }
-        this.$http.post(this.$constant.baseURL + '/weiYan/like', {
+        this.$http.post('/weiYan/like', {
           weiYanId: jotting.id
         }).then((res) => {
           const data = res.data || {}
@@ -314,7 +314,7 @@
 
         this.publishing = true
         // 复用微言新增接口：isAdmin 为 true 时使用管理员 token，userId 由后端取当前登录者
-        this.$http.post(this.$constant.baseURL + '/weiYan/saveNews', {
+        this.$http.post('/weiYan/saveNews', {
           content: content,
           createTime: this.formatCreateTime(new Date())
         }, true).then(() => {
@@ -347,7 +347,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + '/weiYan/deleteWeiYan', {id: id})
+          this.$http.get('/weiYan/deleteWeiYan', {id: id})
             .then(() => {
               this.$message({
                 type: 'success',

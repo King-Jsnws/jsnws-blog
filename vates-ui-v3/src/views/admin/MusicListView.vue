@@ -135,7 +135,7 @@
         return "—";
       },
       getMusic() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/listMusic", {}, true)
+        this.$http.get("/webInfo/listMusic", {}, true)
           .then((res) => {
             this.musicList = this.$common.isEmpty(res.data) ? [] : res.data;
           })
@@ -184,7 +184,7 @@
         let data = Object.assign({}, this.form);
         data.sort = this.$common.isEmpty(data.sort) || isNaN(Number(data.sort)) ? 0 : Number(data.sort);
         let url = data.id ? "/webInfo/updateMusic" : "/webInfo/saveMusic";
-        this.$http.post(this.$constant.baseURL + url, data, true)
+        this.$http.post(url, data, true)
           .then(() => {
             this.handleClose();
             this.getMusic();
@@ -207,7 +207,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/webInfo/deleteMusic", {id: music.id}, true)
+          this.$http.get("/webInfo/deleteMusic", {id: music.id}, true)
             .then(() => {
               this.getMusic();
               this.$message({

@@ -369,7 +369,7 @@
         this.sortDialog = true;
       },
       getSortInfo() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/getSortInfo")
+        this.$http.get("/webInfo/getSortInfo")
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.sortInfo = res.data;
@@ -410,7 +410,7 @@
         } else {
           url = "/webInfo/updateSort";
         }
-        this.$http.post(this.$constant.baseURL + url, this.sortForHttp, true)
+        this.$http.post(url, this.sortForHttp, true)
           .then(() => {
             this.$message({
               message: "保存成功！",
@@ -437,7 +437,7 @@
           return;
         }
         this.labelLoading = true;
-        this.$http.get(this.$constant.baseURL + "/webInfo/listSortAndLabel")
+        this.$http.get("/webInfo/listSortAndLabel")
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.labelSorts = res.data.sorts || [];
@@ -503,7 +503,7 @@
         } else {
           url = "/webInfo/updateLabel";
         }
-        this.$http.post(this.$constant.baseURL + url, this.labelForHttp, true)
+        this.$http.post(url, this.labelForHttp, true)
           .then(() => {
             this.$message({
               message: "保存成功！",
@@ -543,7 +543,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + url, {id: id}, true)
+          this.$http.get(url, {id: id}, true)
             .then(() => {
               this.$message({
                 message: "删除成功！",

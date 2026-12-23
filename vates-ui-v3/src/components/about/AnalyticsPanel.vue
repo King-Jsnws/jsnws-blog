@@ -957,7 +957,7 @@ export default {
       this.loading = true
       this.failed = false
       this.loadPushRhythm()
-      this.$http.get(this.$constant.baseURL + '/webInfo/getAnalytics', { range: this.range })
+      this.$http.get('/webInfo/getAnalytics', { range: this.range })
         .then(res => {
           this.data = res.data || null
           this.loading = false
@@ -981,7 +981,7 @@ export default {
     // 推送节奏单独请求：失败时保留上一次成功数据，只做提示，不影响其它统计模块
     loadPushRhythm() {
       this.pushLoading = true
-      this.$http.get(this.$constant.baseURL + '/webInfo/getPushRhythm')
+      this.$http.get('/webInfo/getPushRhythm')
         .then(res => {
           this.pushRhythm = res.data || null
           this.pushError = false

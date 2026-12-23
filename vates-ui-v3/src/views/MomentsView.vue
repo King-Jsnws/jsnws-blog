@@ -905,11 +905,8 @@
         ctx.stroke()
         ctx.restore()
       },
-      baseURL() {
-        return this.$constant.baseURL
-      },
       loadStats() {
-        this.$http.get(this.baseURL() + '/friendFeed/stats').then(res => {
+        this.$http.get('/friendFeed/stats').then(res => {
           if (res && res.code === 200 && res.data) {
             this.stats = res.data
           }
@@ -917,7 +914,7 @@
       },
       loadList(page) {
         this.loading = true
-        this.$http.post(this.baseURL() + '/friendFeed/list', {
+        this.$http.post('/friendFeed/list', {
           current: page,
           size: this.size
         }).then(res => {
@@ -939,7 +936,7 @@
       },
       loadRandom() {
         this.randomAvatarError = false
-        this.$http.get(this.baseURL() + '/friendFeed/random').then(res => {
+        this.$http.get('/friendFeed/random').then(res => {
           if (res && res.code === 200) {
             this.random = res.data || null
             this.randomState = this.random ? 'ready' : 'empty'

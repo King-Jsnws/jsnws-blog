@@ -186,7 +186,7 @@
         if (this.sortInfo.length) {
           return Promise.resolve(this.sortInfo)
         }
-        return this.$http.get(this.$constant.baseURL + '/webInfo/getSortInfo')
+        return this.$http.get('/webInfo/getSortInfo')
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.$store.commit('loadSortInfo', res.data)
@@ -309,7 +309,7 @@
       loadArticles() {
         this.loading = true
         this.error = ''
-        this.$http.post(this.$constant.baseURL + '/article/listArticle', this.buildParams())
+        this.$http.post('/article/listArticle', this.buildParams())
           .then((res) => {
             const data = res.data || {}
             this.articles = data.records || []

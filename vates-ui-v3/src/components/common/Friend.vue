@@ -1292,7 +1292,7 @@
           return;
         }
 
-        this.$http.post(this.$constant.baseURL + "/webInfo/saveFriend", this.friend)
+        this.$http.post("/webInfo/saveFriend", this.friend)
           .then((res) => {
             this.$message({
               type: 'success',
@@ -1308,7 +1308,7 @@
       },
       // 站点配置按需刷新：后台保存后无需整页刷新，进入友链页即可拿到最新值
       refreshSiteConfig() {
-        this.$http.get(this.$constant.baseURL + "/sysConfig/listSysConfig")
+        this.$http.get("/sysConfig/listSysConfig")
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.$store.commit("loadSysConfig", res.data);
@@ -1319,7 +1319,7 @@
           });
       },
       getFriends() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/listFriend")
+        this.$http.get("/webInfo/listFriend")
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               // 后台友链管理返回的是平铺列表，按单一分组展示

@@ -107,7 +107,7 @@
       },
 
       getHistoryInfo() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/getHistoryInfo", {}, true)
+        this.$http.get("/webInfo/getHistoryInfo", {}, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.historyInfo = res.data;

@@ -166,7 +166,7 @@
         }
       },
       getDevices() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/listAdminDevice", {}, true)
+        this.$http.get("/webInfo/listAdminDevice", {}, true)
           .then((res) => {
             this.deviceList = this.$common.isEmpty(res.data) ? [] : res.data;
           })
@@ -204,7 +204,7 @@
         let data = Object.assign({}, this.form);
         data.sort = this.$common.isEmpty(data.sort) || isNaN(Number(data.sort)) ? 0 : Number(data.sort);
         let url = data.id ? "/webInfo/updateDevice" : "/webInfo/saveDevice";
-        this.$http.post(this.$constant.baseURL + url, data, true)
+        this.$http.post(url, data, true)
           .then(() => {
             this.handleClose();
             this.getDevices();
@@ -227,7 +227,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/webInfo/deleteDevice", {id: device.id}, true)
+          this.$http.get("/webInfo/deleteDevice", {id: device.id}, true)
             .then(() => {
               this.getDevices();
               this.$message({

@@ -1269,7 +1269,7 @@
       },
 
       logout() {
-        this.$http.get(this.$constant.baseURL + '/user/logout')
+        this.$http.get('/user/logout')
           .then((res) => {
           })
           .catch((error) => {
@@ -1303,7 +1303,7 @@
             referrer = ''
           }
         }
-        this.$http.post(this.$constant.baseURL + '/webInfo/recordVisit', {path, referrer})
+        this.$http.post('/webInfo/recordVisit', {path, referrer})
           .catch(() => {
           })
       },
@@ -1325,7 +1325,7 @@
       },
       // 站长信息（头像卡片上的站长名称）：站点信息里没有站长姓名字段，取站长账号的昵称
       getBossInfo() {
-        this.$http.get(this.$constant.baseURL + '/webInfo/getBossInfo')
+        this.$http.get('/webInfo/getBossInfo')
           .then((res) => {
             this.$store.commit('loadBossInfo', this.$common.isEmpty(res.data) ? {} : res.data)
           })
@@ -1335,7 +1335,7 @@
           })
       },
       getSysConfig() {
-        this.$http.get(this.$constant.baseURL + '/sysConfig/listSysConfig')
+        this.$http.get('/sysConfig/listSysConfig')
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.$store.commit('loadSysConfig', res.data)
@@ -1372,7 +1372,7 @@
         // 不再从静态资源加载旧的 King-font，避免多下载一份用不到的字库
       },
       getSortInfo() {
-        this.$http.get(this.$constant.baseURL + '/webInfo/getSortInfo')
+        this.$http.get('/webInfo/getSortInfo')
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.$store.commit('loadSortInfo', res.data)

@@ -154,7 +154,7 @@
     },
     methods: {
       getChangelog() {
-        sharedGet(this.$http, this.$constant.baseURL + "/webInfo/listChangelog")
+        sharedGet(this.$http, "/webInfo/listChangelog")
           .then((res) => {
             const list = Array.isArray(res.data) ? res.data : [];
             this.entryList = this.normalizeList(list);

@@ -401,7 +401,7 @@
       loadGallery() {
         this.loading = true
         this.error = ''
-        return this.$http.get(this.$constant.baseURL + '/webInfo/listAdminLovePhoto')
+        return this.$http.get('/webInfo/listAdminLovePhoto')
           .then((res) => {
             const meta = Array.isArray(res.data) ? res.data : []
             // 索引只拿相册元信息与公开封面；私密相册不返回封面，照片要验密码后再取
@@ -437,7 +437,7 @@
           this.activateAlbum(album)
           return
         }
-        this.$http.get(this.$constant.baseURL + '/webInfo/getLoveAlbumBySlug', { slug: slug })
+        this.$http.get('/webInfo/getLoveAlbumBySlug', { slug: slug })
           .then((res) => {
             if (this.$common.isEmpty(res.data)) {
               throw new Error('相册不存在！')
@@ -497,7 +497,7 @@
       },
       loadPhotos(album) {
         this.detailLoading = true
-        this.$http.post(this.$constant.baseURL + '/webInfo/listResourcePath', {
+        this.$http.post('/webInfo/listResourcePath', {
           current: 1,
           size: 2000,
           resourceType: 'lovePhoto',
@@ -529,7 +529,7 @@
           return
         }
         this.unlocking = true
-        this.$http.post(this.$constant.baseURL + '/webInfo/openLoveAlbum', {
+        this.$http.post('/webInfo/openLoveAlbum', {
           classify: album.classify,
           password: this.passwordInput
         }).then((res) => {

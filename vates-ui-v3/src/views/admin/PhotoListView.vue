@@ -220,7 +220,7 @@
           pad(date.getHours()) + ":" + pad(date.getMinutes());
       },
       getClassifyList() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/listAdminLovePhoto", {}, true)
+        this.$http.get("/webInfo/listAdminLovePhoto", {}, true)
           .then((res) => {
             this.classifyList = this.$common.isEmpty(res.data) ? [] : res.data;
           })
@@ -236,7 +236,7 @@
         if (this.classifyFilter !== "") {
           params.classify = this.classifyFilter;
         }
-        this.$http.post(this.$constant.baseURL + "/webInfo/listAdminResourcePath", params, true)
+        this.$http.post("/webInfo/listAdminResourcePath", params, true)
           .then((res) => {
             if (this.$common.isEmpty(res.data)) {
               this.photoList = [];
@@ -301,7 +301,7 @@
         }
         let data = Object.assign({}, this.form, {type: "lovePhoto"});
         let url = data.id ? "/webInfo/updateResourcePath" : "/webInfo/saveResourcePath";
-        this.$http.post(this.$constant.baseURL + url, data, true)
+        this.$http.post(url, data, true)
           .then(() => {
             this.handleClose();
             this.getPhotos();
@@ -325,7 +325,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/webInfo/deleteResourcePath", {id: photo.id}, true)
+          this.$http.get("/webInfo/deleteResourcePath", {id: photo.id}, true)
             .then(() => {
               this.getPhotos();
               this.getClassifyList();
@@ -352,7 +352,7 @@
         this.form = this.emptyForm();
       },
       openAlbumDialog() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/listLoveAlbumMeta", {}, true)
+        this.$http.get("/webInfo/listLoveAlbumMeta", {}, true)
           .then((res) => {
             const metas = this.$common.isEmpty(res.data) ? [] : res.data;
             const metaMap = {};
@@ -397,7 +397,7 @@
         }
         this.savingAlbum = true;
         Promise.all(this.albumDrafts.map((album) =>
-          this.$http.post(this.$constant.baseURL + "/webInfo/saveLoveAlbum", {
+          this.$http.post("/webInfo/saveLoveAlbum", {
             classify: album.classify,
             slug: album.slug,
             title: album.title,

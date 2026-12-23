@@ -81,7 +81,7 @@
     },
     methods: {
       getTreeHole() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/listTreeHole")
+        this.$http.get("/webInfo/listTreeHole")
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               res.data.forEach(m => {
@@ -130,7 +130,7 @@
         }
 
 
-        this.$http.post(this.$constant.baseURL + "/webInfo/saveTreeHole", treeHole)
+        this.$http.post("/webInfo/saveTreeHole", treeHole)
           .then((res) => {
             this.$message({
               type: "success",

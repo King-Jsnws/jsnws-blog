@@ -170,7 +170,7 @@
           size: this.pagination.size,
           searchKey: this.searchKey
         };
-        this.$http.post(this.$constant.baseURL + "/admin/changelog/list", params, true)
+        this.$http.post("/admin/changelog/list", params, true)
           .then((res) => {
             if (this.$common.isEmpty(res.data)) {
               this.recordList = [];
@@ -226,7 +226,7 @@
         data.topics = JSON.stringify(this.topicsText.split("\n").map((item) => item.trim()).filter(Boolean));
         data.details = JSON.stringify(this.detailsText.split("\n").map((item) => item.trim()).filter(Boolean));
         let url = data.id ? "/admin/changelog/update" : "/admin/changelog/save";
-        this.$http.post(this.$constant.baseURL + url, data, true)
+        this.$http.post(url, data, true)
           .then(() => {
             this.handleClose();
             this.getRecords();
@@ -249,7 +249,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/admin/changelog/delete", {id: record.id}, true)
+          this.$http.get("/admin/changelog/delete", {id: record.id}, true)
             .then(() => {
               this.getRecords();
               this.$message({

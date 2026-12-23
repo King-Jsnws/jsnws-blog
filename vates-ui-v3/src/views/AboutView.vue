@@ -986,7 +986,7 @@
     methods: {
       // 友链数量：复用公开的友链列表接口，失败时不显示计数
       getFriendCount() {
-        this.$http.get(this.$constant.baseURL + "/webInfo/listFriend")
+        this.$http.get("/webInfo/listFriend")
           .then((res) => {
             this.friendCount = Array.isArray(res.data) ? res.data.length : 0;
           })
@@ -996,7 +996,7 @@
       },
       // 魔改日记的数据源：博客日志（changelog 表），取不到时保持为空、卡片不渲染
       getBlogLog() {
-        sharedGet(this.$http, this.$constant.baseURL + "/webInfo/listChangelog")
+        sharedGet(this.$http, "/webInfo/listChangelog")
           .then((res) => {
             this.blogLogList = Array.isArray(res.data) ? res.data : [];
           })
@@ -1055,7 +1055,7 @@
         if (!silent) {
           this.serverStatus = "checking";
         }
-        this.$http.get(this.$constant.baseURL + "/webInfo/serverStatus")
+        this.$http.get("/webInfo/serverStatus")
           .then((res) => {
             const data = res && res.data ? res.data : null;
             this.serverStatus = "online";
@@ -1131,7 +1131,7 @@
         return pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
       },
       getArticles() {
-        fetchAllArticles(this.$http, this.$constant)
+        fetchAllArticles(this.$http)
           .then((articles) => {
             this.articles = articles;
           })

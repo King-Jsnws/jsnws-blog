@@ -71,7 +71,7 @@
 
     methods: {
       getBarrage() {
-        this.$http.post(this.$constant.baseURL + "/admin/treeHole/boss/list", this.pagination, true)
+        this.$http.post("/admin/treeHole/boss/list", this.pagination, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
               this.barrageList = res.data.records;
@@ -109,7 +109,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(this.$constant.baseURL + "/webInfo/deleteTreeHole", {id: item.id}, true)
+          this.$http.get("/webInfo/deleteTreeHole", {id: item.id}, true)
             .then(() => {
               this.pagination.current = 1;
               this.getBarrage();
