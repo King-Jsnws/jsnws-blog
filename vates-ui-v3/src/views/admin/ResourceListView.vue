@@ -269,10 +269,10 @@
           });
       },
       changeStatus(item) {
-        this.$http.get("/resource/changeResourceStatus", {
+        this.$http.post("/resource/changeResourceStatus", {
           id: item.id,
           flag: item.status
-        }, true)
+        }, true, false)
           .then((res) => {
             this.$message({
               message: "修改成功！",

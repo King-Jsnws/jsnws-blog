@@ -399,10 +399,10 @@
           });
       },
       changeUserStatus(user) {
-        this.$http.get("/admin/user/changeUserStatus", {
+        this.$http.post("/admin/user/changeUserStatus", {
           userId: user.id,
           flag: user.userStatus
-        }, true)
+        }, true, false)
           .then((res) => {
             this.$message({
               message: "修改成功！",
@@ -500,10 +500,10 @@
         }
         const userId = this.usernameForm.id;
         this.usernameSaving = true;
-        this.$http.get("/admin/user/updateUsername", {
+        this.$http.post("/admin/user/updateUsername", {
           userId: userId,
           username: value
-        }, true)
+        }, true, false)
           .then(() => {
             const user = this.users.find(item => item.id === userId);
             if (user) {
@@ -569,10 +569,10 @@
         }
         const userId = this.websiteForm.id;
         this.websiteSaving = true;
-        this.$http.get("/admin/user/updateWebsite", {
+        this.$http.post("/admin/user/updateWebsite", {
           userId: userId,
           website: value
-        }, true)
+        }, true, false)
           .then(() => {
             const user = this.users.find(item => item.id === userId);
             if (user) {
@@ -673,10 +673,10 @@
         this.editVisible = false;
       },
       saveEdit() {
-        this.$http.get("/admin/user/changeUserType", {
+        this.$http.post("/admin/user/changeUserType", {
           userId: this.changeUser.id,
           userType: this.changeUser.userType
-        }, true)
+        }, true, false)
           .then((res) => {
             this.handleClose();
             this.getUsers();

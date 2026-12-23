@@ -543,7 +543,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(url, {id: id}, true)
+          this.$http.post(url, {id: id}, true, false)
             .then(() => {
               this.$message({
                 message: "删除成功！",

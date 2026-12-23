@@ -577,10 +577,10 @@
           cancelButtonText: '取消',
           center: true
         }).then(() => {
-          this.$http.get("/user/subscribe", {
+          this.$http.post("/user/subscribe", {
             labelId: this.article.labelId,
             flag: !this.subscribe
-          })
+          }, false, false)
             .then((res) => {
               if (!this.$common.isEmpty(res.data)) {
                 this.$store.commit("loadCurrentUser", res.data);
@@ -626,7 +626,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get("/weiYan/deleteWeiYan", {id: id})
+          this.$http.post("/weiYan/deleteWeiYan", {id: id}, false, false)
             .then((res) => {
               this.$message({
                 type: 'success',

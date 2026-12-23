@@ -249,7 +249,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get("/admin/changelog/delete", {id: record.id}, true)
+          this.$http.post("/admin/changelog/delete", {id: record.id}, true, false)
             .then(() => {
               this.getRecords();
               this.$message({

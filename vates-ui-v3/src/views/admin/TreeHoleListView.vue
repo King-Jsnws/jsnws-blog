@@ -99,7 +99,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(url, {id: item.id}, true)
+          this.$http.post(url, {id: item.id}, true, false)
             .then(() => {
               this.pagination.current = 1;
               this.getMessages();

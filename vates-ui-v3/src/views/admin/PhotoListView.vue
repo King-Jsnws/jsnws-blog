@@ -325,7 +325,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get("/webInfo/deleteResourcePath", {id: photo.id}, true)
+          this.$http.post("/webInfo/deleteResourcePath", {id: photo.id}, true, false)
             .then(() => {
               this.getPhotos();
               this.getClassifyList();

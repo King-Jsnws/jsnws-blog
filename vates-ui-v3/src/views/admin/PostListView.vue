@@ -226,7 +226,7 @@
             isTop: article.isTop
           }
         }
-        this.$http.get("/admin/article/changeArticleStatus", param, true)
+        this.$http.post("/admin/article/changeArticleStatus", param, true, false)
           .then((res) => {
             if (flag === 1) {
               this.$message({
@@ -256,7 +256,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get("/article/deleteArticle", {id: item.id}, true)
+          this.$http.post("/article/deleteArticle", {id: item.id}, true, false)
             .then((res) => {
               this.pagination.current = 1;
               this.getArticles();

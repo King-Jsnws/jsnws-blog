@@ -301,7 +301,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get("/admin/sponsor/delete", {id: record.id}, true)
+          this.$http.post("/admin/sponsor/delete", {id: record.id}, true, false)
             .then(() => {
               this.getRecords();
               this.$message({

@@ -456,7 +456,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(url, {id: item.id}, true)
+          this.$http.post(url, {id: item.id}, true, false)
             .then(() => {
               this.commentPagination.current = 1;
               this.getComments();
@@ -516,7 +516,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get(url, {id: item.id}, true)
+          this.$http.post(url, {id: item.id}, true, false)
             .then(() => {
               this.messagePagination.current = 1;
               this.getMessages();
@@ -592,7 +592,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get("/admin/treeHole/delete", {id: item.id}, true)
+          this.$http.post("/admin/treeHole/delete", {id: item.id}, true, false)
             .then(() => {
               // 删除当前页最后一条时回到上一页，避免停留在空页
               if (this.wallList.length === 1 && this.wallPagination.current > 1) {
@@ -681,7 +681,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get("/webInfo/deleteTreeHole", {id: item.id}, true)
+          this.$http.post("/webInfo/deleteTreeHole", {id: item.id}, true, false)
             .then(() => {
               this.barragePagination.current = 1;
               this.getBarrage();

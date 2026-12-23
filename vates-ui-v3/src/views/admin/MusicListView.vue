@@ -207,7 +207,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get("/webInfo/deleteMusic", {id: music.id}, true)
+          this.$http.post("/webInfo/deleteMusic", {id: music.id}, true, false)
             .then(() => {
               this.getMusic();
               this.$message({

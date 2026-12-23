@@ -105,7 +105,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get("/sysConfig/deleteConfig", {id: id}, true)
+          this.$http.post("/sysConfig/deleteConfig", {id: id}, true, false)
             .then((res) => {
               this.$message({
                 message: "删除成功！",

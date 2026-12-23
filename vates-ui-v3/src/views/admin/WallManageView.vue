@@ -183,7 +183,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get("/admin/treeHole/delete", {id: item.id}, true)
+          this.$http.post("/admin/treeHole/delete", {id: item.id}, true, false)
             .then(() => {
               // 删除当前页最后一条时回到上一页，避免停留在空页
               if (this.messages.length === 1 && this.pagination.current > 1) {

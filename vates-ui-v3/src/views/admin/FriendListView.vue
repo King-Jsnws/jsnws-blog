@@ -522,8 +522,8 @@
           type: status === 1 ? 'success' : 'warning',
           center: true
         }).then(() => {
-          this.$http.get("/webInfo/auditFriend",
-            {id: friend.id, status: status}, true)
+          this.$http.post("/webInfo/auditFriend",
+            {id: friend.id, status: status}, true, false)
             .then(() => {
               this.getFriends();
               this.$message({
@@ -554,8 +554,8 @@
         this.recommendVisible = true;
       },
       submitRecommend() {
-        this.$http.get("/webInfo/recommendFriend",
-          {id: this.recommendForm.id, recommended: 1, label: this.recommendForm.label || ""}, true)
+        this.$http.post("/webInfo/recommendFriend",
+          {id: this.recommendForm.id, recommended: 1, label: this.recommendForm.label || ""}, true, false)
           .then(() => {
             this.recommendVisible = false;
             this.getFriends();
@@ -578,8 +578,8 @@
           type: 'warning',
           center: true
         }).then(() => {
-          this.$http.get("/webInfo/recommendFriend",
-            {id: friend.id, recommended: 0}, true)
+          this.$http.post("/webInfo/recommendFriend",
+            {id: friend.id, recommended: 0}, true, false)
             .then(() => {
               this.getFriends();
               this.$message({
@@ -640,7 +640,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get("/webInfo/deleteFriend", {id: friend.id}, true)
+          this.$http.post("/webInfo/deleteFriend", {id: friend.id}, true, false)
             .then(() => {
               this.getFriends();
               this.$message({

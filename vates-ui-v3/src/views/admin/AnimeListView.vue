@@ -384,7 +384,7 @@
       },
       syncAnime() {
         this.syncing = true;
-        this.$http.get("/webInfo/syncAnime", {}, true)
+        this.$http.post("/webInfo/syncAnime", {}, true, false)
           .then((res) => {
             const data = res.data || {};
             let type = "success";
@@ -479,7 +479,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get("/webInfo/deleteAnime", {id: anime.id}, true)
+          this.$http.post("/webInfo/deleteAnime", {id: anime.id}, true, false)
             .then(() => {
               this.getAnime();
               this.$message({

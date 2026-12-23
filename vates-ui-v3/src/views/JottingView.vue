@@ -347,7 +347,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get('/weiYan/deleteWeiYan', {id: id})
+          this.$http.post('/weiYan/deleteWeiYan', {id: id}, false, false)
             .then(() => {
               this.$message({
                 type: 'success',

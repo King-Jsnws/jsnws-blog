@@ -227,7 +227,7 @@
           type: 'success',
           center: true
         }).then(() => {
-          this.$http.get("/webInfo/deleteDevice", {id: device.id}, true)
+          this.$http.post("/webInfo/deleteDevice", {id: device.id}, true, false)
             .then(() => {
               this.getDevices();
               this.$message({
