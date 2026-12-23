@@ -3,6 +3,7 @@ package com.vates.server.controller;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.vates.server.common.Result;
+import com.vates.server.dto.PageRequests;
 import com.vates.server.entity.Friend;
 import com.vates.server.entity.FriendFeedItem;
 import com.vates.server.mapper.FriendFeedItemMapper;
@@ -37,11 +38,9 @@ public class FriendFeedController {
 
     /** 前台分页列表：按发布时间倒序，并联友链名称 / 头像 / 站点地址 / 角色 */
     @PostMapping("/friendFeed/list")
-    public Result<Map<String, Object>> list(@RequestBody(required = false) Map<String, Object> params) {
-        long current = params == null || params.get("current") == null
-                ? 1 : Long.parseLong(String.valueOf(params.get("current")));
-        long size = params == null || params.get("size") == null
-                ? 20 : Long.parseLong(String.valueOf(params.get("size")));
+    public Result<Map<String, Object>> list(@RequestBody(required = false) PageRequests.PageQuery params) {
+        long current = params == null || params.getCurrent() == null ? 1 : params.getCurrent();
+        long size = params == null || params.getSize() == null ? 20 : params.getSize();
         if (current < 1) {
             current = 1;
         }

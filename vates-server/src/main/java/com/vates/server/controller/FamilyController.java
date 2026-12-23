@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.vates.server.common.ApiException;
 import com.vates.server.common.Result;
+import com.vates.server.dto.FamilyRequests;
 import com.vates.server.entity.Family;
 import com.vates.server.mapper.FamilyMapper;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,7 +17,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 爱情模块（family）：个人小屋申请、站长爱情展示、后台审核
@@ -81,25 +81,27 @@ public class FamilyController extends BaseController {
 
     /** 爱情小屋分页（管理员） */
     @PostMapping("/listFamily")
-    public Result<Page<Family>> listFamily(@RequestBody Map<String, Object> params) {
-        Page<Family> page = new Page<>(longVal(params.get("current"), 1), longVal(params.get("size"), 10));
+    public Result<Page<Family>> listFamily(@RequestBody FamilyRequests.ListQuery params) {
+        long current = params.getCurrent() == null ? 1 : params.getCurrent();
+        long size = params.getSize() == null ? 10 : params.getSize();
+        Page<Family> page = new Page<>(current, size);
         QueryWrapper<Family> wrapper = new QueryWrapper<>();
-        if (params.get("status") != null) {
-            wrapper.eq("status", Boolean.parseBoolean(String.valueOf(params.get("status"))));
+        if (params.getStatus() != null) {
+            wrapper.eq("status", params.getStatus());
         }
         wrapper.orderByDesc("create_time");
         return Result.ok(familyMapper.selectPage(page, wrapper));
     }
 
     /** 删除爱情小屋（管理员） */
-    @GetMapping("/deleteFamily")
+    @PostMapping("/deleteFamily")
     public Result<Void> deleteFamily(@RequestParam("id") Long id) {
         familyMapper.deleteById(id);
         return Result.ok();
     }
 
     /** 审核/切换爱情小屋状态（管理员） */
-    @GetMapping("/changeLoveStatus")
+    @PostMapping("/changeLoveStatus")
     public Result<Void> changeLoveStatus(@RequestParam("id") Long id,
                                          @RequestParam("flag") Boolean flag) {
         Family family = familyMapper.selectById(id);
@@ -109,15 +111,5 @@ public class FamilyController extends BaseController {
         family.setStatus(flag);
         familyMapper.updateById(family);
         return Result.ok();
-    }
-
-    private long longVal(Object value, long def) {
-        if (value == null) return def;
-        if (value instanceof Number) return ((Number) value).longValue();
-        try {
-            return Long.parseLong(String.valueOf(value));
-        } catch (Exception e) {
-            return def;
-        }
     }
 }

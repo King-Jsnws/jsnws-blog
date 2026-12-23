@@ -10,6 +10,7 @@ import com.vates.server.common.Result;
 import com.vates.server.common.SafeHttpFetcher;
 import com.vates.server.common.TokenUtil;
 import com.vates.server.common.UserRole;
+import com.vates.server.dto.UserRequests;
 import com.vates.server.entity.SysUser;
 import com.vates.server.entity.WebInfo;
 import com.vates.server.mapper.SysUserMapper;
@@ -108,13 +109,13 @@ public class UserController extends BaseController {
 
     /** 注册（JSON 提交） */
     @PostMapping("/regist")
-    public Result<Map<String, Object>> regist(@RequestBody Map<String, Object> body) {
-        String username = str(body.get("username"));
-        String password = str(body.get("password"));
-        String code = str(body.get("code"));
-        String account = str(body.get("account"));
+    public Result<Map<String, Object>> regist(@RequestBody UserRequests.Regist body) {
+        String username = body.getUsername();
+        String password = body.getPassword();
+        String code = body.getCode();
+        String account = body.getAccount();
         if (account == null || account.isEmpty()) {
-            account = str(body.get("email"));
+            account = body.getEmail();
         }
         if (username == null || username.isEmpty() || password == null || password.isEmpty()) {
             throw new ApiException("请完善注册信息！");
@@ -134,7 +135,7 @@ public class UserController extends BaseController {
         WebInfo webInfo = webInfoMapper.selectById(1L);
         SysUser user = new SysUser();
         user.setUsername(username);
-        String nickname = str(body.get("nickname"));
+        String nickname = body.getNickname();
         user.setNickname(nickname == null || nickname.trim().isEmpty() ? username : nickname.trim());
         user.setAccount(account);
         user.setPassword(password);
@@ -160,10 +161,10 @@ public class UserController extends BaseController {
 
     /** 修改个人资料（username/gender/introduction/avatar） */
     @PostMapping("/updateUserInfo")
-    public Result<Map<String, Object>> updateUserInfo(@RequestBody Map<String, Object> body) {
+    public Result<Map<String, Object>> updateUserInfo(@RequestBody UserRequests.UpdateInfo body) {
         SysUser user = currentUser(userMapper);
-        if (body.containsKey("username")) {
-            String username = str(body.get("username"));
+        if (body.hasUsername()) {
+            String username = body.getUsername();
             if (username != null && !username.isEmpty()) {
                 if (bossUserId.equals(user.getId()) && !username.equals(user.getUsername())) {
                     throw new ApiException("主理人账号名不可修改，请修改昵称！");
@@ -176,23 +177,23 @@ public class UserController extends BaseController {
                 user.setUsername(username);
             }
         }
-        if (body.containsKey("nickname")) {
-            user.setNickname(str(body.get("nickname")));
+        if (body.hasNickname()) {
+            user.setNickname(body.getNickname());
         }
-        if (body.containsKey("gender") && body.get("gender") != null) {
-            user.setGender(intVal(body.get("gender")));
+        if (body.hasGender() && body.getGender() != null) {
+            user.setGender(body.getGender());
         }
-        if (body.containsKey("introduction")) {
-            user.setIntroduction(str(body.get("introduction")));
+        if (body.hasIntroduction()) {
+            user.setIntroduction(body.getIntroduction());
         }
-        if (body.containsKey("website")) {
-            user.setWebsite(validateWebsite(str(body.get("website"))));
+        if (body.hasWebsite()) {
+            user.setWebsite(validateWebsite(body.getWebsite()));
         }
-        if (body.containsKey("avatar")) {
-            user.setAvatar(str(body.get("avatar")));
+        if (body.hasAvatar()) {
+            user.setAvatar(body.getAvatar());
         }
         userMapper.updateById(user);
-        if (body.containsKey("website")) {
+        if (body.hasWebsite()) {
             // updateById 会忽略 null，清空网站时需显式把列置为 NULL
             UpdateWrapper<SysUser> update = new UpdateWrapper<>();
             update.eq("id", user.getId()).set("website", user.getWebsite());
@@ -270,7 +271,7 @@ public class UserController extends BaseController {
     }
 
     /** 订阅/取消订阅分类标签 */
-    @GetMapping("/subscribe")
+    @PostMapping("/subscribe")
     public Result<Map<String, Object>> subscribe(@RequestParam("labelId") Long labelId,
                                                  @RequestParam("flag") Boolean flag) {
         SysUser user = currentUser(userMapper);
@@ -387,24 +388,9 @@ public class UserController extends BaseController {
         return map;
     }
 
-    private String str(Object value) {
-        return value == null ? null : String.valueOf(value);
-    }
-
     /** 允许登录后台的角色：旧管理员(1)、管理员(2)、作者(3)、AI 站长(5) */
     private boolean canLoginAdmin(SysUser user) {
         Integer type = user.getUserType();
         return type != null && (type == 1 || type == 2 || type == 3 || type == UserRole.AI_OWNER);
-    }
-
-    private Integer intVal(Object value) {
-        if (value instanceof Number) {
-            return ((Number) value).intValue();
-        }
-        try {
-            return Integer.parseInt(String.valueOf(value));
-        } catch (Exception e) {
-            return null;
-        }
     }
 }

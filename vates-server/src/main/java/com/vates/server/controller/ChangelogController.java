@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.vates.server.common.ApiException;
 import com.vates.server.common.Result;
+import com.vates.server.dto.PageRequests;
 import com.vates.server.entity.Changelog;
 import com.vates.server.mapper.ChangelogMapper;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,7 +15,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 更新日志：前台只读列表 + 后台录入管理
@@ -37,12 +37,12 @@ public class ChangelogController {
 
     /** 后台更新日志分页 */
     @PostMapping("/admin/changelog/list")
-    public Result<Page<Changelog>> list(@RequestBody Map<String, Object> params) {
-        long current = params.get("current") == null ? 1 : Long.parseLong(String.valueOf(params.get("current")));
-        long size = params.get("size") == null ? 10 : Long.parseLong(String.valueOf(params.get("size")));
+    public Result<Page<Changelog>> list(@RequestBody PageRequests.SearchPageQuery params) {
+        long current = params.getCurrent() == null ? 1 : params.getCurrent();
+        long size = params.getSize() == null ? 10 : params.getSize();
         Page<Changelog> page = new Page<>(current, size);
         QueryWrapper<Changelog> wrapper = new QueryWrapper<>();
-        String searchKey = params.get("searchKey") == null ? null : String.valueOf(params.get("searchKey")).trim();
+        String searchKey = params.getSearchKey() == null ? null : params.getSearchKey().trim();
         if (searchKey != null && !searchKey.isEmpty()) {
             wrapper.and(w -> w.like("title", searchKey).or().like("kind", searchKey).or().like("version", searchKey));
         }
@@ -75,7 +75,7 @@ public class ChangelogController {
     }
 
     /** 删除更新记录 */
-    @GetMapping("/admin/changelog/delete")
+    @PostMapping("/admin/changelog/delete")
     public Result<Void> delete(@RequestParam("id") Long id) {
         changelogMapper.deleteById(id);
         return Result.ok();

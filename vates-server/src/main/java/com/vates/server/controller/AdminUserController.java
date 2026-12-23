@@ -10,13 +10,13 @@ import com.vates.server.common.ApiException;
 import com.vates.server.common.Result;
 import com.vates.server.common.SafeHttpFetcher;
 import com.vates.server.common.UserRole;
+import com.vates.server.dto.AdminUserRequests;
 import com.vates.server.entity.SysUser;
 import com.vates.server.entity.WebInfo;
 import com.vates.server.mapper.SysUserMapper;
 import com.vates.server.mapper.WebInfoMapper;
 import com.vates.server.service.CommenterCardService;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -61,19 +61,21 @@ public class AdminUserController extends BaseController {
 
     /** 用户分页（不含密码字段） */
     @PostMapping("/list")
-    public Result<Page<Map<String, Object>>> list(@RequestBody Map<String, Object> params) {
-        Page<SysUser> page = new Page<>(longVal(params.get("current"), 1), longVal(params.get("size"), 10));
+    public Result<Page<Map<String, Object>>> list(@RequestBody AdminUserRequests.ListQuery params) {
+        long current = params.getCurrent() == null ? 1L : params.getCurrent();
+        long size = params.getSize() == null ? 10L : params.getSize();
+        Page<SysUser> page = new Page<>(current, size);
         QueryWrapper<SysUser> wrapper = new QueryWrapper<>();
-        String searchKey = strVal(params.get("searchKey"));
+        String searchKey = params.getSearchKey();
         if (searchKey != null && !searchKey.isEmpty()) {
             wrapper.and(w -> w.like("username", searchKey).or().like("nickname", searchKey)
                     .or().like("email", searchKey).or().like("account", searchKey));
         }
-        if (params.get("userStatus") != null) {
-            wrapper.eq("user_status", Boolean.parseBoolean(String.valueOf(params.get("userStatus"))));
+        if (params.getUserStatus() != null) {
+            wrapper.eq("user_status", params.getUserStatus());
         }
-        if (params.get("userType") != null) {
-            wrapper.eq("user_type", Integer.parseInt(String.valueOf(params.get("userType"))));
+        if (params.getUserType() != null) {
+            wrapper.eq("user_type", params.getUserType());
         }
         wrapper.orderByAsc("id");
         Page<SysUser> result = userMapper.selectPage(page, wrapper);
@@ -87,17 +89,11 @@ public class AdminUserController extends BaseController {
 
     /** 创建用户（主理人专用，密码为前端 AES 加密后的密文，直接入库） */
     @PostMapping("/create")
-    public Result<Void> create(@RequestBody Map<String, Object> body) {
-        String username = strVal(body.get("username"));
-        String nickname = strVal(body.get("nickname"));
-        String password = strVal(body.get("password"));
-        Integer userType;
-        try {
-            userType = body.get("userType") == null ? UserRole.USER
-                    : Integer.parseInt(String.valueOf(body.get("userType")));
-        } catch (Exception e) {
-            throw new ApiException("用户类型不正确！");
-        }
+    public Result<Void> create(@RequestBody AdminUserRequests.Create body) {
+        String username = body.getUsername();
+        String nickname = body.getNickname();
+        String password = body.getPassword();
+        Integer userType = body.getUserType() == null ? UserRole.USER : body.getUserType();
         if (username == null || username.trim().isEmpty() || password == null || password.trim().isEmpty()) {
             throw new ApiException("请填写账号和初始密码！");
         }
@@ -135,7 +131,7 @@ public class AdminUserController extends BaseController {
     }
 
     /** 启用/禁用用户（站长不可操作自己） */
-    @GetMapping("/changeUserStatus")
+    @PostMapping("/changeUserStatus")
     public Result<Void> changeUserStatus(@RequestParam("userId") Long userId,
                                          @RequestParam("flag") Boolean flag) {
         checkNotBoss(userId, "不能修改站长状态！");
@@ -149,7 +145,7 @@ public class AdminUserController extends BaseController {
     }
 
     /** 修改用户账号（登录用户名，仅改这一个字段） */
-    @GetMapping("/updateUsername")
+    @PostMapping("/updateUsername")
     public Result<Void> updateUsername(@RequestParam("userId") Long userId,
                                        @RequestParam("username") String username) {
         checkNotBoss(userId, "不能修改站长账号名！");
@@ -185,7 +181,7 @@ public class AdminUserController extends BaseController {
      * 后台修改用户个人网站：只允许 http/https 绝对地址，空字符串表示清空。
      * URL 校验与前台个人资料保持同一套规则（SafeHttpFetcher.validateWebsite）。
      */
-    @GetMapping("/updateWebsite")
+    @PostMapping("/updateWebsite")
     public Result<Void> updateWebsite(@RequestParam("userId") Long userId,
                                       @RequestParam(value = "website", required = false) String website) {
         SysUser user = userMapper.selectById(userId);
@@ -211,7 +207,7 @@ public class AdminUserController extends BaseController {
      * 密码由前端按现有 AES 规则加密后提交，服务端只校验旧密码密文并原样存新密文，不落明文。
      */
     @PostMapping("/updateBossAccount")
-    public Result<Void> updateBossAccount(@RequestBody Map<String, Object> body) {
+    public Result<Void> updateBossAccount(@RequestBody AdminUserRequests.UpdateBossAccount body) {
         if (!bossUserId.equals(currentUserId())) {
             throw new ApiException("无权修改站长账号！");
         }
@@ -220,11 +216,11 @@ public class AdminUserController extends BaseController {
             throw new ApiException("站长账号不存在！");
         }
 
-        String username = strVal(body.get("username"));
-        String oldPassword = strVal(body.get("oldPassword"));
-        String newPassword = strVal(body.get("newPassword"));
-        boolean emailProvided = body.containsKey("email");
-        String email = strVal(body.get("email"));
+        String username = body.getUsername();
+        String oldPassword = body.getOldPassword();
+        String newPassword = body.getNewPassword();
+        boolean emailProvided = body.isEmailProvided();
+        String email = body.getEmail();
         username = username == null ? "" : username.trim();
         oldPassword = oldPassword == null ? "" : oldPassword.trim();
         newPassword = newPassword == null ? "" : newPassword.trim();
@@ -310,7 +306,7 @@ public class AdminUserController extends BaseController {
     }
 
     /** 修改用户身份（2 管理员 / 3 作者 / 4 普通用户 / 5 AI 站长，主理人不可授予） */
-    @GetMapping("/changeUserType")
+    @PostMapping("/changeUserType")
     public Result<Void> changeUserType(@RequestParam("userId") Long userId,
                                        @RequestParam("userType") Integer userType) {
         checkNotBoss(userId, "不能修改站长身份！");
@@ -367,15 +363,5 @@ public class AdminUserController extends BaseController {
 
     private String strVal(Object value) {
         return value == null ? null : String.valueOf(value);
-    }
-
-    private long longVal(Object value, long def) {
-        if (value == null) return def;
-        if (value instanceof Number) return ((Number) value).longValue();
-        try {
-            return Long.parseLong(String.valueOf(value));
-        } catch (Exception e) {
-            return def;
-        }
     }
 }

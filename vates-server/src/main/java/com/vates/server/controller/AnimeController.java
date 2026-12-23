@@ -51,7 +51,7 @@ public class AnimeController {
     }
 
     /** 立即从 B 站同步一次（管理员） */
-    @GetMapping("/webInfo/syncAnime")
+    @PostMapping("/webInfo/syncAnime")
     public Result<Map<String, Object>> syncAnime() {
         return Result.ok(animeSyncService.syncNow());
     }
@@ -116,7 +116,7 @@ public class AnimeController {
     }
 
     /** 删除番剧（管理员） */
-    @GetMapping("/webInfo/deleteAnime")
+    @PostMapping("/webInfo/deleteAnime")
     public Result<Void> deleteAnime(@RequestParam("id") Long id) {
         animeMapper.deleteById(id);
         return Result.ok();

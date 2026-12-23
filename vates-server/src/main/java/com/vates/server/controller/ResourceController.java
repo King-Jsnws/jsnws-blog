@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.vates.server.common.ApiException;
 import com.vates.server.common.Result;
+import com.vates.server.dto.ResourceRequests;
 import com.vates.server.entity.ResourceInfo;
 import com.vates.server.entity.SysConfig;
 import com.vates.server.entity.WebInfo;
@@ -184,18 +185,17 @@ public class ResourceController extends BaseController {
 
     /** 保存资源记录（上传成功后由前端调用登记） */
     @PostMapping("/resource/saveResource")
-    public Result<Void> saveResource(@RequestBody Map<String, Object> body) {
+    public Result<Void> saveResource(@RequestBody ResourceRequests.Save body) {
         ResourceInfo resource = new ResourceInfo();
-        resource.setPath(strVal(body.get("path")));
-        resource.setName(strVal(body.get("name")));
-        resource.setOriginalName(strVal(body.get("originalName")));
-        Object size = body.get("size");
-        if (size instanceof Number) {
-            resource.setSize(((Number) size).longValue());
+        resource.setPath(body.getPath());
+        resource.setName(body.getName());
+        resource.setOriginalName(body.getOriginalName());
+        if (body.getSize() != null) {
+            resource.setSize(body.getSize());
         }
-        resource.setMimeType(strVal(body.get("mimeType")));
-        resource.setType(strVal(body.get("type")));
-        resource.setStoreType(strVal(body.get("storeType")) == null ? "local" : strVal(body.get("storeType")));
+        resource.setMimeType(body.getMimeType());
+        resource.setType(body.getType());
+        resource.setStoreType(body.getStoreType() == null ? "local" : body.getStoreType());
         resource.setStatus(true);
         resource.setCreateTime(new Date());
         resourceMapper.insert(resource);
@@ -204,12 +204,14 @@ public class ResourceController extends BaseController {
 
     /** 资源记录分页（管理员） */
     @PostMapping("/resource/listResource")
-    public Result<Page<ResourceInfo>> listResource(@RequestBody Map<String, Object> params) {
+    public Result<Page<ResourceInfo>> listResource(@RequestBody ResourceRequests.ListQuery params) {
         syncUploadedFiles();
         syncReferencedBackground();
-        Page<ResourceInfo> page = new Page<>(longVal(params.get("current"), 1), longVal(params.get("size"), 10));
+        long current = params.getCurrent() == null ? 1 : params.getCurrent();
+        long size = params.getSize() == null ? 10 : params.getSize();
+        Page<ResourceInfo> page = new Page<>(current, size);
         QueryWrapper<ResourceInfo> wrapper = new QueryWrapper<>();
-        String resourceType = strVal(params.get("resourceType"));
+        String resourceType = params.getResourceType();
         if (resourceType != null && !resourceType.isEmpty()) {
             wrapper.eq("type", resourceType);
         }
@@ -245,7 +247,7 @@ public class ResourceController extends BaseController {
     }
 
     /** 启用/禁用资源记录（管理员） */
-    @GetMapping("/resource/changeResourceStatus")
+    @PostMapping("/resource/changeResourceStatus")
     public Result<Void> changeResourceStatus(@RequestParam("id") Long id,
                                              @RequestParam("flag") Boolean flag) {
         ResourceInfo resource = resourceMapper.selectById(id);
@@ -574,20 +576,6 @@ public class ResourceController extends BaseController {
         File file = new File(new File(mediaMusicDir).getAbsoluteFile(), fileName);
         if (file.isFile() && file.exists() && !file.delete()) {
             log.warn("删除音乐文件失败：{}", file.getPath());
-        }
-    }
-
-    private String strVal(Object value) {
-        return value == null ? null : String.valueOf(value);
-    }
-
-    private long longVal(Object value, long def) {
-        if (value == null) return def;
-        if (value instanceof Number) return ((Number) value).longValue();
-        try {
-            return Long.parseLong(String.valueOf(value));
-        } catch (Exception e) {
-            return def;
         }
     }
 

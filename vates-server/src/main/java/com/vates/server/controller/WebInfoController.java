@@ -15,6 +15,7 @@ import com.vates.server.common.SlugUtil;
 import com.vates.server.common.TokenUtil;
 import com.vates.server.common.UserAgentUtil;
 import com.vates.server.common.UserRole;
+import com.vates.server.dto.WebInfoRequests;
 import com.vates.server.entity.Article;
 import com.vates.server.entity.Comment;
 import com.vates.server.entity.Friend;
@@ -207,10 +208,10 @@ public class WebInfoController extends BaseController {
 
     /** 访问埋点：前台每次路由切换上报当前路径与来源主机名 */
     @PostMapping("/webInfo/recordVisit")
-    public Result<Void> recordVisit(@RequestBody(required = false) Map<String, Object> params,
+    public Result<Void> recordVisit(@RequestBody(required = false) WebInfoRequests.RecordVisit params,
                                     HttpServletRequest request) {
-        String path = params == null ? null : strVal(params.get("path"));
-        String referrer = params == null ? null : strVal(params.get("referrer"));
+        String path = params == null ? null : params.getPath();
+        String referrer = params == null ? null : params.getReferrer();
         recordHistory(request, path, referrer);
         return Result.ok();
     }
@@ -335,30 +336,30 @@ public class WebInfoController extends BaseController {
 
     /** 保存树洞（游客可用；头像只由服务端决定，忽略客户端传入） */
     @PostMapping("/webInfo/saveTreeHole")
-    public Result<TreeHole> saveTreeHole(@RequestBody Map<String, Object> params, HttpServletRequest request) {
-        String message = params.get("message") == null ? null : String.valueOf(params.get("message")).trim();
+    public Result<TreeHole> saveTreeHole(@RequestBody WebInfoRequests.SaveTreeHole params, HttpServletRequest request) {
+        String message = params.getMessage() == null ? null : params.getMessage().trim();
         if (message == null || message.isEmpty()) {
             throw new ApiException("树洞内容不能为空！");
         }
         if (message.length() > TREE_HOLE_MAX_LENGTH) {
             throw new ApiException("树洞内容不能超过 " + TREE_HOLE_MAX_LENGTH + " 个字符！");
         }
-        String nickname = trimToNull(params.get("nickname"));
+        String nickname = trimToNull(params.getNickname());
         if (nickname != null && nickname.length() > TREE_HOLE_NAME_MAX_LENGTH) {
             throw new ApiException("名称不能超过 " + TREE_HOLE_NAME_MAX_LENGTH + " 个字符！");
         }
-        String email = trimToNull(params.get("email"));
+        String email = trimToNull(params.getEmail());
         if (email != null && (email.length() > TREE_HOLE_EMAIL_MAX_LENGTH
                 || !TREE_HOLE_EMAIL_PATTERN.matcher(email).matches())) {
             throw new ApiException("邮箱格式不正确！");
         }
-        String category = trimToNull(params.get("category"));
+        String category = trimToNull(params.getCategory());
         if (category == null) {
             category = "other";
         } else if (!TREE_HOLE_CATEGORIES.contains(category)) {
             throw new ApiException("留言分类不正确！");
         }
-        String color = trimToNull(params.get("color"));
+        String color = trimToNull(params.getColor());
         if (color != null && !TREE_HOLE_COLORS.contains(color)) {
             throw new ApiException("留言墙颜色不正确！");
         }
@@ -599,9 +600,9 @@ public class WebInfoController extends BaseController {
 
     /** 打开相册：公开直接返回空 token，私密校验密码后返回 token */
     @PostMapping("/webInfo/openLoveAlbum")
-    public Result<Map<String, Object>> openLoveAlbum(@RequestBody Map<String, Object> params) {
-        String classify = strVal(params.get("classify"));
-        String password = strVal(params.get("password"));
+    public Result<Map<String, Object>> openLoveAlbum(@RequestBody WebInfoRequests.OpenAlbum params) {
+        String classify = params.getClassify();
+        String password = params.getPassword();
         Map<String, Object> data = new HashMap<>();
         LoveAlbum album = classify == null || classify.isEmpty() ? null
                 : loveAlbumMapper.selectOne(new QueryWrapper<LoveAlbum>().eq("classify", classify));
@@ -636,31 +637,33 @@ public class WebInfoController extends BaseController {
 
     /** 资源路径分页（前台照片墙/音乐，只返回已启用资源） */
     @PostMapping("/webInfo/listResourcePath")
-    public Result<Page<ResourcePath>> listResourcePath(@RequestBody Map<String, Object> params) {
+    public Result<Page<ResourcePath>> listResourcePath(@RequestBody WebInfoRequests.ResourcePathQuery params) {
         return pageResourcePath(params, true);
     }
 
     /** 后台资源路径分页（管理员，可按 status 筛选） */
     @PostMapping("/webInfo/listAdminResourcePath")
-    public Result<Page<ResourcePath>> listAdminResourcePath(@RequestBody Map<String, Object> params) {
+    public Result<Page<ResourcePath>> listAdminResourcePath(@RequestBody WebInfoRequests.ResourcePathQuery params) {
         return pageResourcePath(params, false);
     }
 
-    private Result<Page<ResourcePath>> pageResourcePath(Map<String, Object> params, boolean onlyEnabled) {
-        Page<ResourcePath> page = new Page<>(longVal(params.get("current"), 1), longVal(params.get("size"), 10));
+    private Result<Page<ResourcePath>> pageResourcePath(WebInfoRequests.ResourcePathQuery params, boolean onlyEnabled) {
+        long current = params.getCurrent() == null ? 1 : params.getCurrent();
+        long size = params.getSize() == null ? 10 : params.getSize();
+        Page<ResourcePath> page = new Page<>(current, size);
         QueryWrapper<ResourcePath> wrapper = new QueryWrapper<>();
-        String resourceType = strVal(params.get("resourceType"));
+        String resourceType = params.getResourceType();
         if (resourceType != null && !resourceType.isEmpty()) {
             wrapper.eq("type", resourceType);
         }
-        String classify = strVal(params.get("classify"));
+        String classify = params.getClassify();
         if (classify != null && !classify.isEmpty()) {
             wrapper.eq("classify", classify);
         }
         if (onlyEnabled && "lovePhoto".equals(resourceType)) {
             // 私密相册：指定相册时必须携带有效 token；未指定相册时整体排除私密相册
             if (classify != null && !classify.isEmpty()) {
-                checkAlbumToken(classify, strVal(params.get("albumToken")));
+                checkAlbumToken(classify, params.getAlbumToken());
             } else {
                 List<String> privateClassifies = loveAlbumMapper.selectList(null).stream()
                         .filter(this::isPrivateAlbum)
@@ -675,8 +678,8 @@ public class WebInfoController extends BaseController {
         if (onlyEnabled) {
             // 前台强制只看启用资源，忽略客户端传入的 status
             wrapper.eq("status", true);
-        } else if (params.get("status") != null) {
-            wrapper.eq("status", Boolean.parseBoolean(strVal(params.get("status"))));
+        } else if (params.getStatus() != null) {
+            wrapper.eq("status", params.getStatus());
         }
         wrapper.orderByDesc("create_time");
         return Result.ok(resourcePathMapper.selectPage(page, wrapper));
@@ -684,8 +687,8 @@ public class WebInfoController extends BaseController {
 
     /** 音乐分类页（type=funny 的资源路径） */
     @PostMapping("/webInfo/listFunny")
-    public Result<Page<ResourcePath>> listFunny(@RequestBody Map<String, Object> params) {
-        params.put("resourceType", "funny");
+    public Result<Page<ResourcePath>> listFunny(@RequestBody WebInfoRequests.ResourcePathQuery params) {
+        params.setResourceType("funny");
         return listResourcePath(params);
     }
 
@@ -712,7 +715,7 @@ public class WebInfoController extends BaseController {
     }
 
     /** 删除资源路径（管理员） */
-    @GetMapping("/webInfo/deleteResourcePath")
+    @PostMapping("/webInfo/deleteResourcePath")
     public Result<Void> deleteResourcePath(@RequestParam("id") Long id) {
         resourcePathMapper.deleteById(id);
         return Result.ok();
@@ -754,7 +757,7 @@ public class WebInfoController extends BaseController {
     }
 
     /** 友链审核：0 待审核、1 通过、2 拒绝 */
-    @GetMapping("/webInfo/auditFriend")
+    @PostMapping("/webInfo/auditFriend")
     public Result<Void> auditFriend(@RequestParam("id") Long id,
                                     @RequestParam("status") Integer status) {
         if (status == null || status < 0 || status > 2) {
@@ -818,13 +821,13 @@ public class WebInfoController extends BaseController {
     }
 
     /** 后台手动触发友链探测与 RSS 抓取，返回本轮统计 */
-    @GetMapping("/webInfo/runFriendProbe")
+    @PostMapping("/webInfo/runFriendProbe")
     public Result<Map<String, Object>> runFriendProbe() {
         return Result.ok(friendMonitorJob.runNow());
     }
 
     /** 后台推荐/取消推荐：只改推荐标记与文案，不改变档次分组 */
-    @GetMapping("/webInfo/recommendFriend")
+    @PostMapping("/webInfo/recommendFriend")
     public Result<Void> recommendFriend(@RequestParam("id") Long id,
                                         @RequestParam(value = "recommended", required = false) Integer recommended,
                                         @RequestParam(value = "label", required = false) String label) {
@@ -848,7 +851,7 @@ public class WebInfoController extends BaseController {
     }
 
     /** 删除友链（管理员） */
-    @GetMapping("/webInfo/deleteFriend")
+    @PostMapping("/webInfo/deleteFriend")
     public Result<Void> deleteFriend(@RequestParam("id") Long id) {
         friendMapper.deleteById(id);
         return Result.ok();
@@ -876,7 +879,7 @@ public class WebInfoController extends BaseController {
     }
 
     @Transactional
-    @GetMapping("/webInfo/deleteSort")
+    @PostMapping("/webInfo/deleteSort")
     public Result<Void> deleteSort(@RequestParam("id") Long id) {
         sortMapper.deleteById(id);
         // 同步清理：该分类下的标签删除，文章分类置空
@@ -957,7 +960,7 @@ public class WebInfoController extends BaseController {
     }
 
     @Transactional
-    @GetMapping("/webInfo/deleteLabel")
+    @PostMapping("/webInfo/deleteLabel")
     public Result<Void> deleteLabel(@RequestParam("id") Long id) {
         labelMapper.deleteById(id);
         List<Article> articles = articleMapper.selectList(new QueryWrapper<Article>().eq("label_id", id));
@@ -1005,7 +1008,7 @@ public class WebInfoController extends BaseController {
     }
 
     /** 删除树洞（管理员） */
-    @GetMapping("/webInfo/deleteTreeHole")
+    @PostMapping("/webInfo/deleteTreeHole")
     public Result<Void> deleteTreeHole(@RequestParam("id") Long id) {
         treeHoleMapper.deleteById(id);
         return Result.ok();
@@ -1674,15 +1677,5 @@ public class WebInfoController extends BaseController {
 
     private String strVal(Object value) {
         return value == null ? null : String.valueOf(value);
-    }
-
-    private long longVal(Object value, long def) {
-        if (value == null) return def;
-        if (value instanceof Number) return ((Number) value).longValue();
-        try {
-            return Long.parseLong(String.valueOf(value));
-        } catch (Exception e) {
-            return def;
-        }
     }
 }

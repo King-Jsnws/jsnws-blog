@@ -61,7 +61,7 @@ public class DeviceController {
     }
 
     /** 删除设备（管理员） */
-    @GetMapping("/webInfo/deleteDevice")
+    @PostMapping("/webInfo/deleteDevice")
     public Result<Void> deleteDevice(@RequestParam("id") Long id) {
         deviceMapper.deleteById(id);
         return Result.ok();

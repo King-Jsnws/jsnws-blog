@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.vates.server.common.ApiException;
 import com.vates.server.common.Result;
 import com.vates.server.common.SensitiveUtil;
+import com.vates.server.dto.SysConfigRequests;
 import com.vates.server.entity.SysConfig;
 import com.vates.server.mapper.SysConfigMapper;
 import com.vates.server.service.BilibiliConfigService;
@@ -75,8 +76,8 @@ public class SysConfigController extends BaseController {
 
     /** 发送测试邮件（主理人）：使用已保存的邮箱配置，返回可读的成功/失败原因 */
     @PostMapping("/sendTestMail")
-    public Result<Map<String, Object>> sendTestMail(@RequestBody Map<String, String> body) {
-        String to = body == null || body.get("to") == null ? "" : body.get("to").trim();
+    public Result<Map<String, Object>> sendTestMail(@RequestBody SysConfigRequests.SendMail body) {
+        String to = body == null || body.getTo() == null ? "" : body.getTo().trim();
         if (!to.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
             throw new ApiException("请输入正确的收件邮箱地址！");
         }
@@ -89,7 +90,7 @@ public class SysConfigController extends BaseController {
     }
 
     /** 删除配置（主理人） */
-    @GetMapping("/deleteConfig")
+    @PostMapping("/deleteConfig")
     public Result<Void> deleteConfig(@RequestParam("id") Long id) {
         sysConfigMapper.deleteById(id);
         return Result.ok();

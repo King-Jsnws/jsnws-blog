@@ -55,7 +55,7 @@ public class MusicController {
     }
 
     /** 删除歌曲（管理员） */
-    @GetMapping("/webInfo/deleteMusic")
+    @PostMapping("/webInfo/deleteMusic")
     public Result<Void> deleteMusic(@RequestParam("id") Long id) {
         musicMapper.deleteById(id);
         return Result.ok();

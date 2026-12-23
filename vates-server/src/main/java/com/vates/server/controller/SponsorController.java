@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.vates.server.common.ApiException;
 import com.vates.server.common.Result;
+import com.vates.server.dto.PageRequests;
 import com.vates.server.entity.SponsorRecord;
 import com.vates.server.mapper.SponsorRecordMapper;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,7 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 赞助记录：前台赞助页展示 + 后台登记管理
@@ -38,12 +38,12 @@ public class SponsorController {
 
     /** 后台赞助记录分页 */
     @PostMapping("/admin/sponsor/list")
-    public Result<Page<SponsorRecord>> list(@RequestBody Map<String, Object> params) {
-        long current = params.get("current") == null ? 1 : Long.parseLong(String.valueOf(params.get("current")));
-        long size = params.get("size") == null ? 10 : Long.parseLong(String.valueOf(params.get("size")));
+    public Result<Page<SponsorRecord>> list(@RequestBody PageRequests.SearchPageQuery params) {
+        long current = params.getCurrent() == null ? 1 : params.getCurrent();
+        long size = params.getSize() == null ? 10 : params.getSize();
         Page<SponsorRecord> page = new Page<>(current, size);
         QueryWrapper<SponsorRecord> wrapper = new QueryWrapper<>();
-        String searchKey = params.get("searchKey") == null ? null : String.valueOf(params.get("searchKey")).trim();
+        String searchKey = params.getSearchKey() == null ? null : params.getSearchKey().trim();
         if (searchKey != null && !searchKey.isEmpty()) {
             wrapper.and(w -> w.like("name", searchKey).or().like("remark", searchKey));
         }
@@ -72,7 +72,7 @@ public class SponsorController {
     }
 
     /** 删除赞助记录 */
-    @GetMapping("/admin/sponsor/delete")
+    @PostMapping("/admin/sponsor/delete")
     public Result<Void> delete(@RequestParam("id") Long id) {
         sponsorRecordMapper.deleteById(id);
         return Result.ok();

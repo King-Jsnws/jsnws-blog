@@ -7,6 +7,7 @@ import com.vates.server.common.ApiException;
 import com.vates.server.common.Result;
 import com.vates.server.common.SlugUtil;
 import com.vates.server.common.UserRole;
+import com.vates.server.dto.ArticleRequests;
 import com.vates.server.entity.Article;
 import com.vates.server.entity.Comment;
 import com.vates.server.entity.Label;
@@ -69,7 +70,7 @@ public class ArticleController extends BaseController {
 
     /** 前台文章分页列表（仅可见文章） */
     @PostMapping("/article/listArticle")
-    public Result<Page<Article>> listArticle(@RequestBody Map<String, Object> params) {
+    public Result<Page<Article>> listArticle(@RequestBody ArticleRequests.ListQuery params) {
         return Result.ok(queryPublicArticles(params));
     }
 
@@ -79,7 +80,7 @@ public class ArticleController extends BaseController {
      * 避免这些页面为了字数统计把所有文章正文都拉到浏览器。
      */
     @PostMapping("/article/listArticleBrief")
-    public Result<Page<Article>> listArticleBrief(@RequestBody Map<String, Object> params) {
+    public Result<Page<Article>> listArticleBrief(@RequestBody ArticleRequests.ListQuery params) {
         Page<Article> result = queryPublicArticles(params);
         for (Article article : result.getRecords()) {
             article.setWordCount(wordCountCache.computeIfAbsent(article.getId(),
@@ -89,25 +90,27 @@ public class ArticleController extends BaseController {
         return Result.ok(result);
     }
 
-    private Page<Article> queryPublicArticles(Map<String, Object> params) {
-        Page<Article> page = new Page<>(longVal(params.get("current"), 1L), longVal(params.get("size"), 10L));
+    private Page<Article> queryPublicArticles(ArticleRequests.ListQuery params) {
+        long current = params.getCurrent() == null ? 1L : params.getCurrent();
+        long size = params.getSize() == null ? 10L : params.getSize();
+        Page<Article> page = new Page<>(current, size);
         QueryWrapper<Article> wrapper = new QueryWrapper<>();
         wrapper.eq("view_status", true);
-        String searchKey = strVal(params.get("searchKey"));
+        String searchKey = params.getSearchKey();
         if (searchKey != null && !searchKey.isEmpty()) {
             wrapper.like("article_title", searchKey);
         }
-        if (params.get("sortId") != null) {
-            wrapper.eq("sort_id", longVal(params.get("sortId"), null));
+        if (params.getSortId() != null) {
+            wrapper.eq("sort_id", params.getSortId());
         }
-        if (params.get("labelId") != null) {
-            wrapper.eq("label_id", longVal(params.get("labelId"), null));
+        if (params.getLabelId() != null) {
+            wrapper.eq("label_id", params.getLabelId());
         }
-        if (params.get("recommendStatus") != null) {
-            wrapper.eq("recommend_status", boolVal(params.get("recommendStatus")));
+        if (params.getRecommendStatus() != null) {
+            wrapper.eq("recommend_status", params.getRecommendStatus());
         }
-        if (params.get("userId") != null) {
-            wrapper.eq("user_id", longVal(params.get("userId"), null));
+        if (params.getUserId() != null) {
+            wrapper.eq("user_id", params.getUserId());
         }
         // 置顶文章排在最前，其余按发布时间倒序
         wrapper.orderByDesc("is_top").orderByDesc("create_time");
@@ -269,7 +272,7 @@ public class ArticleController extends BaseController {
 
     /** 删除文章（管理员，同时清理评论） */
     @Transactional
-    @GetMapping("/article/deleteArticle")
+    @PostMapping("/article/deleteArticle")
     public Result<Void> deleteArticle(@RequestParam("id") Long id) {
         Article article = articleMapper.selectById(id);
         if (article == null) {
@@ -290,13 +293,13 @@ public class ArticleController extends BaseController {
 
     /** 全部文章分页（管理员-站长） */
     @PostMapping("/admin/article/boss/list")
-    public Result<Page<Article>> bossList(@RequestBody Map<String, Object> params) {
+    public Result<Page<Article>> bossList(@RequestBody ArticleRequests.ListQuery params) {
         return adminPage(params, null);
     }
 
     /** 当前管理员自己的文章分页（管理员-普通） */
     @PostMapping("/admin/article/user/list")
-    public Result<Page<Article>> userList(@RequestBody Map<String, Object> params) {
+    public Result<Page<Article>> userList(@RequestBody ArticleRequests.ListQuery params) {
         return adminPage(params, currentUserId());
     }
 
@@ -318,7 +321,7 @@ public class ArticleController extends BaseController {
     }
 
     /** 切换文章状态（可见/可评论/推荐/置顶） */
-    @GetMapping("/admin/article/changeArticleStatus")
+    @PostMapping("/admin/article/changeArticleStatus")
     public Result<Void> changeArticleStatus(@RequestParam("articleId") Long articleId,
                                             @RequestParam(value = "viewStatus", required = false) Boolean viewStatus,
                                             @RequestParam(value = "commentStatus", required = false) Boolean commentStatus,
@@ -340,21 +343,23 @@ public class ArticleController extends BaseController {
         return Result.ok();
     }
 
-    private Result<Page<Article>> adminPage(Map<String, Object> params, Long userId) {
-        Page<Article> page = new Page<>(longVal(params.get("current"), 1L), longVal(params.get("size"), 10L));
+    private Result<Page<Article>> adminPage(ArticleRequests.ListQuery params, Long userId) {
+        long current = params.getCurrent() == null ? 1L : params.getCurrent();
+        long size = params.getSize() == null ? 10L : params.getSize();
+        Page<Article> page = new Page<>(current, size);
         QueryWrapper<Article> wrapper = new QueryWrapper<>();
-        String searchKey = strVal(params.get("searchKey"));
+        String searchKey = params.getSearchKey();
         if (searchKey != null && !searchKey.isEmpty()) {
             wrapper.like("article_title", searchKey);
         }
-        if (params.get("sortId") != null) {
-            wrapper.eq("sort_id", longVal(params.get("sortId"), null));
+        if (params.getSortId() != null) {
+            wrapper.eq("sort_id", params.getSortId());
         }
-        if (params.get("labelId") != null) {
-            wrapper.eq("label_id", longVal(params.get("labelId"), null));
+        if (params.getLabelId() != null) {
+            wrapper.eq("label_id", params.getLabelId());
         }
-        if (params.get("recommendStatus") != null) {
-            wrapper.eq("recommend_status", boolVal(params.get("recommendStatus")));
+        if (params.getRecommendStatus() != null) {
+            wrapper.eq("recommend_status", params.getRecommendStatus());
         }
         if (userId != null) {
             wrapper.eq("user_id", userId);
@@ -442,25 +447,5 @@ public class ArticleController extends BaseController {
         text = WORD_MARK.matcher(text).replaceAll("");
         text = WORD_SPACE.matcher(text).replaceAll("");
         return text.length();
-    }
-
-    private String strVal(Object value) {
-        return value == null ? null : String.valueOf(value);
-    }
-
-    private Long longVal(Object value, Long def) {
-        if (value == null) return def;
-        if (value instanceof Number) return ((Number) value).longValue();
-        try {
-            return Long.parseLong(String.valueOf(value));
-        } catch (Exception e) {
-            return def;
-        }
-    }
-
-    private Boolean boolVal(Object value) {
-        if (value == null) return null;
-        if (value instanceof Boolean) return (Boolean) value;
-        return Boolean.parseBoolean(String.valueOf(value));
     }
 }

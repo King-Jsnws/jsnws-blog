@@ -8,6 +8,7 @@ import com.vates.server.common.IpLocationUtil;
 import com.vates.server.common.Result;
 import com.vates.server.common.UserAgentUtil;
 import com.vates.server.common.UserRole;
+import com.vates.server.dto.CommentRequests;
 import com.vates.server.entity.Article;
 import com.vates.server.entity.Comment;
 import com.vates.server.entity.CommentLike;
@@ -103,13 +104,13 @@ public class CommentController extends BaseController {
      * floorCommentId 不为空 → 分页返回该楼层的子评论
      */
     @PostMapping("/comment/listComment")
-    public Result<Page<Comment>> listComment(@RequestBody Map<String, Object> params) {
-        long current = longVal(params.get("current"), 1L);
-        long size = longVal(params.get("size"), 10L);
-        String source = strVal(params.get("source"));
-        String commentType = strVal(params.get("commentType"));
-        String sortType = strVal(params.get("sortType"));
-        Long floorCommentId = params.get("floorCommentId") == null ? null : longVal(params.get("floorCommentId"), null);
+    public Result<Page<Comment>> listComment(@RequestBody CommentRequests.ListQuery params) {
+        long current = params.getCurrent() == null ? 1L : params.getCurrent();
+        long size = params.getSize() == null ? 10L : params.getSize();
+        String source = params.getSource();
+        String commentType = params.getCommentType();
+        String sortType = params.getSortType();
+        Long floorCommentId = params.getFloorCommentId();
 
         Page<Comment> page = new Page<>(current, size);
         QueryWrapper<Comment> wrapper = new QueryWrapper<>();
@@ -165,12 +166,12 @@ public class CommentController extends BaseController {
     /** 点赞/取消评论：按用户维度只保留一条记录，重复点击不会累加 */
     @Transactional
     @PostMapping("/comment/likeComment")
-    public Result<Map<String, Object>> likeComment(@RequestBody Map<String, Object> params) {
+    public Result<Map<String, Object>> likeComment(@RequestBody CommentRequests.Like params) {
         Long userId = currentUserId();
         if (userId == null) {
             throw new ApiException("请先登录！");
         }
-        Long commentId = params.get("commentId") == null ? null : longVal(params.get("commentId"), null);
+        Long commentId = params.getCommentId();
         if (commentId == null) {
             throw new ApiException("评论不存在！");
         }
@@ -231,12 +232,12 @@ public class CommentController extends BaseController {
     /** 发表评论（楼层或回复） */
     @Transactional
     @PostMapping("/comment/saveComment")
-    public Result<Comment> saveComment(@RequestBody Map<String, Object> params, HttpServletRequest request) {
+    public Result<Comment> saveComment(@RequestBody CommentRequests.Save params, HttpServletRequest request) {
         Long userId = currentUserId();
         SysUser user = userId == null ? null : userMapper.selectById(userId);
-        String content = strVal(params.get("commentContent"));
-        String source = strVal(params.get("source"));
-        String commentType = strVal(params.get("commentType"));
+        String content = params.getCommentContent();
+        String source = params.getSource();
+        String commentType = params.getCommentType();
         if (content == null || content.isEmpty() || source == null || commentType == null) {
             throw new ApiException("评论内容不完整！");
         }
@@ -244,7 +245,7 @@ public class CommentController extends BaseController {
         // 留言页主留言支持游客发表：必须填昵称 + 邮箱（服务端校验邮箱格式，头像走 Gravatar）；
         // 文章评论与楼中楼回复仍要求登录，保持原有校验与 300 语义
         boolean messageType = "message".equals(commentType);
-        boolean guest = messageType && params.get("floorCommentId") == null && user == null;
+        boolean guest = messageType && params.getFloorCommentId() == null && user == null;
         if (user == null && !guest) {
             return Result.tokenInvalid("登录已失效");
         }
@@ -256,7 +257,7 @@ public class CommentController extends BaseController {
         String guestEmail = null;
         String guestWebsite = null;
         if (guest) {
-            guestNickname = strVal(params.get("nickname"));
+            guestNickname = params.getNickname();
             if (guestNickname == null || guestNickname.trim().isEmpty()) {
                 throw new ApiException("请填写昵称！");
             }
@@ -264,7 +265,7 @@ public class CommentController extends BaseController {
             if (guestNickname.length() > 20) {
                 throw new ApiException("昵称不能超过20个字！");
             }
-            guestEmail = strVal(params.get("email"));
+            guestEmail = params.getEmail();
             if (guestEmail == null || guestEmail.trim().isEmpty()) {
                 throw new ApiException("请填写邮箱！");
             }
@@ -272,7 +273,7 @@ public class CommentController extends BaseController {
             if (!EMAIL_PATTERN.matcher(guestEmail).matches() || guestEmail.length() > 100) {
                 throw new ApiException("邮箱格式不正确！");
             }
-            guestWebsite = strVal(params.get("website"));
+            guestWebsite = params.getWebsite();
             if (guestWebsite != null && !guestWebsite.trim().isEmpty()) {
                 guestWebsite = guestWebsite.trim();
                 if (guestWebsite.length() > 200 || !WEBSITE_PATTERN.matcher(guestWebsite).matches()) {
@@ -321,8 +322,8 @@ public class CommentController extends BaseController {
         comment.setCommentContent(content);
         comment.setSource(source);
         comment.setCommentType(commentType);
-        comment.setFloorCommentId(params.get("floorCommentId") == null ? null : longVal(params.get("floorCommentId"), null));
-        Long parentCommentId = params.get("parentCommentId") == null ? null : longVal(params.get("parentCommentId"), null);
+        comment.setFloorCommentId(params.getFloorCommentId());
+        Long parentCommentId = params.getParentCommentId();
         comment.setParentCommentId(parentCommentId);
         if (parentCommentId != null) {
             // 被回复人由服务端根据父评论推导，忽略客户端传入的 parentUserId
@@ -332,7 +333,7 @@ public class CommentController extends BaseController {
             }
             comment.setParentUserId(parent.getUserId());
         } else {
-            comment.setParentUserId(params.get("parentUserId") == null ? null : longVal(params.get("parentUserId"), null));
+            comment.setParentUserId(params.getParentUserId());
         }
         comment.setIp(ip);
         comment.setLocation(ipLocationUtil.resolve(ip));
@@ -354,7 +355,7 @@ public class CommentController extends BaseController {
 
     /** 置顶 / 取消置顶留言：仅站长可操作 */
     @PostMapping("/comment/topComment")
-    public Result<Void> topComment(@RequestBody Map<String, Object> params) {
+    public Result<Void> topComment(@RequestBody CommentRequests.Top params) {
         Long userId = currentUserId();
         if (userId == null) {
             throw new ApiException("登录已失效");
@@ -362,12 +363,12 @@ public class CommentController extends BaseController {
         if (currentRole() != UserRole.BOSS) {
             throw new ApiException("权限不足，仅站长可置顶留言");
         }
-        Long id = longVal(params.get("id"), null);
-        Object topValue = params.get("top");
+        Long id = params.getId();
+        Boolean topValue = params.getTop();
         if (id == null || topValue == null) {
             throw new ApiException("参数不完整！");
         }
-        boolean top = Boolean.parseBoolean(String.valueOf(topValue));
+        boolean top = topValue;
         Comment comment = commentMapper.selectById(id);
         if (comment == null) {
             throw new ApiException("留言不存在！");
@@ -389,35 +390,37 @@ public class CommentController extends BaseController {
     // ==================== 后台管理 ====================
 
     @PostMapping("/admin/comment/boss/list")
-    public Result<Page<Comment>> bossList(@RequestBody Map<String, Object> params) {
+    public Result<Page<Comment>> bossList(@RequestBody CommentRequests.AdminQuery params) {
         return adminPage(params);
     }
 
     @PostMapping("/admin/comment/user/list")
-    public Result<Page<Comment>> userList(@RequestBody Map<String, Object> params) {
+    public Result<Page<Comment>> userList(@RequestBody CommentRequests.AdminQuery params) {
         return adminPage(params);
     }
 
     @Transactional
-    @GetMapping("/admin/comment/boss/deleteComment")
+    @PostMapping("/admin/comment/boss/deleteComment")
     public Result<Void> bossDelete(@RequestParam("id") Long id) {
         return doDelete(id);
     }
 
     @Transactional
-    @GetMapping("/admin/comment/user/deleteComment")
+    @PostMapping("/admin/comment/user/deleteComment")
     public Result<Void> userDelete(@RequestParam("id") Long id) {
         return doDelete(id);
     }
 
-    private Result<Page<Comment>> adminPage(Map<String, Object> params) {
-        Page<Comment> page = new Page<>(longVal(params.get("current"), 1L), longVal(params.get("size"), 10L));
+    private Result<Page<Comment>> adminPage(CommentRequests.AdminQuery params) {
+        long current = params.getCurrent() == null ? 1L : params.getCurrent();
+        long size = params.getSize() == null ? 10L : params.getSize();
+        Page<Comment> page = new Page<>(current, size);
         QueryWrapper<Comment> wrapper = new QueryWrapper<>();
-        if (params.get("source") != null && !String.valueOf(params.get("source")).isEmpty()) {
-            wrapper.eq("source", strVal(params.get("source")));
+        if (params.getSource() != null && !params.getSource().isEmpty()) {
+            wrapper.eq("source", params.getSource());
         }
-        if (params.get("commentType") != null && !String.valueOf(params.get("commentType")).isEmpty()) {
-            wrapper.eq("comment_type", strVal(params.get("commentType")));
+        if (params.getCommentType() != null && !params.getCommentType().isEmpty()) {
+            wrapper.eq("comment_type", params.getCommentType());
         }
         wrapper.orderByDesc("create_time");
         Page<Comment> result = commentMapper.selectPage(page, wrapper);
@@ -511,10 +514,6 @@ public class CommentController extends BaseController {
         }
     }
 
-    private String strVal(Object value) {
-        return value == null ? null : String.valueOf(value);
-    }
-
     /** 从 User-Agent 解析浏览器名称+版本（如 Chrome151.0） */
     private String resolveBrowser(String ua) {
         return UserAgentUtil.resolveBrowser(ua);
@@ -537,15 +536,5 @@ public class CommentController extends BaseController {
             ip = request.getRemoteAddr();
         }
         return ip;
-    }
-
-    private Long longVal(Object value, Long def) {
-        if (value == null) return def;
-        if (value instanceof Number) return ((Number) value).longValue();
-        try {
-            return Long.parseLong(String.valueOf(value));
-        } catch (Exception e) {
-            return def;
-        }
     }
 }
