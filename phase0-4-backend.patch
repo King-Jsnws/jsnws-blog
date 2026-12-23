@@ -6959,10 +6959,10 @@ index 0000000..230f901
 +}
 diff --git a/vates-server/src/main/java/com/vates/server/service/TaxonomyService.java b/vates-server/src/main/java/com/vates/server/service/TaxonomyService.java
 new file mode 100644
-index 0000000..4e96483
+index 0000000..95c6b37
 --- /dev/null
 +++ b/vates-server/src/main/java/com/vates/server/service/TaxonomyService.java
-@@ -0,0 +1,185 @@
+@@ -0,0 +1,201 @@
 +package com.vates.server.service;
 +
 +import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -7004,14 +7004,31 @@ index 0000000..4e96483
 +    public List<Sort> getSortInfo() {
 +        List<Sort> sorts = sortMapper.selectList(new QueryWrapper<Sort>().orderByAsc("priority"));
 +        List<Label> labels = labelMapper.selectList(new QueryWrapper<Label>().orderByAsc("id"));
-+        Map<Long, List<Label>> labelMap = labels.stream().collect(Collectors.groupingBy(Label::getSortId));
++        fillArticleCounts(sorts, labels);
++        return sorts;
++    }
 +
++    /** 分类与标签（后台文章编辑用），同时补齐文章数，统计口径与前台列表一致 */
++    public Map<String, Object> listSortAndLabel() {
++        List<Sort> sorts = sortMapper.selectList(new QueryWrapper<Sort>().orderByAsc("priority"));
++        List<Label> labels = labelMapper.selectList(new QueryWrapper<Label>().orderByAsc("id"));
++        fillArticleCounts(sorts, labels);
++        Map<String, Object> data = new HashMap<>();
++        data.put("sorts", sorts);
++        data.put("labels", labels);
++        return data;
++    }
++
++    /**
++     * 按分类/标签统计已发布文章数，口径与 ArticleController.queryPublicArticles 一致：
++     * 只统计 view_status=1 的文章，避免前台分类/标签计数大于文章列表 total。
++     */
++    private void fillArticleCounts(List<Sort> sorts, List<Label> labels) {
++        Map<Long, List<Label>> labelMap = labels.stream().collect(Collectors.groupingBy(Label::getSortId));
 +        // 只 select 单列时，该列为 NULL 的行会被 MyBatis 映射成 null 元素，这里统一剔除；
 +        // 改为 SQL GROUP BY 聚合，避免把整表文章行拉到应用层计数
-+        Map<Long, Long> sortCounts = countMap(articleMapper.selectMaps(new QueryWrapper<Article>()
-+                .select("sort_id", "COUNT(*) AS total").isNotNull("sort_id").groupBy("sort_id")), "sort_id");
-+        Map<Long, Long> labelCounts = countMap(articleMapper.selectMaps(new QueryWrapper<Article>()
-+                .select("label_id", "COUNT(*) AS total").isNotNull("label_id").groupBy("label_id")), "label_id");
++        Map<Long, Long> sortCounts = countPublishedBy("sort_id");
++        Map<Long, Long> labelCounts = countPublishedBy("label_id");
 +
 +        for (Sort sort : sorts) {
 +            sort.setCountOfSort(sortCounts.getOrDefault(sort.getId(), 0L).intValue());
@@ -7021,15 +7038,14 @@ index 0000000..4e96483
 +            }
 +            sort.setLabels(sortLabels);
 +        }
-+        return sorts;
 +    }
 +
-+    /** 分类与标签（后台文章编辑用） */
-+    public Map<String, Object> listSortAndLabel() {
-+        Map<String, Object> data = new HashMap<>();
-+        data.put("sorts", sortMapper.selectList(new QueryWrapper<Sort>().orderByAsc("priority")));
-+        data.put("labels", labelMapper.selectList(new QueryWrapper<Label>().orderByAsc("id")));
-+        return data;
++    private Map<Long, Long> countPublishedBy(String groupColumn) {
++        return countMap(articleMapper.selectMaps(new QueryWrapper<Article>()
++                .select(groupColumn, "COUNT(*) AS total")
++                .eq("view_status", true)
++                .isNotNull(groupColumn)
++                .groupBy(groupColumn)), groupColumn);
 +    }
 +
 +    public void saveSort(Sort sort) {
