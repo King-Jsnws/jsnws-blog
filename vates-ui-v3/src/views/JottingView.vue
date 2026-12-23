@@ -248,9 +248,17 @@
           this.loadingMore = false
         })
       },
-      // 与评论区共用同一套渲染入口：换行、表情、[alt,url] 图片标记与净化
+      // 随笔正文由站长发布，属于可信内容：保持拆分前的渲染方式（空行、换行、表情、[alt,url] 图片标记），
+      // 不套用 commentHtml 中面向用户提交内容的白名单净化
       formatContent(content) {
-        return this.$common.commentHtml(content, true)
+        if (this.$common.isEmpty(content)) {
+          return ''
+        }
+        let html = content.replace(/\n{2,}/g, '<div style="height: 12px"></div>')
+        html = html.replace(/\n/g, '<br/>')
+        html = this.$common.faceReg(html)
+        html = this.$common.pictureReg(html)
+        return html
       },
       // 卡片内展开/收起评论
       toggleComments(jotting) {
