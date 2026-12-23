@@ -46,7 +46,8 @@ src/main/resources/
 1. `V1__baseline_schema.sql` 从 `schema.sql` 提取 `CREATE TABLE` 部分，去掉 `reset-dev.sql` 的 DROP，也尽量不要带生产默认账号数据。
 2. `V2__baseline_seed.sql` 只放运行必需的数据（如 `web_info` id=1、`sys_config` 默认项），使用 `INSERT IGNORE`；站长账号建议由部署流程创建，不写死默认密码。
 3. 21 个历史脚本移到 `db/legacy/` 归档；不要放进 `db/migration/`，否则空库会重复执行。
-4. 版本号从 `V22` 开始（`baseline-version=21` 的下一个版本）。
+4. `schema.sql` 已移除 `CREATE DATABASE` / `USE`，与库名无关，V1 可直接由它提取 DDL；执行时必须先建库并显式指定目标库，例如 `mysql -u<用户名> -p <库名> < schema.sql`。
+5. 版本号从 `V22` 开始（`baseline-version=21` 的下一个版本）。
 
 ### 存量生产库：baseline 到 21
 
@@ -85,7 +86,7 @@ spring:
    - `SHOW COLUMNS FROM changelog LIKE 'kind_label';`
    - `SHOW TABLES LIKE 'device';`
    - `SHOW COLUMNS FROM web_info LIKE 'gitee';`
-4. 用 `mysqldump --no-data --skip-comments` 对比生产库与“空库执行 schema.sql”后的结构；有差异先人工补齐，再 baseline。
+4. 用 `mysqldump --no-data --skip-comments` 对比生产库与“空库显式指定库名执行 schema.sql”后的结构；有差异先人工补齐，再 baseline。
 5. 确认 21 个历史脚本在生产的实际执行情况；若某条未执行，先单独补齐，不能直接把 baseline 设为 21 掩盖缺口。
 6. baseline 完成后检查：
 

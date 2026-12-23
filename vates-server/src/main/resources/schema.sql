@@ -1,10 +1,10 @@
--- Vates 博客后台建库脚本（MySQL 8.0）
--- 执行方式：mysql -u<用户名> -p < schema.sql（脚本内已含 CREATE DATABASE）
--- 本脚本为幂等建表脚本，不含 DROP TABLE；需要清库重建时先执行 reset-dev.sql（仅开发环境）
+-- Vates 博客后台建表脚本（MySQL 8.0，与库名无关）
+-- 执行方式：先创建目标库，再显式指定库名执行，例如：
+--   mysql -u<用户名> -p -e "CREATE DATABASE IF NOT EXISTS vates DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci"
+--   mysql -u<用户名> -p vates < schema.sql
+-- 本脚本不包含 CREATE DATABASE / USE，可对任意空库执行；
+-- 幂等建表，不含 DROP TABLE；需要清库重建时先执行 reset-dev.sql（仅开发环境）
 -- 字段与 vates-server/src/main/java/com/vates/server/entity 下的实体保持一一对应
-
-CREATE DATABASE IF NOT EXISTS vates DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-USE vates;
 
 -- 站点信息（单行记录，id=1）
 CREATE TABLE IF NOT EXISTS web_info (

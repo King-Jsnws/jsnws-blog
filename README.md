@@ -63,10 +63,13 @@ vates/
 ### 2. 初始化数据库
 
 ```bash
-mysql -uroot -p < vates-server/src/main/resources/schema.sql
+# 先创建目标库（库名可替换为任意空库）
+mysql -uroot -p -e "CREATE DATABASE IF NOT EXISTS vates DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci"
+# 再显式指定目标库执行建表脚本
+mysql -uroot -p vates < vates-server/src/main/resources/schema.sql
 ```
 
-脚本会创建 `vates` 库、全部数据表并写入初始数据。
+`schema.sql` 不再包含 `CREATE DATABASE` / `USE`，只建表并写入初始数据；执行时必须显式指定目标库。
 
 默认数据库连接（见 `application.yml`）：`localhost:3306/vates`，账号 `root`，密码 `root`。
 

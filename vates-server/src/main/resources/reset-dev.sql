@@ -3,7 +3,8 @@
 -- 执行：mysql -u<用户名> -p vates < reset-dev.sql
 --
 -- 说明：建库脚本 schema.sql 已改为幂等建表（CREATE TABLE IF NOT EXISTS），
--- 不再包含任何 DROP TABLE；需要「清库重建」时先跑本文件，再跑 schema.sql。
+-- 且不再包含 CREATE DATABASE / USE；需要「清库重建」时先跑本文件，再显式指定库名执行：
+--   mysql -u<用户名> -p vates < schema.sql
 
 CREATE DATABASE IF NOT EXISTS vates DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE vates;
