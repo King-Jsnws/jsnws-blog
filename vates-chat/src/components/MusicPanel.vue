@@ -112,6 +112,15 @@
           </div>
           <button
             type="button"
+            class="track__collect"
+            :disabled="!activePlaylist"
+            title="加入当前歌单"
+            @click="collect(track)"
+          >
+            收藏
+          </button>
+          <button
+            type="button"
             class="track__action"
             :disabled="song?.musicId === track.id && state.playing"
             @click="request(track)"
@@ -122,23 +131,71 @@
       </template>
 
       <template v-else-if="activeTab === 'queue'">
-        <div class="playlist-head">
-          <div>
-            <strong>本房间歌单</strong>
-            <span>#{{ roomName }} · {{ queue.length }} 首待播</span>
-          </div>
-          <button v-if="queue.length" type="button" class="playlist-head__clear" @click="clearQueue">清空</button>
+        <div class="playlists-bar">
+          <button
+            v-for="pl in playlists"
+            :key="pl.id"
+            type="button"
+            class="playlists-bar__item"
+            :class="{ 'is-active': pl.id === activePlaylistId }"
+            @click="selectPlaylist(pl.id)"
+          >
+            {{ pl.name }}<em>{{ pl.songCount }}</em>
+          </button>
+          <button type="button" class="playlists-bar__new" aria-label="新建歌单" @click="createPlaylist">
+            <el-icon><Plus /></el-icon>
+          </button>
         </div>
-        <p v-if="!queue.length" class="empty">本房间歌单还是空的，去曲库点一首吧。</p>
-        <div v-for="(item, index) in queue" :key="item.id" class="track">
+
+        <div v-if="activePlaylist" class="playlist-head">
+          <div>
+            <strong>{{ activePlaylist.name }}</strong>
+            <span>#{{ roomName }} · {{ activePlaylist.songCount }} 首</span>
+          </div>
+          <div class="playlist-head__actions">
+            <button v-if="activePlaylist.editable" type="button" @click="renamePlaylist">重命名</button>
+            <button v-if="activePlaylist.editable" type="button" class="is-danger" @click="removePlaylist">删除</button>
+          </div>
+        </div>
+
+        <p v-if="!playlists.length" class="empty">这个房间还没有歌单，点右上角 + 新建一张。</p>
+        <p v-else-if="activePlaylist && !activePlaylist.songs.length" class="empty">歌单还是空的，去「曲库」点收藏。</p>
+
+        <div v-for="(track, index) in activePlaylist?.songs || []" :key="track.musicId" class="track">
           <span class="track__index">{{ index + 1 }}</span>
           <div class="track__meta">
-            <strong>{{ item.title }}</strong>
-            <span>{{ item.artist }} · {{ item.requester?.name || '成员' }} 点播</span>
+            <strong>{{ track.title }}</strong>
+            <span>{{ track.artist }} · {{ formatTime(track.durationMs / 1000) }}</span>
           </div>
-          <button type="button" class="track__remove" aria-label="移除" @click="remove(item)">
+          <button type="button" class="track__action" @click="request({ id: track.musicId, title: track.title })">
+            点歌
+          </button>
+          <button type="button" class="track__remove" aria-label="移出歌单" @click="removeFromPlaylist(track)">
             <el-icon><Close /></el-icon>
           </button>
+        </div>
+
+        <div class="queue-block">
+          <div class="playlist-head">
+            <div>
+              <strong>本房间待播</strong>
+              <span>{{ queue.length }} 首同步队列</span>
+            </div>
+            <div class="playlist-head__actions">
+              <button v-if="queue.length" type="button" @click="clearQueue">清空</button>
+            </div>
+          </div>
+          <p v-if="!queue.length" class="empty">待播队列是空的。</p>
+          <div v-for="(item, index) in queue" :key="item.id" class="track">
+            <span class="track__index">{{ index + 1 }}</span>
+            <div class="track__meta">
+              <strong>{{ item.title }}</strong>
+              <span>{{ item.artist }} · {{ item.requester?.name || '成员' }} 点播</span>
+            </div>
+            <button type="button" class="track__remove" aria-label="移除" @click="remove(item)">
+              <el-icon><Close /></el-icon>
+            </button>
+          </div>
         </div>
       </template>
 
@@ -167,7 +224,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useStore } from 'vuex'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { formatDistance } from '@/utils/time'
 
 const store = useStore()
@@ -190,6 +247,9 @@ const state = computed(() => store.getters['chat/playerState'])
 const library = computed(() => store.getters['chat/playerLibrary'])
 const queue = computed(() => store.getters['chat/playerQueue'])
 const history = computed(() => store.getters['chat/playerHistory'])
+const playlists = computed(() => store.getters['chat/playerPlaylists'])
+const activePlaylist = computed(() => store.getters['chat/activePlaylist'])
+const activePlaylistId = computed(() => store.state.chat.player.playlistId)
 const duration = computed(() => Math.max(1, Math.round((song.value?.durationMs || 0) / 1000)))
 
 const elapsed = computed(() => {
@@ -209,7 +269,7 @@ watch(
 const tabs = computed(() => [
   { key: 'lyrics', label: '歌词', count: lyricsLines.value.length },
   { key: 'library', label: '曲库', count: library.value.length },
-  { key: 'queue', label: '歌单', count: queue.value.length },
+  { key: 'queue', label: '歌单', count: playlists.value.length },
   { key: 'history', label: '历史', count: history.value.length }
 ])
 
@@ -325,6 +385,86 @@ async function clearQueue() {
     ElMessage.success('已清空待播列表')
   } catch (error) {
     ElMessage.error(error.message || '清空失败')
+  }
+}
+
+/* ---------------- 命名歌单 ---------------- */
+
+function selectPlaylist(playlistId) {
+  store.dispatch('chat/selectPlaylist', playlistId)
+}
+
+async function createPlaylist() {
+  try {
+    const { value } = await ElMessageBox.prompt('给这张歌单起个名字，房间内成员都能看到', '新建歌单', {
+      inputPlaceholder: '例如：夜间专注 / 午后轻音乐',
+      confirmButtonText: '创建',
+      cancelButtonText: '取消',
+      inputValidator: (input) => (input && input.trim() ? true : '歌单名称不能为空')
+    })
+    await store.dispatch('chat/createPlaylist', value.trim())
+    ElMessage.success('歌单已创建')
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(error.message || '创建歌单失败')
+  }
+}
+
+async function renamePlaylist() {
+  if (!activePlaylist.value) return
+  try {
+    const { value } = await ElMessageBox.prompt('修改歌单名称', '重命名歌单', {
+      inputValue: activePlaylist.value.name,
+      confirmButtonText: '保存',
+      cancelButtonText: '取消',
+      inputValidator: (input) => (input && input.trim() ? true : '歌单名称不能为空')
+    })
+    await store.dispatch('chat/renamePlaylist', { playlistId: activePlaylist.value.id, name: value.trim() })
+    ElMessage.success('已重命名')
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(error.message || '重命名失败')
+  }
+}
+
+async function removePlaylist() {
+  if (!activePlaylist.value) return
+  try {
+    await ElMessageBox.confirm(`删除歌单「${activePlaylist.value.name}」？歌单里的曲目不会影响曲库。`, '删除歌单', {
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+    await store.dispatch('chat/deletePlaylist', activePlaylist.value.id)
+    ElMessage.success('歌单已删除')
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') ElMessage.error(error.message || '删除失败')
+  }
+}
+
+async function collect(track) {
+  if (!activePlaylist.value) {
+    ElMessage.warning('先新建或选择一张歌单')
+    return
+  }
+  try {
+    await store.dispatch('chat/addSongToPlaylist', {
+      playlistId: activePlaylist.value.id,
+      musicId: track.id
+    })
+    ElMessage.success(`已加入「${activePlaylist.value.name}」`)
+  } catch (error) {
+    ElMessage.error(error.message || '收藏失败')
+  }
+}
+
+async function removeFromPlaylist(track) {
+  if (!activePlaylist.value) return
+  try {
+    await store.dispatch('chat/removeSongFromPlaylist', {
+      playlistId: activePlaylist.value.id,
+      musicId: track.musicId
+    })
+  } catch (error) {
+    ElMessage.error(error.message || '移出歌单失败')
   }
 }
 
@@ -726,6 +866,115 @@ function fromNow(value) {
   color: var(--chat-accent);
   font-size: 11px;
   font-weight: 600;
+}
+
+.playlists-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px 8px;
+  overflow-x: auto;
+}
+
+.playlists-bar__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: #f2f6f4;
+  color: var(--chat-text-2);
+  font-size: 11px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.playlists-bar__item em {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--chat-text-3);
+}
+
+.playlists-bar__item.is-active {
+  background: var(--chat-accent-soft);
+  color: var(--chat-accent);
+  font-weight: 600;
+}
+
+.playlists-bar__item.is-active em {
+  color: var(--chat-accent);
+}
+
+.playlists-bar__new {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--chat-accent-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--chat-accent);
+  flex-shrink: 0;
+}
+
+.playlists-bar__new:hover {
+  background: var(--chat-accent-soft);
+}
+
+.playlist-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.playlist-head__actions button {
+  height: 23px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 999px;
+  background: #f2f6f4;
+  color: var(--chat-text-2);
+  font-size: 10.5px;
+}
+
+.playlist-head__actions button:hover {
+  background: var(--chat-accent-soft);
+  color: var(--chat-accent);
+}
+
+.playlist-head__actions button.is-danger:hover {
+  background: #fdecec;
+  color: #c53030;
+}
+
+.queue-block {
+  margin-top: 14px;
+  padding-top: 4px;
+  border-top: 1px solid var(--chat-border);
+}
+
+.track__collect {
+  height: 24px;
+  padding: 0 10px;
+  margin-right: 4px;
+  border: 1px solid var(--chat-accent-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--chat-accent);
+  font-size: 10.5px;
+  flex-shrink: 0;
+}
+
+.track__collect:hover:not(:disabled) {
+  background: var(--chat-accent-soft);
+}
+
+.track__collect:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .playlist-head__clear:hover {

@@ -6,6 +6,7 @@ import com.vates.server.entity.ChatUser;
 import com.vates.server.entity.SysUser;
 import com.vates.server.mapper.SysUserMapper;
 import com.vates.server.service.ChatMusicService;
+import com.vates.server.service.ChatPlaylistService;
 import com.vates.server.service.ChatPreferenceService;
 import com.vates.server.service.ChatPushService;
 import com.vates.server.service.ChatRoomInfoService;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.servlet.http.HttpServletRequest;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -37,18 +39,20 @@ public class ChatExtraController extends BaseController {
     private final ChatShareService shareService;
     private final ChatPreferenceService preferenceService;
     private final ChatPushService pushService;
+    private final ChatPlaylistService playlistService;
     private final SysUserMapper userMapper;
 
     public ChatExtraController(ChatService chatService, ChatMusicService musicService,
                                ChatRoomInfoService roomInfoService, ChatShareService shareService,
                                ChatPreferenceService preferenceService, ChatPushService pushService,
-                               SysUserMapper userMapper) {
+                               ChatPlaylistService playlistService, SysUserMapper userMapper) {
         this.chatService = chatService;
         this.musicService = musicService;
         this.roomInfoService = roomInfoService;
         this.shareService = shareService;
         this.preferenceService = preferenceService;
         this.pushService = pushService;
+        this.playlistService = playlistService;
         this.userMapper = userMapper;
     }
 
@@ -73,6 +77,38 @@ public class ChatExtraController extends BaseController {
     @PostMapping("/music/control")
     public Result<ChatExtraDtos.PlayerView> control(@RequestBody ChatExtraDtos.PlayerControlRequest request) {
         return Result.ok(musicService.control(me(), request));
+    }
+
+    /* ---------------- 房间命名歌单 ---------------- */
+
+    @GetMapping("/playlists")
+    public Result<List<ChatExtraDtos.PlaylistView>> playlists(@RequestParam String roomId) {
+        return Result.ok(playlistService.list(me(), roomId));
+    }
+
+    @PostMapping("/playlists")
+    public Result<List<ChatExtraDtos.PlaylistView>> createPlaylist(@RequestBody ChatExtraDtos.PlaylistRequest request) {
+        return Result.ok(playlistService.create(me(), request));
+    }
+
+    @PostMapping("/playlists/rename")
+    public Result<List<ChatExtraDtos.PlaylistView>> renamePlaylist(@RequestBody ChatExtraDtos.PlaylistRequest request) {
+        return Result.ok(playlistService.rename(me(), request));
+    }
+
+    @PostMapping("/playlists/delete")
+    public Result<List<ChatExtraDtos.PlaylistView>> deletePlaylist(@RequestBody ChatExtraDtos.PlaylistRequest request) {
+        return Result.ok(playlistService.delete(me(), request));
+    }
+
+    @PostMapping("/playlists/songs/add")
+    public Result<List<ChatExtraDtos.PlaylistView>> addPlaylistSong(@RequestBody ChatExtraDtos.PlaylistRequest request) {
+        return Result.ok(playlistService.addSong(me(), request));
+    }
+
+    @PostMapping("/playlists/songs/remove")
+    public Result<List<ChatExtraDtos.PlaylistView>> removePlaylistSong(@RequestBody ChatExtraDtos.PlaylistRequest request) {
+        return Result.ok(playlistService.removeSong(me(), request));
     }
 
     /* ---------------- 房间信息与统计 ---------------- */

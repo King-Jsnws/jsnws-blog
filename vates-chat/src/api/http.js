@@ -155,6 +155,19 @@ export function createHttpRest({ baseURL = apiBase } = {}) {
     controlPlayer: (payload) =>
       request('/chat/music/control', { method: 'POST', body: payload }).then(normalizePlayer),
 
+    /* ---- 房间命名歌单 ---- */
+    listPlaylists: (roomId) => request('/chat/playlists', { query: { roomId } }),
+    createPlaylist: ({ roomId, name }) =>
+      request('/chat/playlists', { method: 'POST', body: { roomId, name } }),
+    renamePlaylist: ({ playlistId, name }) =>
+      request('/chat/playlists/rename', { method: 'POST', body: { playlistId, name } }),
+    deletePlaylist: ({ playlistId }) =>
+      request('/chat/playlists/delete', { method: 'POST', body: { playlistId } }),
+    addPlaylistSong: ({ playlistId, musicId }) =>
+      request('/chat/playlists/songs/add', { method: 'POST', body: { playlistId, musicId } }),
+    removePlaylistSong: ({ playlistId, musicId }) =>
+      request('/chat/playlists/songs/remove', { method: 'POST', body: { playlistId, musicId } }),
+
     /* ---- 房间信息 ---- */
     roomInfo: (roomId) =>
       request(`/chat/rooms/${encodeURIComponent(roomId)}/info`).then(normalizeRoomInfo),

@@ -66,6 +66,14 @@ textarea {
   font-family: inherit;
 }
 
+/* 自绘线性图标：统一 20px，容器内保持描边一致 */
+.el-icon > svg.line-icon,
+svg.line-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
 /* ---------------- 通用交互反馈 ---------------- */
 
 .ghost-btn:active,

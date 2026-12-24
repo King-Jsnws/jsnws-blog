@@ -61,6 +61,8 @@ export default {
       },
       queue: [],
       history: [],
+      playlists: [],
+      playlistId: null,
       loading: false,
       panelOpen: false,
       needsGesture: false
@@ -107,6 +109,9 @@ export default {
     playerQueue: (state) => state.player.queue,
     playerHistory: (state) => state.player.history,
     playerLibrary: (state) => state.player.library,
+    playerPlaylists: (state) => state.player.playlists,
+    activePlaylist: (state) =>
+      state.player.playlists.find((item) => item.id === state.player.playlistId) || null,
     isPlayerPlaying: (state) => Boolean(state.player.state.playing && state.player.state.song),
     roomInfo: (state) => state.roomInfo.data,
     shareItems: (state) => state.sharePicker.items
@@ -265,10 +270,24 @@ export default {
     SET_PLAYER_NEEDS_GESTURE(state, value) {
       state.player.needsGesture = value
     },
+    SET_PLAYLISTS(state, list) {
+      state.player.playlists = list || []
+      if (state.player.playlistId && !state.player.playlists.some((item) => item.id === state.player.playlistId)) {
+        state.player.playlistId = state.player.playlists[0]?.id || null
+      }
+      if (!state.player.playlistId && state.player.playlists.length) {
+        state.player.playlistId = state.player.playlists[0].id
+      }
+    },
+    SET_ACTIVE_PLAYLIST(state, playlistId) {
+      state.player.playlistId = playlistId
+    },
     RESET_PLAYER(state) {
       state.player.library = []
       state.player.queue = []
       state.player.history = []
+      state.player.playlists = []
+      state.player.playlistId = null
       state.player.state = {
         song: null,
         playing: false,
@@ -750,7 +769,7 @@ export default {
 
     /* ---------------- 点歌台 ---------------- */
 
-    async loadPlayer({ state, commit }, roomId = state.activeRoomId) {
+    async loadPlayer({ state, commit, dispatch }, roomId = state.activeRoomId) {
       if (!roomId) return
       if (state.player.roomId !== roomId) commit('RESET_PLAYER')
       commit('SET_PLAYER_LOADING', true)
@@ -760,6 +779,7 @@ export default {
       } catch (error) {
         commit('SET_PLAYER_LOADING', false)
       }
+      dispatch('loadPlaylists', roomId)
     },
 
     async requestSong({ state, commit }, musicId) {
@@ -775,6 +795,50 @@ export default {
       const view = await chatApi.rest.controlPlayer({ roomId, action, positionMs, songId, mode })
       commit('SET_PLAYER', view)
       return view
+    },
+
+    /* ---------------- 房间命名歌单 ---------------- */
+
+    async loadPlaylists({ state, commit }, roomId = state.activeRoomId) {
+      if (!roomId) return
+      try {
+        const list = await chatApi.rest.listPlaylists(roomId)
+        commit('SET_PLAYLISTS', list)
+      } catch (error) {
+        // 歌单加载失败不影响播放主流程
+      }
+    },
+
+    async createPlaylist({ state, commit }, name) {
+      const list = await chatApi.rest.createPlaylist({ roomId: state.activeRoomId, name })
+      commit('SET_PLAYLISTS', list)
+      const latest = list[list.length - 1]
+      if (latest) commit('SET_ACTIVE_PLAYLIST', latest.id)
+      return latest
+    },
+
+    async renamePlaylist({ commit }, { playlistId, name }) {
+      const list = await chatApi.rest.renamePlaylist({ playlistId, name })
+      commit('SET_PLAYLISTS', list)
+    },
+
+    async deletePlaylist({ commit }, playlistId) {
+      const list = await chatApi.rest.deletePlaylist({ playlistId })
+      commit('SET_PLAYLISTS', list)
+    },
+
+    async addSongToPlaylist({ commit }, { playlistId, musicId }) {
+      const list = await chatApi.rest.addPlaylistSong({ playlistId, musicId })
+      commit('SET_PLAYLISTS', list)
+    },
+
+    async removeSongFromPlaylist({ commit }, { playlistId, musicId }) {
+      const list = await chatApi.rest.removePlaylistSong({ playlistId, musicId })
+      commit('SET_PLAYLISTS', list)
+    },
+
+    selectPlaylist({ commit }, playlistId) {
+      commit('SET_ACTIVE_PLAYLIST', playlistId)
     },
 
     openPlayerPanel({ commit }) {

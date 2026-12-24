@@ -563,8 +563,26 @@ CREATE TABLE chat_playback (
     updated_at DATETIME(3) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='房间同步播放状态';
 
-CREATE TABLE chat_push_subscription (
-    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE chat_playlist (
+    id VARCHAR(40) NOT NULL PRIMARY KEY,
+    room_id VARCHAR(40) NOT NULL,
+    name VARCHAR(60) NOT NULL,
+    created_by VARCHAR(40) NOT NULL,
+    create_time DATETIME(3) NOT NULL,
+    KEY idx_room (room_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='房间命名歌单';
+
+CREATE TABLE chat_playlist_song (
+    id VARCHAR(40) NOT NULL PRIMARY KEY,
+    playlist_id VARCHAR(40) NOT NULL,
+    music_id VARCHAR(40) NOT NULL,
+    sort_order BIGINT NOT NULL DEFAULT 0,
+    create_time DATETIME(3) NOT NULL,
+    KEY idx_playlist (playlist_id),
+    UNIQUE KEY uk_playlist_music (playlist_id, music_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='命名歌单曲目';
+
+CREATE TABLE chat_push_subscription (    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     user_id VARCHAR(40) NOT NULL,
     endpoint VARCHAR(600) NOT NULL,
     p256dh VARCHAR(255) NOT NULL,

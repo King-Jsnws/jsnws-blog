@@ -24,11 +24,36 @@ public final class ChatExtraDtos {
         public String lyrics;
     }
 
+    /** 房间命名歌单 */
+    public static class PlaylistView {
+        public String id;
+        public String roomId;
+        public String name;
+        public String createdBy;
+        public String createdAt;
+        public boolean editable;
+        public int songCount;
+        public List<PlaylistTrack> songs = new ArrayList<>();
+    }
+
+    public static class PlaylistTrack {
+        public String musicId;
+        public String title;
+        public String artist;
+        public long durationMs;
+    }
+
+    public static class PlaylistRequest {
+        public String roomId;
+        public String playlistId;
+        public String name;
+        public String musicId;
+    }
+
     public static class Requester {
         public String id;
         public String name;
-        public String avatar;
-    }
+        public String avatar;    }
 
     public static class SongView {
         public String id;
