@@ -12,19 +12,28 @@
 import pageMeta from "../assets/data/page-meta.json";
 import { resolveSiteTabTitle } from "./siteBrand";
 
+/** 去掉非根路径末尾的斜杠：/about/ 与 /about 视为同一页，避免标题表匹配不到退化成站点名 */
+function normalizePath(path) {
+  if (!path) {
+    return "/";
+  }
+  const trimmed = String(path).replace(/\/+$/, "");
+  return trimmed === "" ? "/" : trimmed;
+}
+
 /** 取路由对应的元信息：优先精确路径，其次路由名（动态路由如 /article/:slug） */
 export function resolvePageMeta(route) {
   if (!route) {
     return {};
   }
-  return pageMeta.pages[route.path] || pageMeta.names[route.name] || {};
+  return pageMeta.pages[normalizePath(route.path)] || pageMeta.names[route.name] || {};
 }
 
 /** 拼最终标题：首页/无条目用标签页标题，其余为「页面名 · 标签页标题」 */
 export function resolvePageTitle(route, webInfo) {
   const base = resolveSiteTabTitle(webInfo) || pageMeta.site.title;
   const page = resolvePageMeta(route);
-  if (!page.title || (route && route.path === "/")) {
+  if (!page.title || normalizePath(route && route.path) === "/") {
     return base;
   }
   return page.title + " · " + base;
@@ -65,5 +74,5 @@ export function applyDocumentMeta(route, webInfo) {
   setMeta('meta[name="description"]', "content", description);
   setMeta('meta[property="og:title"]', "content", title);
   setMeta('meta[property="og:description"]', "content", description);
-  setMeta('meta[property="og:url"]', "content", pageMeta.ogUrl + (route && route.path ? route.path : "/"));
+  setMeta('meta[property="og:url"]', "content", pageMeta.ogUrl + normalizePath(route.path));
 }
