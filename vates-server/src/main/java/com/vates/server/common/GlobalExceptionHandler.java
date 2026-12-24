@@ -17,7 +17,7 @@ import java.util.Locale;
  * 全局异常处理：业务异常一律 HTTP 200 + 业务码，与前端拦截器的约定保持一致；
  * 唯一例外是未知路由，返回标准 HTTP 404 + code=404（见 handleNotFound）。
  * 业务异常返回可直接展示的提示；未预期异常只记录日志，对外返回通用提示，避免泄露内部细节。
- * 客户端提前断开（curl | head、浏览器取消请求等）单独识别，只记 debug，不打 ERROR 堆栈。
+ * 客户端提前断开（curl | head、浏览器取消请求等）单独识别，只记一行 warn，不打 ERROR 堆栈。
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -43,13 +43,13 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 连接类 IO 异常：客户端提前断开只记 debug 且不打堆栈，其余 IO 异常按原逻辑处理。
+     * 连接类 IO 异常：客户端提前断开只记一行 warn（不带堆栈），其余 IO 异常按原逻辑处理。
      * 返回 null 表示不再写响应体（连接已断，写回只会再次失败）。
      */
     @ExceptionHandler(IOException.class)
     public Result<Void> handleIOException(IOException e, HttpServletRequest request) {
         if (isClientAbort(e)) {
-            log.debug("客户端提前断开：{} {} - {}", request.getMethod(), request.getRequestURI(), e.getMessage());
+            log.warn("客户端提前断开：{} {} - {}", request.getMethod(), request.getRequestURI(), e.getMessage());
             return null;
         }
         log.error("IO 异常：{} {}", request.getMethod(), request.getRequestURI(), e);
