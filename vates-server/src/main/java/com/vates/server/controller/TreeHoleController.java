@@ -2,6 +2,7 @@ package com.vates.server.controller;
 
 import com.vates.server.common.ClientIpUtil;
 import com.vates.server.common.Result;
+import com.vates.server.dto.PageRequests;
 import com.vates.server.dto.WebInfoRequests;
 import com.vates.server.entity.TreeHole;
 import com.vates.server.service.TreeHoleService;
@@ -12,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import javax.servlet.http.HttpServletRequest;
-import java.util.List;
 
 /**
  * 树洞（留言墙）域接口：公开列表、匿名发言与后台删除。
@@ -26,10 +26,19 @@ public class TreeHoleController extends BaseController {
         this.treeHoleService = treeHoleService;
     }
 
-    /** 树洞列表：前台不返回邮箱 */
+    /**
+     * 树洞列表：前台不返回邮箱。
+     * 不带 pageNum/pageSize 时返回完整数组（兼容旧调用）；
+     * 带任一参数时返回分页结构 {records,total,current,size,pages}。
+     */
     @GetMapping("/webInfo/listTreeHole")
-    public Result<List<TreeHole>> listTreeHole() {
-        return Result.ok(treeHoleService.list());
+    public Result<Object> listTreeHole(@RequestParam(value = "pageNum", required = false) Integer pageNum,
+                                      @RequestParam(value = "pageSize", required = false) Integer pageSize) {
+        if (pageNum == null && pageSize == null) {
+            return Result.ok(treeHoleService.list());
+        }
+        return Result.ok(treeHoleService.page(PageRequests.normalizePageNum(pageNum),
+                PageRequests.normalizePageSize(pageSize)));
     }
 
     /** 保存树洞（游客可用；头像只由服务端决定） */

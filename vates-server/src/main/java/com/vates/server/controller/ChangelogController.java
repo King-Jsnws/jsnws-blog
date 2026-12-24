@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Date;
-import java.util.List;
 
 /**
  * 更新日志：前台只读列表 + 后台录入管理
@@ -28,11 +27,21 @@ public class ChangelogController {
         this.changelogMapper = changelogMapper;
     }
 
-    /** 前台更新日志（按日期倒序，同日按 id 倒序） */
+    /**
+     * 前台更新日志（按日期倒序，同日按 id 倒序）。
+     * 不带 pageNum/pageSize 时返回完整数组（兼容旧调用）；
+     * 带任一参数时返回分页结构 {records,total,current,size,pages}。
+     */
     @GetMapping("/webInfo/listChangelog")
-    public Result<List<Changelog>> listChangelog() {
-        return Result.ok(changelogMapper.selectList(new QueryWrapper<Changelog>()
-                .orderByDesc("log_date").orderByDesc("id")));
+    public Result<Object> listChangelog(@RequestParam(value = "pageNum", required = false) Integer pageNum,
+                                        @RequestParam(value = "pageSize", required = false) Integer pageSize) {
+        QueryWrapper<Changelog> wrapper = new QueryWrapper<Changelog>()
+                .orderByDesc("log_date").orderByDesc("id");
+        if (pageNum == null && pageSize == null) {
+            return Result.ok(changelogMapper.selectList(wrapper));
+        }
+        Page<Changelog> page = new Page<>(PageRequests.normalizePageNum(pageNum), PageRequests.normalizePageSize(pageSize));
+        return Result.ok(changelogMapper.selectPage(page, wrapper));
     }
 
     /** 后台更新日志分页 */

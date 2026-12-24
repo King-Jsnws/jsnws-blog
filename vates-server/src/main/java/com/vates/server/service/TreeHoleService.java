@@ -1,6 +1,7 @@
 package com.vates.server.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.vates.server.common.AnonymousAvatars;
 import com.vates.server.common.ApiException;
 import com.vates.server.common.UserDisplayNames;
@@ -59,7 +60,22 @@ public class TreeHoleService {
 
     /** 树洞列表：nickname 为展示字段，按 user_id 关联用户实时补齐；邮箱只在后台可见 */
     public List<TreeHole> list() {
-        List<TreeHole> list = treeHoleMapper.selectList(new QueryWrapper<TreeHole>().orderByDesc("create_time"));
+        List<TreeHole> list = treeHoleMapper.selectList(new QueryWrapper<TreeHole>()
+                .orderByDesc("create_time").orderByDesc("id"));
+        fillDisplayNames(list);
+        return list;
+    }
+
+    /** 树洞分页：口径与 list() 完全一致，供前台分批加载 */
+    public Page<TreeHole> page(long current, long size) {
+        Page<TreeHole> page = treeHoleMapper.selectPage(new Page<>(current, size), new QueryWrapper<TreeHole>()
+                .orderByDesc("create_time").orderByDesc("id"));
+        fillDisplayNames(page.getRecords());
+        return page;
+    }
+
+    /** 补齐展示昵称并清空邮箱（前台不可见） */
+    private void fillDisplayNames(List<TreeHole> list) {
         Map<Long, SysUser> userMap = new HashMap<>();
         List<Long> userIds = list.stream().map(TreeHole::getUserId).filter(Objects::nonNull).distinct()
                 .collect(Collectors.toList());
@@ -74,7 +90,6 @@ public class TreeHoleService {
             // 邮箱只给后台看，前台列表不返回
             treeHole.setEmail(null);
         }
-        return list;
     }
 
     /** 保存树洞（游客可用；头像只由服务端决定，忽略客户端传入） */

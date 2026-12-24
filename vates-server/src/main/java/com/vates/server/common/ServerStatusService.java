@@ -5,10 +5,8 @@ import org.springframework.stereotype.Component;
 import javax.annotation.PostConstruct;
 import javax.annotation.PreDestroy;
 import java.io.File;
-import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -22,10 +20,11 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * 服务器运行状态采集：处理器、内存、存储、系统版本。
+ * 服务器运行状态采集：处理器核数与使用率、内存、磁盘容量。
  * <p>
  * 每 5 秒采样一次并缓存，前台轮询只读缓存，不会每秒都去读 /proc；
- * 只输出公开可见的容量与使用率，不返回主机名、内网地址、进程路径等敏感信息。
+ * 对外只返回容量与使用率，不返回 CPU 型号、系统/内核版本、JVM 版本、主机名等
+ * 可用于识别具体机器的指纹字段。
  */
 @Component
 public class ServerStatusService {
@@ -40,14 +39,9 @@ public class ServerStatusService {
 
     private ScheduledExecutorService scheduler;
     private long[] lastCpuSample;
-    /** 读不到就保持空串，接口不返回该字段，由前端直接省略，不展示「未知」占位 */
-    private String cpuModel = "";
-    private String osName = "";
-    private String kernel = "";
 
     @PostConstruct
     public void start() {
-        readStaticInfo();
         lastCpuSample = readCpuSample();
         scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread thread = new Thread(r, "server-status-sampler");
@@ -76,26 +70,12 @@ public class ServerStatusService {
 
     private void sample() {
         try {
-            // 启动时 /proc 尚不可读时补一次静态信息，读到了就不再重复读
-            if (cpuModel.isEmpty() || osName.isEmpty() || kernel.isEmpty()) {
-                readStaticInfo();
-            }
-
             Map<String, Object> data = new LinkedHashMap<>();
-            data.put("status", "online");
             data.put("checkedAt", LocalDateTime.now(ZONE).format(TIME_FORMAT));
-            if (!osName.isEmpty()) {
-                data.put("osName", osName);
-            }
-            if (!kernel.isEmpty()) {
-                data.put("kernel", kernel);
-            }
+
             int cores = readCpuCores();
             if (cores > 0) {
                 data.put("cpuCores", cores);
-            }
-            if (!cpuModel.isEmpty()) {
-                data.put("cpuModel", cpuModel);
             }
 
             Double cpuUsage = readCpuUsage();
@@ -125,44 +105,9 @@ public class ServerStatusService {
                 data.put("diskUsage", percent(diskUsed, diskTotal));
             }
 
-            data.put("uptimeMs", ManagementFactory.getRuntimeMXBean().getUptime());
-            data.put("javaVersion", System.getProperty("java.version"));
             snapshot.set(data);
         } catch (Exception ignored) {
             // 采样失败时保留上一份快照，接口继续返回可用数据
-        }
-    }
-
-    private void readStaticInfo() {
-        try {
-            List<String> cpuInfo = Files.readAllLines(Paths.get("/proc/cpuinfo"), StandardCharsets.UTF_8);
-            for (String line : cpuInfo) {
-                if (line.startsWith("model name")) {
-                    int index = line.indexOf(':');
-                    if (index > 0) {
-                        cpuModel = line.substring(index + 1).trim();
-                    }
-                    break;
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        try {
-            List<String> osRelease = Files.readAllLines(Paths.get("/etc/os-release"), StandardCharsets.UTF_8);
-            for (String line : osRelease) {
-                if (line.startsWith("PRETTY_NAME=")) {
-                    osName = line.substring("PRETTY_NAME=".length()).trim().replace("\"", "");
-                    break;
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        try {
-            Path release = Paths.get("/proc/sys/kernel/osrelease");
-            if (Files.isReadable(release)) {
-                kernel = new String(Files.readAllBytes(release), StandardCharsets.UTF_8).trim();
-            }
-        } catch (Exception ignored) {
         }
     }
 

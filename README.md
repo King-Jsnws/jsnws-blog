@@ -166,6 +166,7 @@ npm run build      # 生产构建，产物在 dist/
   - 前台普通接口无需 token；用户相关写操作需用户 token。
   - `/admin/**` 仅站长 token 可访问。
   - 登录失效或权限不足返回 `code=300`，前端清除 token 并跳转登录。
+- 未知路由：返回标准 HTTP 404 + `{"code":404,"message":"接口不存在","data":null}`（其余业务异常仍为 HTTP 200 + 业务码）。
 - 密码：前端使用 AES/ECB/PKCS7（key=`sarasarasarasara`）加密，Base64 后把 `/` 替换为 `_`、`+` 替换为 `-`，后端直接密文比对。
 - 上传：`POST /resource/upload`，文件落盘到 `vates.upload-base-dir`，通过 `/resource/file/**` 访问；资源记录写入 `resource` 表。
 
