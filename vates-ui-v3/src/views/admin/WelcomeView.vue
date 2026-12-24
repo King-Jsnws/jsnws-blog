@@ -442,16 +442,18 @@
     gap: 24px;
     overflow: hidden;
     padding: 30px 34px;
-    border-radius: 16px;
-    background: linear-gradient(120deg, #3a55e8 0%, #4c6fff 45%, #6b5cff 100%);
+    border-radius: var(--admin-radius-xl);
+    background:
+      radial-gradient(120% 180% at 88% -20%, rgba(124, 92, 255, 0.55) 0%, rgba(124, 92, 255, 0) 55%),
+      linear-gradient(120deg, #1b2333 0%, #222d44 55%, #2b3552 100%);
     color: #fff;
-    box-shadow: 0 18px 40px -24px rgba(58, 85, 232, 0.8);
+    box-shadow: 0 24px 48px -30px rgba(16, 24, 40, 0.75);
   }
 
   .hero-glow {
     position: absolute;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.07);
     pointer-events: none;
   }
 
@@ -467,7 +469,7 @@
     height: 160px;
     right: -60px;
     bottom: -90px;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.05);
   }
 
   .hero-main {
@@ -518,8 +520,8 @@
 
   .hero-btn-primary {
     background: #fff;
-    color: #3a55e8;
-    box-shadow: 0 8px 18px -10px rgba(15, 23, 42, 0.6);
+    color: #1b2333;
+    box-shadow: 0 10px 22px -14px rgba(0, 0, 0, 0.8);
   }
 
   .hero-btn-ghost {
@@ -580,16 +582,17 @@
   .stat-card {
     position: relative;
     padding: 18px 18px 14px;
-    border-radius: 14px;
+    border-radius: var(--admin-radius-xl);
     background: var(--admin-card);
     border: 1px solid var(--admin-border);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    box-shadow: var(--admin-shadow-sm);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
   }
 
   .stat-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 14px 28px -18px rgba(15, 23, 42, 0.35);
+    border-color: var(--admin-border-strong);
+    box-shadow: var(--admin-shadow-md);
   }
 
   .stat-icon {
@@ -646,10 +649,10 @@
 
   .dash-card {
     padding: 20px 22px;
-    border-radius: 14px;
+    border-radius: var(--admin-radius-xl);
     background: var(--admin-card);
     border: 1px solid var(--admin-border);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    box-shadow: var(--admin-shadow-sm);
   }
 
   .card-head {
@@ -674,7 +677,7 @@
     height: 14px;
     margin-right: 8px;
     border-radius: 2px;
-    background: #4c6fff;
+    background: var(--admin-primary);
     vertical-align: -2px;
   }
 
@@ -686,7 +689,7 @@
   }
 
   .card-link:hover {
-    color: #4c6fff;
+    color: var(--admin-primary);
   }
 
   .card-hint {
@@ -713,7 +716,7 @@
   }
 
   .article-title:hover {
-    color: #4c6fff;
+    color: var(--admin-primary);
   }
 
   /* ---------- 访问概览 ---------- */
@@ -868,7 +871,7 @@
   .comment-avatar {
     flex-shrink: 0;
     background: var(--el-color-primary-light-9);
-    color: #4c6fff;
+    color: var(--admin-primary);
     font-size: 13px;
     font-weight: 600;
   }

@@ -1,57 +1,59 @@
 <template>
   <div class="admin-card">
-    <div class="admin-page-head">
-      <h2>音乐管理</h2>
-      <p>维护前台侧栏音乐播放器的曲目，按排序值从小到大播放。</p>
-    </div>
+    <admin-page-head title="音乐管理" desc="维护前台侧栏音乐播放器的曲目，按排序值从小到大播放。">
+      <template #meta>
+        <span class="admin-pill is-muted">共 {{ musicList.length }} 首曲目</span>
+      </template>
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="openAdd()">新增歌曲</el-button>
+      </template>
+    </admin-page-head>
 
-    <div class="handle-box">
-      <el-button type="primary" @click="openAdd()">新增歌曲</el-button>
+    <div class="table-scroll">
+      <el-table v-loading="loading" :data="musicList" border class="table" header-cell-class-name="table-header">
+        <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
+        <el-table-column label="封面" width="80" align="center">
+          <template #default="scope">
+            <el-image v-if="scope.row.cover" lazy class="table-td-thumb table-td-thumb--preview" :src="scope.row.cover"
+                      fit="cover" @click="previewCover(scope.row.cover)"></el-image>
+            <span v-else class="empty-text">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="name" label="歌曲名称" min-width="150" align="center"></el-table-column>
+        <el-table-column prop="artist" label="歌手" width="120" align="center"></el-table-column>
+        <el-table-column label="播放地址" width="100" align="center">
+          <template #default="scope">
+            <a v-if="scope.row.url" :href="scope.row.url" target="_blank" class="link-btn">试听</a>
+            <span v-else class="empty-text">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="歌词" min-width="200" align="center">
+          <template #default="scope">
+            <span v-if="scope.row.lyrics" class="lyrics-preview" :title="scope.row.lyrics">
+              {{ lyricsPreview(scope.row.lyrics) }}
+            </span>
+            <span v-else class="empty-text">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="sort" label="排序" width="70" align="center"></el-table-column>
+        <el-table-column label="操作" width="150" align="center">
+          <template #default="scope">
+            <el-button type="text" icon="Edit" @click="openEdit(scope.row)">编辑</el-button>
+            <el-button type="text" icon="Delete" style="color: var(--admin-danger)"
+                       @click="removeMusic(scope.row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
     </div>
-
-    <el-table :data="musicList" border class="table" header-cell-class-name="table-header">
-      <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
-      <el-table-column label="封面" width="80" align="center">
-        <template #default="scope">
-          <el-image v-if="scope.row.cover" lazy class="table-td-thumb table-td-thumb--preview" :src="scope.row.cover"
-                    fit="cover" @click="previewCover(scope.row.cover)"></el-image>
-          <span v-else class="empty-text">—</span>
-        </template>
-      </el-table-column>
-      <el-table-column prop="name" label="歌曲名称" min-width="150" align="center"></el-table-column>
-      <el-table-column prop="artist" label="歌手" width="120" align="center"></el-table-column>
-      <el-table-column label="播放地址" width="100" align="center">
-        <template #default="scope">
-          <a v-if="scope.row.url" :href="scope.row.url" target="_blank" class="link-btn">试听</a>
-          <span v-else class="empty-text">—</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="歌词" min-width="200" align="center">
-        <template #default="scope">
-          <span v-if="scope.row.lyrics" class="lyrics-preview" :title="scope.row.lyrics">
-            {{ lyricsPreview(scope.row.lyrics) }}
-          </span>
-          <span v-else class="empty-text">—</span>
-        </template>
-      </el-table-column>
-      <el-table-column prop="sort" label="排序" width="70" align="center"></el-table-column>
-      <el-table-column label="操作" width="150" align="center">
-        <template #default="scope">
-          <el-button type="text" icon="Edit" @click="openEdit(scope.row)">编辑</el-button>
-          <el-button type="text" icon="Delete" style="color: var(--orangeRed)"
-                     @click="removeMusic(scope.row)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
 
     <el-dialog class="admin-dialog"
                :title="form.id ? '编辑歌曲' : '新增歌曲'"
                v-model="dialogVisible"
-               width="620px"
+               width="560px"
                :before-close="handleClose"
                destroy-on-close>
-      <el-form :model="form" label-position="top" class="music-form">
-        <div class="form-grid">
+      <el-form :model="form" label-position="top">
+        <div class="admin-form-grid">
           <el-form-item label="歌曲名称">
             <el-input maxlength="100" v-model="form.name" placeholder="例如：晴天"></el-input>
           </el-form-item>
@@ -86,8 +88,8 @@
 
       <template #footer>
         <span class="dialog-footer">
-          <el-button @click="handleClose()">取 消</el-button>
-          <el-button type="primary" @click="saveMusic()">确 定</el-button>
+          <el-button @click="handleClose()">取消</el-button>
+          <el-button type="primary" @click="saveMusic()">确定</el-button>
         </span>
       </template>
     </el-dialog>
@@ -106,7 +108,8 @@
       return {
         musicList: [],
         dialogVisible: false,
-        form: this.emptyForm()
+        form: this.emptyForm(),
+        loading: false
       }
     },
     created() {
@@ -135,6 +138,7 @@
         return "—";
       },
       getMusic() {
+        this.loading = true;
         this.$http.get("/webInfo/listMusic", {}, true)
           .then((res) => {
             this.musicList = this.$common.isEmpty(res.data) ? [] : res.data;
@@ -144,6 +148,9 @@
               message: error.message,
               type: "error"
             });
+          })
+          .finally(() => {
+            this.loading = false;
           });
       },
       openAdd() {
@@ -242,7 +249,7 @@
     margin: auto;
     width: 44px;
     height: 44px;
-    border-radius: 8px;
+    border-radius: var(--admin-radius-sm);
   }
 
   .table-td-thumb--preview,
@@ -256,7 +263,7 @@
 
   .link-btn {
     font-size: 13px;
-    color: var(--admin-primary, #4c6fff);
+    color: var(--admin-primary);
     text-decoration: none;
   }
 
@@ -270,19 +277,6 @@
     color: var(--admin-text-secondary);
   }
 
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 18px;
-  }
-
-  .music-form :deep(.el-form-item__label) {
-    padding-bottom: 6px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--admin-text-soft);
-  }
-
   .media-row {
     display: flex;
     align-items: center;
@@ -294,6 +288,6 @@
     flex-shrink: 0;
     width: 44px;
     height: 44px;
-    border-radius: 8px;
+    border-radius: var(--admin-radius-sm);
   }
 </style>

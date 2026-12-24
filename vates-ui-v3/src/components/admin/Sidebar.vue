@@ -10,9 +10,22 @@
       </span>
       <span class="admin-brand-text">
         <strong>{{ siteName }}</strong>
-        <small>{{ siteName }} 管理后台</small>
+        <small>ADMIN CONSOLE</small>
       </span>
     </component>
+
+    <!-- 菜单筛选：仅桌面展开态显示，纯前端过滤，不改变菜单结构 -->
+    <div v-if="!collapsed" class="admin-nav-filter">
+      <el-input v-model="keyword"
+                size="small"
+                clearable
+                placeholder="筛选菜单"
+                aria-label="筛选菜单">
+        <template #prefix>
+          <el-icon><Search/></el-icon>
+        </template>
+      </el-input>
+    </div>
 
     <nav class="admin-nav">
       <template v-for="group in visibleGroups" :key="group.title">
@@ -30,23 +43,26 @@
           <span class="admin-nav-label">{{ item.title }}</span>
         </router-link>
       </template>
+      <div v-if="visibleGroups.length === 0" class="admin-nav-empty">
+        没有匹配「{{ keyword }}」的菜单
+      </div>
     </nav>
 
     <div class="admin-sidebar-footer">
-      © {{ year }} {{ siteName }} · Admin v3
+      <span>© {{ year }} {{ siteName }}</span>
+      <span>Admin Console v3</span>
     </div>
   </aside>
 </template>
 
 <script>
-  import { markRaw } from "vue";
-  import BilibiliSolidIcon from "../common/BilibiliSolidIcon";
   import {
     resolveSiteHomeUrl,
     resolveSiteInitial,
     resolveSiteLogo,
     resolveSiteName
   } from "../../utils/siteBrand";
+  import { ADMIN_NAV_GROUPS, normalizeNavPath } from "../../assets/data/admin-nav";
 
   export default {
     name: "AppSidebar",
@@ -61,122 +77,12 @@
     data() {
       return {
         year: new Date().getFullYear(),
+        // 菜单筛选关键字
+        keyword: "",
         // LOGO 图片加载失败时回退首字母，避免出现空白块
         logoError: false,
         // roles：可访问该菜单的角色等级（1 主理人 2 管理员 3 作者 4 普通用户 5 AI 站长）
-        groups: [{
-          title: "概览",
-          items: [{
-            icon: "DataBoard",
-            path: "/welcome",
-            title: "仪表盘",
-            roles: [1, 2, 3, 5]
-          }, {
-            icon: "Histogram",
-            path: "/main",
-            title: "数据统计",
-            roles: [1]
-          }]
-        }, {
-          title: "内容",
-          items: [{
-            icon: "Tickets",
-            path: "/postList",
-            title: "文章管理",
-            roles: [1, 2, 3, 5]
-          }, {
-            icon: "Document",
-            path: "/changelogList",
-            title: "更新日志",
-            roles: [1]
-          }, {
-            // 分类与标签同页，入口角色取原两页并集
-            icon: "Collection",
-            path: "/sortList",
-            title: "分类管理",
-            roles: [1, 2, 3, 5]
-          }, {
-            icon: "Paperclip",
-            path: "/resourceList",
-            title: "资源管理",
-            roles: [1, 2, 5]
-          }]
-        }, {
-          title: "互动",
-          items: [{
-            icon: "Notebook",
-            path: "/aboutPage",
-            title: "关于页",
-            roles: [1, 2]
-          }, {
-            icon: "ChatDotRound",
-            path: "/interaction",
-            title: "互动管理",
-            roles: [1, 2, 5]
-          }, {
-            icon: "Connection",
-            path: "/friendList",
-            title: "友链管理",
-            roles: [1, 2]
-          }, {
-            icon: "CreditCard",
-            path: "/sponsorList",
-            title: "赞助记录",
-            roles: [1, 2]
-          }, {
-            icon: "Monitor",
-            path: "/deviceList",
-            title: "我的设备",
-            roles: [1, 2, 5]
-          }]
-        }, {
-          title: "娱乐",
-          items: [{
-            // 小电视图标与前台导航「哔哩哔哩」共用同一组件
-            icon: markRaw(BilibiliSolidIcon),
-            path: "/animeList",
-            title: "哔哩哔哩",
-            roles: [1, 2, 5]
-          }, {
-            icon: "Headset",
-            path: "/musicList",
-            title: "音乐管理",
-            roles: [1, 2, 5]
-          }, {
-            icon: "Picture",
-            path: "/photoList",
-            title: "相片管理",
-            roles: [1, 2, 5]
-          }]
-        }, {
-          title: "系统",
-          items: [{
-            icon: "User",
-            path: "/userList",
-            title: "用户管理",
-            roles: [1]
-          }, {
-            icon: "Setting",
-            path: "/webEdit",
-            title: "网站设置",
-            roles: [1]
-          }, {
-            icon: "Message",
-            path: "/emailConfig",
-            title: "邮箱配置",
-            roles: [1]
-          }, {
-            icon: "Operation",
-            path: "/configList",
-            title: "配置管理",
-            roles: [1]
-          }, {
-            icon: "Menu",
-            path: "/navManage",
-            title: "导航管理",
-            roles: [1]
-          }]
-        }]
+        groups: ADMIN_NAV_GROUPS
       }
     },
 
@@ -233,11 +139,22 @@
         return {to: "/welcome"};
       },
 
+      // 当前激活的菜单路径（编辑页等子页面归一后归属到菜单）
+      activePath() {
+        return normalizeNavPath(this.$route.path);
+      },
+
       visibleGroups() {
+        const word = (this.keyword || "").trim();
         return this.groups
           .map(group => ({
             title: group.title,
-            items: group.items.filter(item => item.roles.includes(this.roleLevel))
+            items: group.items.filter(item => {
+              if (!item.roles.includes(this.roleLevel)) {
+                return false;
+              }
+              return !word || item.title.indexOf(word) > -1 || group.title.indexOf(word) > -1;
+            })
           }))
           .filter(group => group.items.length > 0);
       }
@@ -247,20 +164,18 @@
       // 后台修改 LOGO 后重新尝试加载图片
       siteLogo() {
         this.logoError = false;
+      },
+      // 路由变化后清空筛选，避免从筛选态进入页面后菜单仍是过滤结果
+      "$route.path"() {
+        if (this.keyword) {
+          this.keyword = "";
+        }
       }
     },
 
     methods: {
       isActive(path) {
-        // 文章编辑页归属文章管理
-        if (path === "/postList" && this.$route.path === "/postEdit") {
-          return true;
-        }
-        // 旧的标签管理地址也归属分类管理
-        if (path === "/sortList" && this.$route.path === "/labelList") {
-          return true;
-        }
-        return this.$route.path === path;
+        return this.activePath === path;
       }
     }
   }

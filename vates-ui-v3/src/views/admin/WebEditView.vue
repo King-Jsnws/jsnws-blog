@@ -1,5 +1,16 @@
 <template>
   <div class="settings-page">
+    <admin-page-head title="网站设置" desc="站点基础信息、品牌素材与页脚备案，按区块分别保存。">
+      <template #meta>
+        <span class="admin-pill" :class="webInfo.status ? 'is-success' : 'is-danger'">
+          {{ webInfo.status ? "站点运行中" : "站点已关闭" }}
+        </span>
+      </template>
+      <template #actions>
+        <el-button icon="Refresh" @click="resetForm('ruleForm')">重置所有修改</el-button>
+      </template>
+    </admin-page-head>
+
     <!-- 基础信息 -->
     <section class="settings-card">
       <div class="settings-card-head">
@@ -8,7 +19,7 @@
       </div>
 
       <el-form :model="webInfo" :rules="rules" ref="ruleForm" label-position="top" class="settings-form">
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="网站名称" prop="webName">
             <el-input v-model="webInfo.webName" placeholder="请输入网站名称"></el-input>
           </el-form-item>
@@ -106,7 +117,7 @@
         </div>
 
         <h3 class="form-subtitle">联系方式</h3>
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <!-- 微信联系方式：只作用于侧栏社交入口弹出的二维码，与打赏收款码互不影响 -->
           <el-form-item label="微信二维码" prop="wechat">
             <el-input v-model="webInfo.wechat" placeholder="微信二维码图片地址，留空则不显示"></el-input>
@@ -209,7 +220,7 @@
         <h2>网站灰度</h2>
         <p>到达设定日期后首页自动转为灰度，用于哀悼日等场景；其他页面和后台不受影响。</p>
       </div>
-      <div class="form-grid">
+      <div class="admin-form-grid">
         <el-form-item label="灰度开关">
           <div class="switch-row">
             <el-switch v-model="grayEnabled"></el-switch>
@@ -286,7 +297,7 @@
           <el-input v-model="webInfo.footer" type="textarea" :rows="3" maxlength="200" show-word-limit
                     placeholder="例如：一个热爱技术与生活的个人博客"></el-input>
         </el-form-item>
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="备案号">
             <el-input v-model="beian" maxlength="60" placeholder="例如：桂ICP备2026000000号，留空则不显示"></el-input>
           </el-form-item>
@@ -294,7 +305,7 @@
             <el-input v-model="beianUrl" maxlength="200" placeholder="https://beian.miit.gov.cn/"></el-input>
           </el-form-item>
         </div>
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="公安备案号">
             <el-input v-model="policeBeian" maxlength="60" placeholder="例如：桂公网安备 45010302000000号，留空则不显示"></el-input>
           </el-form-item>
@@ -309,9 +320,6 @@
       </div>
     </section>
 
-    <div class="settings-footer">
-      <el-button type="danger" plain @click="resetForm('ruleForm')">重置所有修改</el-button>
-    </div>
   </div>
 </template>
 
@@ -851,15 +859,15 @@
   .settings-page {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: var(--admin-space-5);
   }
 
   .settings-card {
-    padding: 22px 24px;
-    border-radius: 14px;
+    padding: var(--admin-space-5) var(--admin-space-6);
+    border-radius: var(--admin-radius-xl);
     border: 1px solid var(--admin-border);
     background: var(--admin-card);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    box-shadow: var(--admin-shadow-sm);
   }
 
   .settings-card-head {
@@ -880,7 +888,7 @@
     height: 14px;
     margin-right: 8px;
     border-radius: 2px;
-    background: #4c6fff;
+    background: linear-gradient(180deg, var(--admin-primary), var(--admin-accent));
     vertical-align: -2px;
   }
 
@@ -890,7 +898,6 @@
     color: var(--admin-text-secondary);
   }
 
-  .form-grid,
   .upload-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1093,19 +1100,12 @@
   .settings-actions {
     display: flex;
     justify-content: flex-end;
-    margin-top: 6px;
-    padding-top: 16px;
-    border-top: 1px solid var(--admin-border);
-  }
-
-  .settings-footer {
-    display: flex;
-    justify-content: flex-end;
-    padding-bottom: 8px;
+    margin-top: var(--admin-space-1);
+    padding-top: var(--admin-space-4);
+    border-top: 1px dashed var(--admin-border);
   }
 
   @media (max-width: 900px) {
-    .form-grid,
     .upload-grid,
     .media-list {
       grid-template-columns: minmax(0, 1fr);

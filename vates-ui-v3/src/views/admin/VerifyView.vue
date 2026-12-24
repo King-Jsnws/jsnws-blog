@@ -1,41 +1,38 @@
 <template>
-  <div class="myCenter verify-container">
-    <div class="verify-content">
-      <div style="font-size: 20px; font-weight: 700; letter-spacing: 1px; margin-bottom: 6px;">{{ siteName }} 管理后台</div>
-      <div>
-        <el-avatar :size="50" :src="$store.state.webInfo.avatar"></el-avatar>
+  <div class="verify-page">
+    <div class="verify-card">
+      <div class="verify-brand">
+        <el-avatar :size="52" :src="$store.state.webInfo.avatar">{{ initial }}</el-avatar>
+        <h1>{{ siteName }}</h1>
+        <p>管理后台登录</p>
       </div>
-      <div>
-        <el-input v-model="account">
-          <template #prepend>账号</template>
-        </el-input>
+
+      <div class="verify-field">
+        <label for="verify-account">账号</label>
+        <el-input id="verify-account" v-model="account" size="large"
+                  placeholder="用户名或绑定邮箱" autocomplete="username"></el-input>
       </div>
-      <div>
-        <el-input v-model="password" type="password">
-          <template #prepend>密码</template>
-        </el-input>
+
+      <div class="verify-field">
+        <label for="verify-password">密码</label>
+        <el-input id="verify-password" v-model="password" type="password" size="large"
+                  show-password placeholder="登录密码" autocomplete="current-password"
+                  @keyup.enter="login()"></el-input>
       </div>
-      <div>
-        <ProButton :info="'提交'"
-                   @click="login()"
-                   :before="$constant.before_color_2"
-                   :after="$constant.after_color_2">
-        </ProButton>
-      </div>
+
+      <el-button type="primary" size="large" class="verify-submit" @click="login()">登录后台</el-button>
+
+      <p class="verify-tip">仅站长与授权成员可进入后台，密码加密后提交。</p>
     </div>
   </div>
 </template>
 
 <script>
-  import ProButton from "../../components/common/ProButton.vue";
   import { allowAdminEntry } from "../../utils/adminEntry";
   import { resolveSiteName } from "../../utils/siteBrand";
 
   export default {
     name: "VerifyView",
-    components: {
-      ProButton
-    },
 
     data() {
       return {
@@ -48,6 +45,10 @@
     computed: {
       siteName() {
         return resolveSiteName(this.$store.state.webInfo);
+      },
+
+      initial() {
+        return this.siteName.slice(0, 1).toUpperCase();
       }
     },
 
@@ -93,43 +94,94 @@
 </script>
 
 <style scoped>
-
-  .verify-container {
-    height: 100vh;
-    /* 背景图变量缺失时也保留主题底色；图片加载失败时颜色仍在 */
+  /* 登录页不在后台布局内，取不到 .admin-shell 的 token，沿用站点主题变量 */
+  .verify-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px;
     background-color: var(--background);
     background-image: var(--backgroundPicture, url('/images/login-bg.4f8a16.webp'));
     background-position: center center;
     background-size: cover;
-    background-repeat: repeat;
+    background-repeat: no-repeat;
   }
 
-  .verify-content {
-    background: var(--maxWhiteMask);
-    padding: 30px 40px 5px;
-    position: relative;
+  .verify-card {
+    width: 100%;
+    max-width: 380px;
+    padding: 34px 32px 26px;
+    border-radius: 18px;
+    border: 1px solid var(--borderColor);
+    /* 用站点卡片色而不是半透明白：背景图很亮时也能保证表单文字对比度 */
+    background: var(--cardBg, #fff);
+    box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.45);
   }
 
-  /* 输入框前缀块跟随主题，避免深色下深底配灰字发闷 */
-  .verify-content :deep(.el-input-group__prepend) {
+  .verify-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 24px;
+    text-align: center;
+  }
+
+  .verify-brand h1 {
+    margin: 4px 0 0;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--fontColor, #1f2937);
+  }
+
+  .verify-brand p {
+    margin: 0;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--maxGreyFont, #64748b);
+    opacity: 0.7;
+  }
+
+  .verify-field {
+    margin-bottom: 16px;
+  }
+
+  .verify-field label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--fontColor, #475467);
+  }
+
+  /* 输入框跟随主题，避免深色下深底配灰字发闷 */
+  .verify-field :deep(.el-input__wrapper) {
+    border-radius: 10px;
     background: var(--subtleBg);
-    color: var(--maxGreyFont);
     box-shadow: 0 0 0 1px var(--borderColor) inset;
   }
 
-  .verify-content > div:first-child {
-    position: absolute;
-    left: 50%;
-    transform: translate(-50%);
-    top: -25px;
+  .verify-field :deep(.el-input__wrapper.is-focus) {
+    box-shadow: 0 0 0 1px var(--themeBackground) inset;
   }
 
-  .verify-content > div:not(:first-child) {
-    margin: 25px 0;
+  .verify-submit {
+    width: 100%;
+    height: 42px;
+    margin-top: 6px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
   }
 
-  .verify-content > div:last-child > div {
-    margin: 0 auto;
+  .verify-tip {
+    margin: 18px 0 0;
+    font-size: 12px;
+    line-height: 1.7;
+    text-align: center;
+    color: var(--maxGreyFont, #98a2b3);
+    opacity: 0.75;
   }
-
 </style>

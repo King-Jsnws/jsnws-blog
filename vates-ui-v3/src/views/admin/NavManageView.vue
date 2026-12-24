@@ -1,22 +1,31 @@
 <template>
   <div class="admin-card">
-    <div class="admin-page-head">
-      <h2>导航管理</h2>
-      <p>控制前台导航项的显示与顺序，登录按钮与后台入口按权限规则固定展示，不在此处管理。</p>
+    <admin-page-head title="导航管理" desc="控制前台导航项的显示与顺序，登录按钮与后台入口按权限规则固定展示，不在此处管理。">
+      <template #meta>
+        <span class="admin-pill is-muted">导航项 {{ navList.length }}</span>
+      </template>
+      <template #actions>
+        <el-button type="primary" :loading="saving" @click="save()">保存导航配置</el-button>
+      </template>
+    </admin-page-head>
+
+    <div class="admin-card__head">
+      <div>
+        <p class="admin-card__title">导航项顺序</p>
+        <p class="admin-card__desc">
+          排序靠前的导航项优先显示；关闭显示后对应入口不再出现在导航中，站内页面仍可通过链接访问。
+        </p>
+      </div>
     </div>
 
-    <div class="nav-tip">
-      排序靠前的导航项优先显示；关闭显示后对应入口不再出现在导航中，站内页面仍可通过链接访问。
-    </div>
-
-    <ul class="nav-list">
+    <ul v-if="navList.length" class="nav-list">
       <li v-for="(item, index) in navList"
           :key="item.key"
           class="nav-row"
           :class="{ 'is-hidden': !item.visible }">
         <div class="nav-info">
-          <span class="nav-title">{{item.title}}</span>
-          <span class="nav-desc">{{item.desc}}</span>
+          <p class="admin-card__title">{{item.title}}</p>
+          <p class="admin-card__desc">{{item.desc}}</p>
         </div>
         <div class="nav-ops">
           <span class="nav-order">第 {{index + 1}} 位</span>
@@ -28,10 +37,7 @@
         </div>
       </li>
     </ul>
-
-    <div class="nav-foot">
-      <el-button type="primary" :loading="saving" @click="save()">保存导航配置</el-button>
-    </div>
+    <admin-empty v-else title="暂无导航项" desc="当前没有可管理的导航配置，可稍后刷新页面重试。" icon="Menu"/>
   </div>
 </template>
 
@@ -159,16 +165,6 @@
 </script>
 
 <style scoped>
-  .nav-tip {
-    margin-bottom: 16px;
-    padding: 10px 14px;
-    border-radius: 10px;
-    background: var(--admin-subtle);
-    font-size: 12px;
-    line-height: 1.7;
-    color: var(--admin-text-secondary);
-  }
-
   .nav-list {
     margin: 0;
     padding: 0;
@@ -179,12 +175,13 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 14px 16px;
-    margin-bottom: 10px;
+    gap: var(--admin-space-4);
+    padding: var(--admin-space-3) var(--admin-space-4);
+    margin-bottom: var(--admin-space-2);
     border: 1px solid var(--admin-border);
-    border-radius: 10px;
-    transition: border-color 0.2s ease, opacity 0.2s ease;
+    border-radius: var(--admin-radius-md);
+    transition: border-color var(--admin-duration) var(--admin-ease),
+      opacity var(--admin-duration) var(--admin-ease);
   }
 
   .nav-row.is-hidden {
@@ -194,36 +191,19 @@
   .nav-info {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--admin-space-1);
     min-width: 0;
-  }
-
-  .nav-title {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--admin-text);
-  }
-
-  .nav-desc {
-    font-size: 12px;
-    color: var(--admin-text-secondary);
   }
 
   .nav-ops {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--admin-space-2);
     flex-shrink: 0;
   }
 
   .nav-order {
-    font-size: 12px;
+    font-size: var(--admin-fs-xs);
     color: var(--admin-text-secondary);
-  }
-
-  .nav-foot {
-    display: flex;
-    justify-content: flex-end;
-    padding-top: 8px;
   }
 </style>

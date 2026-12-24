@@ -1,77 +1,85 @@
 <template>
   <div class="admin-card">
-    <div class="admin-page-head">
-      <h2>赞助记录</h2>
-      <p>登记收到的赞助，前台赞助页按时间倒序展示。</p>
-    </div>
+    <admin-page-head title="赞助记录" desc="登记收到的赞助，前台赞助页按时间倒序展示。">
+      <template #meta>
+        <span class="admin-pill is-muted">共 {{ pagination.total }} 条记录</span>
+      </template>
+      <template #actions>
+        <el-button v-if="activeTab === 'records'" type="primary" icon="Plus" @click="openAdd()">新增记录</el-button>
+        <el-button v-if="activeTab === 'config' && isSiteOwner" type="primary"
+                   :loading="rewardSaving" @click="saveReward()">保存打赏信息</el-button>
+      </template>
+    </admin-page-head>
 
     <!-- 收款码设置并入本页：仅站长可见，沿用原「网站设置 - 打赏」的角色权限 -->
-    <div class="sponsor-tabs" v-if="isSiteOwner">
+    <div class="admin-tabbar" v-if="isSiteOwner">
       <button type="button"
-              class="sponsor-tab"
-              :class="{ active: activeTab === 'records' }"
+              class="admin-tab"
+              :class="{ 'is-active': activeTab === 'records' }"
               @click="activeTab = 'records'">打赏记录</button>
       <button type="button"
-              class="sponsor-tab"
-              :class="{ active: activeTab === 'config' }"
+              class="admin-tab"
+              :class="{ 'is-active': activeTab === 'config' }"
               @click="activeTab = 'config'">收款码设置</button>
     </div>
 
     <div v-show="activeTab === 'records'">
-    <div class="handle-box">
-      <el-input v-model="searchKey" placeholder="赞助人/备注" class="handle-input mrb10" clearable
-                @keyup.enter="searchRecords()"></el-input>
-      <el-button type="primary" icon="Search" @click="searchRecords()">搜索</el-button>
-      <el-button type="primary" @click="openAdd()">新增记录</el-button>
-    </div>
+      <div class="handle-box">
+        <el-input v-model="searchKey" placeholder="赞助人 / 备注" class="handle-input" clearable
+                  @keyup.enter="searchRecords()"></el-input>
+        <el-button type="primary" icon="Search" @click="searchRecords()">搜索</el-button>
+        <el-button icon="Refresh" @click="searchKey = ''; searchRecords()">重置</el-button>
+      </div>
 
-    <el-table :data="recordList" border class="table" header-cell-class-name="table-header">
-      <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
-      <el-table-column label="赞助人" min-width="150" align="center">
-        <template #default="scope">
-          <div class="sponsor-user">
-            <el-avatar :size="30" :src="scope.row.avatar">
-              {{ scope.row.name ? scope.row.name.charAt(0) : "赏" }}
-            </el-avatar>
-            <span>{{ scope.row.name }}</span>
-          </div>
-        </template>
-      </el-table-column>
-      <el-table-column label="金额" width="110" align="center">
-        <template #default="scope">
-          <span class="amount-text">￥{{ scope.row.amount }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column prop="remark" label="备注" min-width="220" align="center">
-        <template #default="scope">
-          <span v-if="scope.row.remark" class="remark-text" :title="scope.row.remark">
-            {{ scope.row.remark }}
-          </span>
-          <span v-else class="empty-text">—</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="赞助时间" width="165" align="center">
-        <template #default="scope">
-          <span class="time-text">{{ formatTime(scope.row.createTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="150" align="center">
-        <template #default="scope">
-          <el-button type="text" icon="Edit" @click="openEdit(scope.row)">编辑</el-button>
-          <el-button type="text" icon="Delete" style="color: var(--orangeRed)"
-                     @click="removeRecord(scope.row)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+      <div class="table-scroll">
+        <el-table v-loading="loading" :data="recordList" border class="table" header-cell-class-name="table-header">
+          <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
+          <el-table-column label="赞助人" min-width="150" align="center">
+            <template #default="scope">
+              <div class="sponsor-user">
+                <el-avatar :size="30" :src="scope.row.avatar">
+                  {{ scope.row.name ? scope.row.name.charAt(0) : "赏" }}
+                </el-avatar>
+                <span>{{ scope.row.name }}</span>
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column label="金额" width="110" align="center">
+            <template #default="scope">
+              <span class="amount-text">￥{{ scope.row.amount }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="remark" label="备注" min-width="220" align="center">
+            <template #default="scope">
+              <span v-if="scope.row.remark" class="remark-text" :title="scope.row.remark">
+                {{ scope.row.remark }}
+              </span>
+              <span v-else class="empty-text">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="赞助时间" width="165" align="center">
+            <template #default="scope">
+              <span class="time-text">{{ formatTime(scope.row.createTime) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="150" align="center">
+            <template #default="scope">
+              <el-button type="text" icon="Edit" @click="openEdit(scope.row)">编辑</el-button>
+              <el-button type="text" icon="Delete" style="color: var(--admin-danger)"
+                         @click="removeRecord(scope.row)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
 
-    <div class="pagination" v-if="pagination.total > 0">
-      <el-pagination background
-                     layout="total, prev, pager, next"
-                     :current-page="pagination.current"
-                     :page-size="pagination.size"
-                     :total="pagination.total"
-                     @current-change="pageRecords"></el-pagination>
-    </div>
+      <div class="pagination" v-if="pagination.total > 0">
+        <el-pagination background
+                       layout="total, prev, pager, next"
+                       :current-page="pagination.current"
+                       :page-size="pagination.size"
+                       :total="pagination.total"
+                       @current-change="pageRecords"></el-pagination>
+      </div>
     </div>
 
     <!-- 收款码设置：字段与保存逻辑与原「网站设置 - 打赏」一致 -->
@@ -82,7 +90,7 @@
       </div>
 
       <el-form label-position="top" class="sponsor-form">
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="微信收款码">
             <div class="media-row">
               <el-input v-model="wechatReward" placeholder="微信收款码图片地址，留空则不显示"></el-input>
@@ -117,7 +125,7 @@
                :before-close="handleClose"
                destroy-on-close>
       <el-form :model="form" label-position="top" class="sponsor-form">
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="赞助人">
             <el-input maxlength="50" v-model="form.name" placeholder="昵称或称呼"></el-input>
           </el-form-item>
@@ -145,10 +153,8 @@
       </el-form>
 
       <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="handleClose()">取 消</el-button>
-          <el-button type="primary" @click="saveRecord()">确 定</el-button>
-        </span>
+        <el-button @click="handleClose()">取消</el-button>
+        <el-button type="primary" @click="saveRecord()">确定</el-button>
       </template>
     </el-dialog>
   </div>
@@ -161,6 +167,7 @@
       return {
         recordList: [],
         searchKey: "",
+        loading: false,
         pagination: {
           current: 1,
           size: 10,
@@ -228,6 +235,7 @@
           size: this.pagination.size,
           searchKey: this.searchKey
         };
+        this.loading = true;
         this.$http.post("/admin/sponsor/list", params, true)
           .then((res) => {
             if (this.$common.isEmpty(res.data)) {
@@ -243,6 +251,9 @@
               message: error.message,
               type: "error"
             });
+          })
+          .finally(() => {
+            this.loading = false;
           });
       },
       searchRecords() {
@@ -382,36 +393,6 @@
 </script>
 
 <style scoped>
-  .sponsor-tabs {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 18px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--admin-border);
-  }
-
-  .sponsor-tab {
-    padding: 7px 16px;
-    border: 1px solid var(--admin-border);
-    border-radius: 8px;
-    background: transparent;
-    color: var(--admin-text-secondary);
-    font-size: 13px;
-    cursor: pointer;
-    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
-  }
-
-  .sponsor-tab:hover {
-    color: var(--admin-text);
-    border-color: var(--admin-accent, var(--orangeRed));
-  }
-
-  .sponsor-tab.active {
-    color: var(--orangeRed);
-    border-color: var(--orangeRed);
-    background: rgba(255, 90, 60, 0.08);
-  }
-
   .reward-config {
     max-width: 880px;
   }
@@ -487,12 +468,6 @@
     color: var(--admin-text-secondary);
   }
 
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 18px;
-  }
-
   .avatar-row {
     display: flex;
     align-items: center;
@@ -515,11 +490,5 @@
   .mrb10 {
     margin-right: 10px;
     margin-bottom: 10px;
-  }
-
-  @media (max-width: 640px) {
-    .form-grid {
-      grid-template-columns: 1fr;
-    }
   }
 </style>

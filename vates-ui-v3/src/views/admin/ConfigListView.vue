@@ -1,69 +1,73 @@
 <template>
   <div class="admin-card">
-    <div class="admin-page-head">
-      <h2>配置管理</h2>
-      <p>维护系统键值配置，支持私有与公开两种类型。</p>
+    <admin-page-head title="配置管理" desc="维护系统键值配置，支持私有与公开两种类型。">
+      <template #meta>
+        <span class="admin-pill is-muted">共 {{ configList.length }} 项</span>
+      </template>
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="configDialog = true">新增配置</el-button>
+      </template>
+    </admin-page-head>
+
+    <div class="table-scroll">
+      <el-table v-loading="loading" :data="configList" height="75vh" border class="table"
+                header-cell-class-name="table-header">
+        <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
+        <el-table-column prop="configName" label="名称" align="center"></el-table-column>
+        <el-table-column prop="configKey" label="键名" align="center"></el-table-column>
+        <el-table-column prop="configValue" label="键值" align="center"></el-table-column>
+        <el-table-column label="类型" align="center">
+          <template #default="scope">
+            <span v-if="scope.row.configType === '1'">私有</span>
+            <span v-else-if="scope.row.configType === '2'">公开</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="200" align="center">
+          <template #default="scope">
+            <el-button type="text" @click="editConfig(scope.row)">
+              <el-icon><Edit /></el-icon>
+              编辑
+            </el-button>
+            <el-button type="text" style="color: var(--admin-danger)"
+                       @click="deleteHandle(scope.row.id)">
+              <el-icon><Delete /></el-icon>
+              删除
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
     </div>
-    <div class="handle-box">
-      <el-button type="primary" @click="configDialog = true">新增配置</el-button>
-    </div>
-    <el-table :data="configList" height="75vh" border class="table" header-cell-class-name="table-header">
-      <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
-      <el-table-column prop="configName" label="名称" align="center"></el-table-column>
-      <el-table-column prop="configKey" label="键名" align="center"></el-table-column>
-      <el-table-column prop="configValue" label="键值" align="center"></el-table-column>
-      <el-table-column label="类型" align="center">
-        <template #default="scope">
-          <span v-if="scope.row.configType === '1'">私有</span>
-          <span v-else-if="scope.row.configType === '2'">公开</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="200" align="center">
-        <template #default="scope">
-          <el-button type="text" @click="editConfig(scope.row)">
-            <el-icon><Edit /></el-icon>
-            编辑
-          </el-button>
-          <el-button type="text" style="color: var(--orangeRed)"
-                     @click="deleteHandle(scope.row.id)">
-            <el-icon><Delete /></el-icon>
-            删除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
 
     <el-dialog class="admin-dialog"
                title="配置"
                v-model="configDialog"
-               width="30%"
+               width="480px"
                :before-close="handleClose"
                :append-to-body="true"
-               destroy-on-close
-               center>
-      <div class="my-dialog">
-        <div class="myCenter">
-          <el-radio-group v-model="config.configType">
-            <el-radio-button label="1">私有</el-radio-button>
-            <el-radio-button label="2">公开</el-radio-button>
-          </el-radio-group>
+               destroy-on-close>
+      <el-form :model="config" label-position="top">
+        <div class="admin-form-grid">
+          <el-form-item label="类型" class="is-full">
+            <el-radio-group v-model="config.configType">
+              <el-radio-button label="1">私有</el-radio-button>
+              <el-radio-button label="2">公开</el-radio-button>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item label="名称">
+            <el-input placeholder="请输入名称" v-model="config.configName"></el-input>
+          </el-form-item>
+          <el-form-item label="键名">
+            <el-input placeholder="请输入键名" v-model="config.configKey"></el-input>
+          </el-form-item>
+          <el-form-item label="键值" class="is-full">
+            <el-input placeholder="请输入键值" v-model="config.configValue"></el-input>
+          </el-form-item>
         </div>
-        <el-input placeholder="请输入名称" v-model="config.configName">
-          <template #prepend>名称</template>
-        </el-input>
-        <el-input placeholder="请输入键名" v-model="config.configKey">
-          <template #prepend>键名</template>
-        </el-input>
-        <el-input placeholder="请输入键值" v-model="config.configValue">
-          <template #prepend>键值</template>
-        </el-input>
-      </div>
+      </el-form>
 
       <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="handleClose()">取 消</el-button>
-          <el-button type="primary" @click="saveOrEditConfig()">确 定</el-button>
-        </span>
+        <el-button @click="handleClose()">取消</el-button>
+        <el-button type="primary" @click="saveOrEditConfig()">确定</el-button>
       </template>
     </el-dialog>
   </div>
@@ -75,6 +79,8 @@
       return {
         configDialog: false,
         configList: [],
+        // 表格加载态
+        loading: false,
         config: {
           id: null,
           configName: "",
@@ -173,6 +179,7 @@
         this.configDialog = false;
       },
       getConfigInfo() {
+        this.loading = true;
         this.$http.get("/sysConfig/listConfig", {}, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
@@ -184,20 +191,11 @@
               message: error.message,
               type: "error"
             });
+          })
+          .finally(() => {
+            this.loading = false;
           });
       }
     }
   }
 </script>
-
-<style scoped>
-
-.my-dialog > div {
-  margin: 12px;
-}
-
-.my-dialog :deep(input::-webkit-inner-spin-button) {
-  appearance: none;
-}
-
-</style>

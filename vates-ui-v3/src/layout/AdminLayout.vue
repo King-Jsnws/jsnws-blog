@@ -24,8 +24,13 @@
 
 <script>
   // 后台布局样式只在进入后台路由时加载，不进入前台首屏 CSS
+  // 顺序：先设计系统（token 与通用组件），再布局样式，保证布局可覆写 token 默认值
+  import "../assets/css/admin-ds.css";
   import "../assets/css/admin.css";
   import MyHeader from "../components/admin/MyHeader.vue";
+  import AdminPageHead from "../components/admin/AdminPageHead.vue";
+  import AdminEmpty from "../components/admin/AdminEmpty.vue";
+  import AdminStatCard from "../components/admin/AdminStatCard.vue";
   // Sidebar 与 Element Plus 内置组件重名，重命名后注册
   import AppSidebar from "../components/admin/Sidebar.vue";
   import { fetchWebInfo } from "../utils/siteInfo";
@@ -34,6 +39,8 @@
   import pageMeta from "../assets/data/page-meta.json";
   import { getCurrentInstance } from "vue";
   import {
+    ArrowLeft,
+    Box,
     ChatDotRound,
     ChatLineRound,
     Collection,
@@ -55,7 +62,10 @@
     Monitor,
     Notebook,
     Paperclip,
+    Picture,
+    Plus,
     PriceTag,
+    Refresh,
     Search,
     Setting,
     Sugar,
@@ -69,6 +79,7 @@
     ElForm,
     ElFormItem,
     ElInputNumber,
+    ElLoading,
     ElOption,
     ElPagination,
     ElRadioButton,
@@ -86,6 +97,7 @@
   import "element-plus/es/components/form/style/css.mjs";
   import "element-plus/es/components/form-item/style/css.mjs";
   import "element-plus/es/components/input-number/style/css.mjs";
+  import "element-plus/es/components/loading/style/css.mjs";
   import "element-plus/es/components/option/style/css.mjs";
   import "element-plus/es/components/pagination/style/css.mjs";
   import "element-plus/es/components/radio-button/style/css.mjs";
@@ -115,6 +127,8 @@
 
   // 侧栏/后台列表用到的图标（含按字符串动态取用的），随后台 chunk 一起加载
   const ADMIN_ICONS = {
+    ArrowLeft,
+    Box,
     ChatDotRound,
     ChatLineRound,
     Collection,
@@ -136,7 +150,10 @@
     Monitor,
     Notebook,
     Paperclip,
+    Picture,
+    Plus,
     PriceTag,
+    Refresh,
     Search,
     Setting,
     Sugar,
@@ -211,9 +228,17 @@
       ADMIN_COMPONENTS.forEach(component => {
         app.component(component.name, component);
       });
+      // 设计系统公共组件：页面里可直接写 <admin-page-head> / <admin-empty> / <admin-stat-card>
+      [AdminPageHead, AdminEmpty, AdminStatCard].forEach(component => {
+        app.component(component.name, component);
+      });
       Object.keys(ADMIN_ICONS).forEach(name => {
         app.component(name, ADMIN_ICONS[name]);
       });
+      // v-loading 指令：此前页面里写了 v-loading 但没有注册，实际不生效，这里补上
+      if (!app.directive("loading")) {
+        app.directive("loading", ElLoading.directive);
+      }
 
       let sysConfig = this.$store.state.sysConfig;
       if (!this.$common.isEmpty(sysConfig) && !this.$common.isEmpty(sysConfig['webStaticResourcePrefix'])) {

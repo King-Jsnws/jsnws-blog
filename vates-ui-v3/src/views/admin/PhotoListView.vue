@@ -1,64 +1,70 @@
 <template>
   <div class="admin-card">
-    <div class="admin-page-head">
-      <h2>相片管理</h2>
-      <p>维护前台照片墙的相片，按相册分类展示。</p>
-    </div>
+    <admin-page-head title="相片管理" desc="维护前台照片墙的相片，按相册分类展示。">
+      <template #meta>
+        <span class="admin-pill is-muted">共 {{ pagination.total }} 张相片</span>
+        <span class="admin-pill is-muted">{{ classifyList.length }} 个相册</span>
+      </template>
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="openAdd()">新增相片</el-button>
+        <el-button icon="Setting" @click="openAlbumDialog()">相册简介</el-button>
+      </template>
+    </admin-page-head>
 
     <div class="handle-box">
       <el-select v-model="classifyFilter" placeholder="全部相册" clearable size="default"
-                 style="width: 180px; margin-right: 12px" @change="searchPhotos()">
+                 style="width: 180px" @change="searchPhotos()">
         <el-option v-for="item in classifyList" :key="item.classify" :label="item.classify + '（' + item.count + '）'"
                    :value="item.classify"></el-option>
       </el-select>
-      <el-button type="primary" @click="openAdd()">新增相片</el-button>
-      <el-button @click="openAlbumDialog()">相册简介</el-button>
     </div>
 
-    <el-table :data="photoList" border class="table" header-cell-class-name="table-header">
-      <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
-      <el-table-column label="图片" width="90" align="center">
-        <template #default="scope">
-          <el-image v-if="scope.row.cover" lazy class="table-td-thumb" :src="scope.row.cover"
-                    :preview-src-list="[scope.row.cover]" fit="cover"></el-image>
-          <span v-else class="empty-text">—</span>
-        </template>
-      </el-table-column>
-      <el-table-column prop="title" label="标题" min-width="160" align="center"></el-table-column>
-      <el-table-column prop="classify" label="相册" width="140" align="center">
-        <template #default="scope">
-          <span v-if="scope.row.classify">{{ scope.row.classify }}</span>
-          <span v-else class="empty-text">未分类</span>
-        </template>
-      </el-table-column>
-      <el-table-column prop="introduction" label="简介" min-width="200" align="center">
-        <template #default="scope">
-          <span v-if="scope.row.introduction" class="intro-text" :title="scope.row.introduction">
-            {{ scope.row.introduction }}
-          </span>
-          <span v-else class="empty-text">—</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="状态" width="90" align="center">
-        <template #default="scope">
-          <el-tag :type="scope.row.status ? 'success' : 'info'" size="small">
-            {{ scope.row.status ? '显示' : '隐藏' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="创建时间" width="165" align="center">
-        <template #default="scope">
-          <span class="time-text">{{ formatTime(scope.row.createTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="150" align="center">
-        <template #default="scope">
-          <el-button type="text" icon="Edit" @click="openEdit(scope.row)">编辑</el-button>
-          <el-button type="text" icon="Delete" style="color: var(--orangeRed)"
-                     @click="removePhoto(scope.row)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="table-scroll">
+      <el-table v-loading="loading" :data="photoList" border class="table" header-cell-class-name="table-header">
+        <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
+        <el-table-column label="图片" width="90" align="center">
+          <template #default="scope">
+            <el-image v-if="scope.row.cover" lazy class="table-td-thumb" :src="scope.row.cover"
+                      :preview-src-list="[scope.row.cover]" fit="cover"></el-image>
+            <span v-else class="empty-text">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="title" label="标题" min-width="160" align="center"></el-table-column>
+        <el-table-column prop="classify" label="相册" width="140" align="center">
+          <template #default="scope">
+            <span v-if="scope.row.classify">{{ scope.row.classify }}</span>
+            <span v-else class="empty-text">未分类</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="introduction" label="简介" min-width="200" align="center">
+          <template #default="scope">
+            <span v-if="scope.row.introduction" class="intro-text" :title="scope.row.introduction">
+              {{ scope.row.introduction }}
+            </span>
+            <span v-else class="empty-text">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="90" align="center">
+          <template #default="scope">
+            <el-tag :type="scope.row.status ? 'success' : 'info'" size="small">
+              {{ scope.row.status ? '显示' : '隐藏' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="创建时间" width="165" align="center">
+          <template #default="scope">
+            <span class="time-text">{{ formatTime(scope.row.createTime) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="150" align="center">
+          <template #default="scope">
+            <el-button type="text" icon="Edit" @click="openEdit(scope.row)">编辑</el-button>
+            <el-button type="text" icon="Delete" style="color: var(--admin-danger)"
+                       @click="removePhoto(scope.row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
     <div class="pagination" v-if="pagination.total > 0">
       <el-pagination background
@@ -72,11 +78,11 @@
     <el-dialog class="admin-dialog"
                :title="form.id ? '编辑相片' : '新增相片'"
                v-model="dialogVisible"
-               width="620px"
+               width="560px"
                :before-close="handleClose"
                destroy-on-close>
-      <el-form :model="form" label-position="top" class="photo-form">
-        <div class="form-grid">
+      <el-form :model="form" label-position="top">
+        <div class="admin-form-grid">
           <el-form-item label="标题">
             <el-input maxlength="60" v-model="form.title" placeholder="例如：海边日落"></el-input>
           </el-form-item>
@@ -108,8 +114,8 @@
 
       <template #footer>
         <span class="dialog-footer">
-          <el-button @click="handleClose()">取 消</el-button>
-          <el-button type="primary" @click="savePhoto()">确 定</el-button>
+          <el-button @click="handleClose()">取消</el-button>
+          <el-button type="primary" @click="savePhoto()">确定</el-button>
         </span>
       </template>
     </el-dialog>
@@ -119,48 +125,54 @@
                v-model="albumDialogVisible"
                width="560px"
                destroy-on-close>
-      <p class="album-intro-tip">简介显示在前台相册卡片名称下方，留空则不显示这一行。</p>
+      <p class="admin-hint">简介显示在前台相册卡片名称下方，留空则不显示这一行。</p>
       <div class="album-intro-list">
-        <div class="album-intro-item" v-for="album in albumDrafts" :key="'intro-' + album.classify">
+        <el-form v-for="album in albumDrafts" :key="'intro-' + album.classify"
+                 :model="album" label-position="top" class="album-intro-item">
           <div class="album-intro-name">{{ album.classify || '未分类' }}</div>
-          <el-input v-model="album.slug"
-                    maxlength="60"
-                    placeholder="访问别名，如 fengjing（留空自动生成）"
-                    style="margin-bottom: 8px"></el-input>
-          <el-input v-model="album.title"
-                    maxlength="100"
-                    placeholder="详情页标题，留空沿用相册名"
-                    style="margin-bottom: 8px"></el-input>
-          <div class="album-meta-row">
-            <el-input v-model="album.shootDate" maxlength="20" placeholder="拍摄日期，如 2026-10-24"></el-input>
-            <el-input v-model="album.location" maxlength="100" placeholder="地点 / 来源，如 gpt2.5"></el-input>
+          <div class="admin-form-grid">
+            <el-form-item label="访问别名">
+              <el-input v-model="album.slug" maxlength="60" placeholder="如 fengjing，留空自动生成"></el-input>
+            </el-form-item>
+            <el-form-item label="详情页标题">
+              <el-input v-model="album.title" maxlength="100" placeholder="留空沿用相册名"></el-input>
+            </el-form-item>
+            <el-form-item label="拍摄日期">
+              <el-input v-model="album.shootDate" maxlength="20" placeholder="如 2026-10-24"></el-input>
+            </el-form-item>
+            <el-form-item label="地点 / 来源">
+              <el-input v-model="album.location" maxlength="100" placeholder="如 gpt2.5"></el-input>
+            </el-form-item>
+            <el-form-item label="标签" class="is-full">
+              <el-input v-model="album.tags" maxlength="200" placeholder="逗号分隔，如：大肥鱼,GPT生图,三视图"></el-input>
+            </el-form-item>
+            <el-form-item label="简介" class="is-full">
+              <el-input v-model="album.introduction"
+                        type="textarea"
+                        :rows="2"
+                        maxlength="100"
+                        show-word-limit
+                        placeholder="这个相册的一句话简介，可留空"></el-input>
+            </el-form-item>
+            <el-form-item label="可见性" class="is-full">
+              <div class="album-private-row">
+                <el-switch v-model="album.isPrivate" active-text="私密相册" inactive-text="公开"></el-switch>
+                <el-input v-if="album.isPrivate"
+                          v-model="album.password"
+                          type="password"
+                          show-password
+                          maxlength="50"
+                          placeholder="访问密码"
+                          style="width: 200px"></el-input>
+              </div>
+            </el-form-item>
           </div>
-          <el-input v-model="album.tags"
-                    maxlength="200"
-                    placeholder="标签，逗号分隔，如：大肥鱼,GPT生图,三视图"
-                    style="margin-bottom: 8px"></el-input>
-          <el-input v-model="album.introduction"
-                    type="textarea"
-                    :rows="2"
-                    maxlength="100"
-                    show-word-limit
-                    placeholder="这个相册的一句话简介，可留空"></el-input>
-          <div class="album-private-row">
-            <el-switch v-model="album.isPrivate" active-text="私密相册" inactive-text="公开"></el-switch>
-            <el-input v-if="album.isPrivate"
-                      v-model="album.password"
-                      type="password"
-                      show-password
-                      maxlength="50"
-                      placeholder="访问密码"
-                      style="width: 200px"></el-input>
-          </div>
-        </div>
+        </el-form>
       </div>
       <template #footer>
         <span class="dialog-footer">
-          <el-button @click="albumDialogVisible = false">取 消</el-button>
-          <el-button type="primary" :loading="savingAlbum" @click="saveAlbums()">保 存</el-button>
+          <el-button @click="albumDialogVisible = false">取消</el-button>
+          <el-button type="primary" :loading="savingAlbum" @click="saveAlbums()">保存</el-button>
         </span>
       </template>
     </el-dialog>
@@ -189,7 +201,8 @@
         albumDialogVisible: false,
         savingAlbum: false,
         albumDrafts: [],
-        form: this.emptyForm()
+        form: this.emptyForm(),
+        loading: false
       }
     },
     created() {
@@ -236,6 +249,7 @@
         if (this.classifyFilter !== "") {
           params.classify = this.classifyFilter;
         }
+        this.loading = true;
         this.$http.post("/webInfo/listAdminResourcePath", params, true)
           .then((res) => {
             if (this.$common.isEmpty(res.data)) {
@@ -251,6 +265,9 @@
               message: error.message,
               type: "error"
             });
+          })
+          .finally(() => {
+            this.loading = false;
           });
       },
       searchPhotos() {
@@ -434,7 +451,7 @@
     margin: auto;
     width: 56px;
     height: 42px;
-    border-radius: 8px;
+    border-radius: var(--admin-radius-sm);
   }
 
   .empty-text {
@@ -448,13 +465,6 @@
     white-space: nowrap;
     text-overflow: ellipsis;
     font-size: 13px;
-    color: var(--admin-text-secondary);
-  }
-
-  .album-intro-tip {
-    margin: 0 0 14px;
-    font-size: 13px;
-    line-height: 1.6;
     color: var(--admin-text-secondary);
   }
 
@@ -473,12 +483,6 @@
     color: var(--admin-text-soft);
   }
 
-  .album-meta-row {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-
   .album-private-row {
     display: flex;
     align-items: center;
@@ -489,19 +493,6 @@
   .time-text {
     font-size: 13px;
     color: var(--admin-text-secondary);
-  }
-
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 18px;
-  }
-
-  .photo-form :deep(.el-form-item__label) {
-    padding-bottom: 6px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--admin-text-soft);
   }
 
   .media-row {
@@ -515,6 +506,6 @@
     flex-shrink: 0;
     width: 56px;
     height: 42px;
-    border-radius: 8px;
+    border-radius: var(--admin-radius-sm);
   }
 </style>

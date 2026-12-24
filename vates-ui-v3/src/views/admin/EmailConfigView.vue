@@ -1,64 +1,78 @@
 <template>
-  <div>
-    <div class="admin-card">
-      <div class="admin-page-head">
-        <h2>邮箱配置</h2>
-        <p>用于系统邮件通知，留空则对应项不生效。</p>
-      </div>
-
-      <el-form :model="mail" label-position="top" class="mail-form">
-        <div class="form-grid">
-          <el-form-item label="邮件服务器">
-            <el-input v-model="mail.host" placeholder="例如：smtp.qq.com"></el-input>
-          </el-form-item>
-          <el-form-item label="邮件端口">
-            <el-input v-model="mail.port" placeholder="例如：465"></el-input>
-          </el-form-item>
-          <el-form-item label="发件邮箱">
-            <el-input v-model="mail.username" placeholder="用于发送邮件的邮箱地址"></el-input>
-          </el-form-item>
-          <el-form-item label="邮箱授权码">
-            <el-input v-model="mail.password" type="password" show-password
-                      placeholder="客户端专用密码/授权码；保持 **** 则不改动"></el-input>
-            <div class="form-tip">已保存的授权码只回显末四位；保持 **** 原样保存不会改动，输入新值则覆盖。</div>
-          </el-form-item>
-          <el-form-item label="发件人名称">
-            <el-input v-model="mail.from" placeholder="例如：Vates 的博客"></el-input>
-          </el-form-item>
-          <el-form-item label="加密方式">
-            <el-select v-model="mail.encrypt" placeholder="请选择加密方式" style="width: 100%"
-                       @change="onEncryptChange">
-              <el-option label="SSL（推荐，端口 465）" value="ssl"></el-option>
-              <el-option label="TLS / STARTTLS（端口 587）" value="tls"></el-option>
-              <el-option label="不加密（端口 25，不推荐）" value="none"></el-option>
-            </el-select>
-          </el-form-item>
-          <el-form-item label="启用邮件服务">
-            <el-switch v-model="mail.enabled" active-value="true" inactive-value="false"
-                       active-text="开启" inactive-text="关闭"></el-switch>
-            <div class="form-tip">关闭后验证码、找回密码等邮件功能会被拒绝；环境变量 VATES_MAIL_ENABLED 可作为兜底。</div>
-          </el-form-item>
-        </div>
-      </el-form>
-
-      <div class="mail-actions">
+  <div class="admin-card">
+    <admin-page-head title="邮箱配置" desc="用于系统邮件通知，留空则对应项不生效。">
+      <template #meta>
+        <span class="admin-pill" :class="mail.enabled === 'true' ? 'is-success' : 'is-muted'">
+          {{ mail.enabled === 'true' ? '邮件服务已启用' : '邮件服务已关闭' }}
+        </span>
+      </template>
+      <template #actions>
         <el-button type="primary" @click="saveMailConfig()">保存邮箱配置</el-button>
+      </template>
+    </admin-page-head>
+
+    <el-form :model="mail" label-position="top" class="mail-form">
+      <div class="admin-form-section">
+        <p class="admin-form-section__title">SMTP 服务</p>
+        <p class="admin-form-section__desc">端口需与加密方式匹配：SSL 用 465，TLS 用 587，不加密用 25。</p>
+      </div>
+      <div class="admin-form-grid">
+        <el-form-item label="邮件服务器">
+          <el-input v-model="mail.host" placeholder="例如：smtp.qq.com"></el-input>
+        </el-form-item>
+        <el-form-item label="邮件端口">
+          <el-input v-model="mail.port" placeholder="例如：465"></el-input>
+        </el-form-item>
+        <el-form-item label="加密方式">
+          <el-select v-model="mail.encrypt" placeholder="请选择加密方式" style="width: 100%"
+                     @change="onEncryptChange">
+            <el-option label="SSL（推荐，端口 465）" value="ssl"></el-option>
+            <el-option label="TLS / STARTTLS（端口 587）" value="tls"></el-option>
+            <el-option label="不加密（端口 25，不推荐）" value="none"></el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="启用邮件服务" class="is-full">
+          <el-switch v-model="mail.enabled" active-value="true" inactive-value="false"
+                     active-text="开启" inactive-text="关闭"></el-switch>
+          <p class="admin-hint">关闭后验证码、找回密码等邮件功能会被拒绝；环境变量 VATES_MAIL_ENABLED 可作为兜底。</p>
+        </el-form-item>
       </div>
 
-      <div class="mail-test">
-        <div class="mail-test-title">发送测试邮件</div>
-        <div class="mail-test-desc">测试使用已保存的配置，请先保存再发送。</div>
-        <div class="mail-test-row">
-          <el-input v-model="testMail.to" placeholder="收件邮箱，例如：you@example.com"
-                    style="max-width: 360px"></el-input>
-          <el-button :loading="testMail.loading" @click="sendTestMail()">发送测试邮件</el-button>
-        </div>
-        <div v-if="testMail.result" class="mail-test-result"
-             :class="testMail.result.success ? 'is-success' : 'is-error'">
-          {{ testMail.result.message }}
-        </div>
+      <div class="admin-form-section">
+        <p class="admin-form-section__title">发件账号</p>
+      </div>
+      <div class="admin-form-grid">
+        <el-form-item label="发件邮箱">
+          <el-input v-model="mail.username" placeholder="用于发送邮件的邮箱地址"></el-input>
+        </el-form-item>
+        <el-form-item label="发件人名称">
+          <el-input v-model="mail.from" placeholder="例如：Vates 的博客"></el-input>
+        </el-form-item>
+        <el-form-item label="邮箱授权码" class="is-full">
+          <el-input v-model="mail.password" type="password" show-password
+                    placeholder="客户端专用密码/授权码；保持 **** 则不改动"></el-input>
+          <p class="admin-hint">已保存的授权码只回显末四位；保持 **** 原样保存不会改动，输入新值则覆盖。</p>
+        </el-form-item>
+      </div>
+    </el-form>
+
+    <hr class="admin-divider"/>
+
+    <div class="admin-card__head">
+      <div>
+        <p class="admin-card__title">发送测试邮件</p>
+        <p class="admin-card__desc">测试使用已保存的配置，请先保存再发送。</p>
       </div>
     </div>
+    <div class="handle-box">
+      <el-input v-model="testMail.to" placeholder="收件邮箱，例如：you@example.com"
+                style="width: 360px"></el-input>
+      <el-button :loading="testMail.loading" @click="sendTestMail()">发送测试邮件</el-button>
+    </div>
+    <p v-if="testMail.result" class="mail-test-result"
+       :class="testMail.result.success ? 'is-success' : 'is-error'">
+      {{ testMail.result.message }}
+    </p>
   </div>
 </template>
 
@@ -254,76 +268,21 @@
 </script>
 
 <style scoped>
-
   .mail-form {
     max-width: 920px;
   }
 
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 18px;
-  }
-
-  .mail-form :deep(.el-form-item__label) {
-    font-size: 13px;
-    color: var(--admin-text-soft);
-  }
-
-  .form-tip {
-    margin-top: 4px;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--admin-text-soft);
-  }
-
-  .mail-actions {
-    margin-top: 8px;
-  }
-
-  .mail-test {
-    max-width: 920px;
-    margin-top: 18px;
-    padding-top: 16px;
-    border-top: 1px dashed var(--admin-border, rgba(128, 128, 128, 0.3));
-  }
-
-  .mail-test-title {
-    font-size: 14px;
-    font-weight: 600;
-  }
-
-  .mail-test-desc {
-    margin: 4px 0 10px;
-    font-size: 12px;
-    color: var(--admin-text-soft);
-  }
-
-  .mail-test-row {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-
   .mail-test-result {
-    margin-top: 10px;
-    font-size: 13px;
+    margin-top: var(--admin-space-2);
+    font-size: var(--admin-fs-sm);
     line-height: 1.6;
   }
 
   .mail-test-result.is-success {
-    color: #2e9b5b;
+    color: var(--admin-success);
   }
 
   .mail-test-result.is-error {
-    color: #d9534f;
+    color: var(--admin-danger);
   }
-
-  @media (max-width: 900px) {
-    .form-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
 </style>

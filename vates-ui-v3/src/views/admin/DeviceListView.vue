@@ -1,61 +1,63 @@
 <template>
   <div class="admin-card">
-    <div class="admin-page-head">
-      <h2>我的设备</h2>
-      <p>维护前台「我的设备」页面展示的设备，按分组与排序值从小到大展示。</p>
-    </div>
+    <admin-page-head title="我的设备" desc="维护前台「我的设备」页面展示的设备，按分组与排序值从小到大展示。">
+      <template #meta>
+        <span class="admin-pill is-muted">共 {{ deviceList.length }} 台设备</span>
+      </template>
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="openAdd()">新增设备</el-button>
+      </template>
+    </admin-page-head>
 
-    <div class="handle-box">
-      <el-button type="primary" @click="openAdd()">新增设备</el-button>
+    <div class="table-scroll">
+      <el-table v-loading="loading" :data="deviceList" border class="table" header-cell-class-name="table-header">
+        <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
+        <el-table-column label="图标" width="70" align="center">
+          <template #default="scope">
+            <el-image v-if="scope.row.image" lazy class="table-td-thumb table-td-thumb--preview"
+                      :src="scope.row.image" fit="cover" @click="previewImage(scope.row.image)"></el-image>
+            <span v-else class="device-icon-preview"><DeviceTypeIcon :type="scope.row.icon"/></span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="name" label="设备名称" min-width="140" align="center"></el-table-column>
+        <el-table-column prop="subtitle" label="副标题" width="120" align="center">
+          <template #default="scope">
+            <span v-if="scope.row.subtitle">{{ scope.row.subtitle }}</span>
+            <span v-else class="empty-text">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="category" label="分组" width="100" align="center"></el-table-column>
+        <el-table-column prop="system" label="系统" width="110" align="center">
+          <template #default="scope">
+            <span v-if="scope.row.system">{{ scope.row.system }}</span>
+            <span v-else class="empty-text">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="配置标签" min-width="160" align="center">
+          <template #default="scope">
+            <span v-if="scope.row.specs" class="lyrics-preview" :title="scope.row.specs">{{ scope.row.specs }}</span>
+            <span v-else class="empty-text">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="sort" label="排序" width="60" align="center"></el-table-column>
+        <el-table-column label="操作" width="150" align="center">
+          <template #default="scope">
+            <el-button type="text" icon="Edit" @click="openEdit(scope.row)">编辑</el-button>
+            <el-button type="text" icon="Delete" style="color: var(--admin-danger)"
+                       @click="removeDevice(scope.row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
     </div>
-
-    <el-table :data="deviceList" border class="table" header-cell-class-name="table-header">
-      <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
-      <el-table-column label="图标" width="70" align="center">
-        <template #default="scope">
-          <el-image v-if="scope.row.image" lazy class="table-td-thumb table-td-thumb--preview"
-                    :src="scope.row.image" fit="cover" @click="previewImage(scope.row.image)"></el-image>
-          <span v-else class="device-icon-preview"><DeviceTypeIcon :type="scope.row.icon"/></span>
-        </template>
-      </el-table-column>
-      <el-table-column prop="name" label="设备名称" min-width="140" align="center"></el-table-column>
-      <el-table-column prop="subtitle" label="副标题" width="120" align="center">
-        <template #default="scope">
-          <span v-if="scope.row.subtitle">{{ scope.row.subtitle }}</span>
-          <span v-else class="empty-text">—</span>
-        </template>
-      </el-table-column>
-      <el-table-column prop="category" label="分组" width="100" align="center"></el-table-column>
-      <el-table-column prop="system" label="系统" width="110" align="center">
-        <template #default="scope">
-          <span v-if="scope.row.system">{{ scope.row.system }}</span>
-          <span v-else class="empty-text">—</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="配置标签" min-width="160" align="center">
-        <template #default="scope">
-          <span v-if="scope.row.specs" class="lyrics-preview" :title="scope.row.specs">{{ scope.row.specs }}</span>
-          <span v-else class="empty-text">—</span>
-        </template>
-      </el-table-column>
-      <el-table-column prop="sort" label="排序" width="60" align="center"></el-table-column>
-      <el-table-column label="操作" width="150" align="center">
-        <template #default="scope">
-          <el-button type="text" icon="Edit" @click="openEdit(scope.row)">编辑</el-button>
-          <el-button type="text" icon="Delete" style="color: var(--orangeRed)"
-                     @click="removeDevice(scope.row)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
 
     <el-dialog class="admin-dialog"
                :title="form.id ? '编辑设备' : '新增设备'"
                v-model="dialogVisible"
-               width="680px"
+               width="560px"
                :before-close="handleClose"
                destroy-on-close>
       <el-form :model="form" label-position="top">
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="设备名称">
             <el-input maxlength="100" v-model="form.name" placeholder="例如：华硕天选 4"></el-input>
           </el-form-item>
@@ -106,8 +108,8 @@
 
       <template #footer>
         <span class="dialog-footer">
-          <el-button @click="handleClose()">取 消</el-button>
-          <el-button type="primary" @click="saveDevice()">确 定</el-button>
+          <el-button @click="handleClose()">取消</el-button>
+          <el-button type="primary" @click="saveDevice()">确定</el-button>
         </span>
       </template>
     </el-dialog>
@@ -144,7 +146,8 @@
           { value: "guitar", label: "吉他" },
           { value: "other", label: "其他" }
         ],
-        form: this.emptyForm()
+        form: this.emptyForm(),
+        loading: false
       }
     },
     created() {
@@ -166,6 +169,7 @@
         }
       },
       getDevices() {
+        this.loading = true;
         this.$http.get("/webInfo/listAdminDevice", {}, true)
           .then((res) => {
             this.deviceList = this.$common.isEmpty(res.data) ? [] : res.data;
@@ -175,6 +179,9 @@
               message: error.message,
               type: "error"
             });
+          })
+          .finally(() => {
+            this.loading = false;
           });
       },
       openAdd() {
@@ -259,9 +266,9 @@
     justify-content: center;
     width: 30px;
     height: 30px;
-    border-radius: 8px;
-    background: rgba(120, 120, 120, 0.12);
-    color: #8a8f99;
+    border-radius: var(--admin-radius-sm);
+    background: var(--admin-info-soft);
+    color: var(--admin-text-tertiary);
     font-size: 18px;
     vertical-align: middle;
   }
@@ -270,7 +277,7 @@
     width: 22px;
     height: 22px;
     margin-right: 6px;
-    border-radius: 6px;
+    border-radius: var(--admin-radius-xs);
     font-size: 14px;
   }
 

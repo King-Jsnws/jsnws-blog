@@ -1,42 +1,48 @@
 <template>
   <div class="admin-card">
-    <div class="admin-page-head">
-      <h2>更新日志</h2>
-      <p>维护前台 /changelog 的更新记录，列表按日期倒序展示。</p>
-    </div>
+    <admin-page-head title="更新日志" desc="维护前台 /changelog 的更新记录，列表按日期倒序展示。">
+      <template #meta>
+        <span class="admin-pill is-muted">共 {{ pagination.total }} 条记录</span>
+      </template>
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="openAdd()">新增记录</el-button>
+      </template>
+    </admin-page-head>
 
     <div class="handle-box">
-      <el-input v-model="searchKey" placeholder="标题/分类/版本号" class="handle-input mrb10" clearable
+      <el-input v-model="searchKey" placeholder="标题/分类/版本号" class="handle-input" clearable
                 @keyup.enter="searchRecords()"></el-input>
       <el-button type="primary" icon="Search" @click="searchRecords()">搜索</el-button>
-      <el-button type="primary" @click="openAdd()">新增记录</el-button>
+      <el-button icon="Refresh" @click="searchKey = ''; searchRecords()">重置</el-button>
     </div>
 
-    <el-table :data="recordList" border class="table" header-cell-class-name="table-header">
-      <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
-      <el-table-column prop="version" label="版本" width="100" align="center"></el-table-column>
-      <el-table-column prop="logDate" label="日期" width="115" align="center"></el-table-column>
-      <el-table-column label="类型" width="105" align="center">
-        <template #default="scope">
-          <el-tag :type="toneTagType(scope.row.tone)" effect="light" size="small">
-            {{ toneLabel(scope.row.tone) }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="kind" label="分类" width="150" align="center"></el-table-column>
-      <el-table-column label="标题" min-width="240">
-        <template #default="scope">
-          <span class="changelog-title" :title="scope.row.title">{{ scope.row.title }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="150" align="center">
-        <template #default="scope">
-          <el-button type="text" icon="Edit" @click="openEdit(scope.row)">编辑</el-button>
-          <el-button type="text" icon="Delete" style="color: var(--orangeRed)"
-                     @click="removeRecord(scope.row)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="table-scroll">
+      <el-table v-loading="loading" :data="recordList" border class="table" header-cell-class-name="table-header">
+        <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
+        <el-table-column prop="version" label="版本" width="100" align="center"></el-table-column>
+        <el-table-column prop="logDate" label="日期" width="115" align="center"></el-table-column>
+        <el-table-column label="类型" width="105" align="center">
+          <template #default="scope">
+            <el-tag :type="toneTagType(scope.row.tone)" effect="light" size="small">
+              {{ toneLabel(scope.row.tone) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="kind" label="分类" width="150" align="center"></el-table-column>
+        <el-table-column label="标题" min-width="240">
+          <template #default="scope">
+            <span class="changelog-title" :title="scope.row.title">{{ scope.row.title }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="150" align="center">
+          <template #default="scope">
+            <el-button type="text" icon="Edit" @click="openEdit(scope.row)">编辑</el-button>
+            <el-button type="text" icon="Delete" style="color: var(--admin-danger)"
+                       @click="removeRecord(scope.row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
     <div class="pagination" v-if="pagination.total > 0">
       <el-pagination background
@@ -54,7 +60,7 @@
                :before-close="handleClose"
                destroy-on-close>
       <el-form :model="form" label-position="top" class="changelog-form">
-        <div class="form-grid">
+        <div class="admin-form-grid admin-form-grid--3">
           <el-form-item label="版本号">
             <el-input maxlength="30" v-model="form.version" placeholder="如 V3.1.0"></el-input>
           </el-form-item>
@@ -90,10 +96,8 @@
       </el-form>
 
       <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="handleClose()">取 消</el-button>
-          <el-button type="primary" @click="saveRecord()">确 定</el-button>
-        </span>
+        <el-button @click="handleClose()">取消</el-button>
+        <el-button type="primary" @click="saveRecord()">确定</el-button>
       </template>
     </el-dialog>
   </div>
@@ -114,6 +118,7 @@
       return {
         recordList: [],
         searchKey: "",
+        loading: false,
         toneOptions: TONE_OPTIONS,
         pagination: {
           current: 1,
@@ -170,6 +175,7 @@
           size: this.pagination.size,
           searchKey: this.searchKey
         };
+        this.loading = true;
         this.$http.post("/admin/changelog/list", params, true)
           .then((res) => {
             if (this.$common.isEmpty(res.data)) {
@@ -185,6 +191,9 @@
               message: error.message,
               type: "error"
             });
+          })
+          .finally(() => {
+            this.loading = false;
           });
       },
       searchRecords() {

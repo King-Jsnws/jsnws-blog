@@ -11,23 +11,15 @@
       </div>
     </div>
 
-    <div class="stats-kpis">
-      <div class="stats-kpi">
-        <p class="kpi-label">今日访问</p>
-        <p class="kpi-value">{{ display(historyInfo.ip_count_today) }}</p>
-      </div>
-      <div class="stats-kpi">
-        <p class="kpi-label">昨日访问</p>
-        <p class="kpi-value">{{ display(historyInfo.ip_count_yest) }}</p>
-      </div>
-      <div class="stats-kpi">
-        <p class="kpi-label">今日访问省份</p>
-        <p class="kpi-value">{{ (historyInfo.province_today || []).length }}</p>
-      </div>
-      <div class="stats-kpi">
-        <p class="kpi-label">今日访问用户</p>
-        <p class="kpi-value">{{ (historyInfo.username_today || []).length }}</p>
-      </div>
+    <div class="admin-kpi-grid">
+      <admin-stat-card label="今日访问" :value="display(historyInfo.ip_count_today)"
+                       foot="按 IP 去重" icon="Histogram"/>
+      <admin-stat-card label="昨日访问" :value="display(historyInfo.ip_count_yest)"
+                       foot="按 IP 去重" icon="Histogram"/>
+      <admin-stat-card label="今日访问省份" :value="(historyInfo.province_today || []).length"
+                       foot="有访问的来源省份" icon="Monitor" tone="success"/>
+      <admin-stat-card label="今日访问用户" :value="(historyInfo.username_today || []).length"
+                       foot="已登录访客" icon="User" tone="warning"/>
     </div>
 
     <div class="stats-grid">
@@ -138,10 +130,12 @@
     justify-content: space-between;
     gap: 20px;
     padding: 22px 26px;
-    border-radius: 14px;
-    background: linear-gradient(120deg, #3a55e8 0%, #4c6fff 60%, #6b5cff 100%);
+    border-radius: var(--admin-radius-xl);
+    background:
+      radial-gradient(120% 180% at 88% -20%, rgba(124, 92, 255, 0.5) 0%, rgba(124, 92, 255, 0) 55%),
+      linear-gradient(120deg, #1b2333 0%, #222d44 55%, #2b3552 100%);
     color: #fff;
-    box-shadow: 0 18px 40px -26px rgba(58, 85, 232, 0.8);
+    box-shadow: 0 24px 48px -32px rgba(16, 24, 40, 0.75);
   }
 
   .stats-title {
@@ -176,35 +170,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .stats-kpis {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .stats-kpi {
-    padding: 18px 20px;
-    border-radius: 14px;
-    border: 1px solid var(--admin-border);
-    background: var(--admin-card);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-  }
-
-  .kpi-label {
-    margin: 0;
-    font-size: 13px;
-    color: var(--admin-text-secondary);
-  }
-
-  .kpi-value {
-    margin: 6px 0 0;
-    font-size: 24px;
-    font-weight: 650;
-    color: var(--admin-text);
-    line-height: 1.2;
-    font-variant-numeric: tabular-nums;
-  }
-
   .stats-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -214,10 +179,10 @@
 
   .stats-card {
     padding: 18px 20px 8px;
-    border-radius: 14px;
+    border-radius: var(--admin-radius-xl);
     border: 1px solid var(--admin-border);
     background: var(--admin-card);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    box-shadow: var(--admin-shadow-sm);
     min-width: 0;
   }
 
@@ -235,7 +200,7 @@
     height: 13px;
     margin-right: 8px;
     border-radius: 2px;
-    background: #4c6fff;
+    background: var(--admin-primary);
     vertical-align: -1px;
   }
 
@@ -246,16 +211,12 @@
 
   .stats-avatar {
     background: var(--el-color-primary-light-9);
-    color: #4c6fff;
+    color: var(--admin-primary);
     font-size: 12px;
     font-weight: 600;
   }
 
   @media (max-width: 1100px) {
-    .stats-kpis {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .stats-grid {
       grid-template-columns: minmax(0, 1fr);
     }

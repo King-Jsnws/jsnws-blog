@@ -1,74 +1,77 @@
 <template>
   <div class="admin-card">
-    <div class="admin-page-head">
-      <h2>哔哩哔哩</h2>
-      <p>维护前台「哔哩哔哩」页展示的番剧信息，按评分从高到低排序。</p>
-    </div>
+    <admin-page-head title="哔哩哔哩" desc="维护前台「哔哩哔哩」页展示的番剧信息，按评分从高到低排序。">
+      <template #meta>
+        <span class="admin-pill is-muted">番剧 {{ animeList.length }} 部</span>
+        <span class="admin-pill is-muted">{{ syncStatusText }}</span>
+      </template>
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="openAdd()">新增番剧</el-button>
+        <el-button icon="Refresh" :loading="syncing" @click="syncAnime()">立即同步</el-button>
+        <el-button icon="Setting" @click="openConfig()">同步设置</el-button>
+      </template>
+    </admin-page-head>
 
-    <div class="handle-box">
-      <el-button type="primary" @click="openAdd()">新增番剧</el-button>
-      <el-button :loading="syncing" @click="syncAnime()">立即同步</el-button>
-      <el-button @click="openConfig()">同步设置</el-button>
-      <span class="sync-status">{{syncStatusText}}</span>
-    </div>
-    <div v-if="syncStatus.message" class="sync-message">{{syncStatus.message}}</div>
+    <p v-if="syncStatus.message" class="admin-hint">{{ syncStatus.message }}</p>
 
-    <el-table :data="animeList" border class="table" header-cell-class-name="table-header">
-      <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
-      <el-table-column label="封面" width="80" align="center">
-        <template #default="scope">
-          <el-image v-if="scope.row.cover" lazy class="table-td-thumb table-td-thumb--preview" :src="scope.row.cover"
-                    fit="cover" @click="previewCover(scope.row.cover)"></el-image>
-          <span v-else class="empty-text">—</span>
-        </template>
-      </el-table-column>
-      <el-table-column prop="title" label="番剧名称" min-width="150" align="center"></el-table-column>
-      <el-table-column label="类型" width="100" align="center">
-        <template #default="scope">
-          {{seasonTypeLabel(scope.row.seasonType)}}
-        </template>
-      </el-table-column>
-      <el-table-column prop="source" label="来源" width="100" align="center"></el-table-column>
-      <el-table-column label="评分" width="80" align="center">
-        <template #default="scope">
-          {{ formatScore(scope.row.score) }}
-        </template>
-      </el-table-column>
-      <el-table-column prop="status" label="更新状态" width="130" align="center"></el-table-column>
-      <el-table-column prop="releaseDate" label="上映日期" width="110" align="center"></el-table-column>
-      <el-table-column prop="description" label="简介" min-width="180" align="center"
-                       show-overflow-tooltip></el-table-column>
-      <el-table-column label="详情链接" width="100" align="center">
-        <template #default="scope">
-          <a v-if="scope.row.url" :href="scope.row.url" target="_blank" class="link-btn">访问</a>
-          <span v-else class="empty-text">—</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="维护" width="120" align="center">
-        <template #default="scope">
-          <el-tag v-if="scope.row.seasonId" size="small" type="success">B站</el-tag>
-          <el-tag v-else size="small" type="info">手工</el-tag>
-          <el-tag v-if="scope.row.visible === 0" size="small" type="warning"
-                  style="margin-left: 4px">已隐藏</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="150" align="center">
-        <template #default="scope">
-          <el-button type="text" icon="Edit" @click="openEdit(scope.row)">编辑</el-button>
-          <el-button type="text" icon="Delete" style="color: var(--orangeRed)"
-                     @click="removeAnime(scope.row)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="table-scroll">
+      <el-table v-loading="loading" :data="animeList" border class="table" header-cell-class-name="table-header">
+        <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
+        <el-table-column label="封面" width="80" align="center">
+          <template #default="scope">
+            <el-image v-if="scope.row.cover" lazy class="table-td-thumb table-td-thumb--preview" :src="scope.row.cover"
+                      fit="cover" @click="previewCover(scope.row.cover)"></el-image>
+            <span v-else class="admin-muted">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="title" label="番剧名称" min-width="150" align="center"></el-table-column>
+        <el-table-column label="类型" width="100" align="center">
+          <template #default="scope">
+            {{seasonTypeLabel(scope.row.seasonType)}}
+          </template>
+        </el-table-column>
+        <el-table-column prop="source" label="来源" width="100" align="center"></el-table-column>
+        <el-table-column label="评分" width="80" align="center">
+          <template #default="scope">
+            {{ formatScore(scope.row.score) }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="status" label="更新状态" width="130" align="center"></el-table-column>
+        <el-table-column prop="releaseDate" label="上映日期" width="110" align="center"></el-table-column>
+        <el-table-column prop="description" label="简介" min-width="180" align="center"
+                         show-overflow-tooltip></el-table-column>
+        <el-table-column label="详情链接" width="100" align="center">
+          <template #default="scope">
+            <a v-if="scope.row.url" :href="scope.row.url" target="_blank" class="link-btn">访问</a>
+            <span v-else class="admin-muted">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="维护" width="120" align="center">
+          <template #default="scope">
+            <el-tag v-if="scope.row.seasonId" size="small" type="success">B站</el-tag>
+            <el-tag v-else size="small" type="info">手工</el-tag>
+            <el-tag v-if="scope.row.visible === 0" size="small" type="warning"
+                    style="margin-left: 4px">已隐藏</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="150" align="center">
+          <template #default="scope">
+            <el-button type="text" icon="Edit" @click="openEdit(scope.row)">编辑</el-button>
+            <el-button type="text" icon="Delete" style="color: var(--admin-danger)"
+                       @click="removeAnime(scope.row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
     <el-dialog class="admin-dialog"
                :title="form.id ? '编辑番剧' : '新增番剧'"
                v-model="dialogVisible"
-               width="620px"
+               width="520px"
                :before-close="handleClose"
                destroy-on-close>
-      <el-form :model="form" label-position="top" class="anime-form">
-        <div class="form-grid">
+      <el-form :model="form" label-position="top">
+        <div class="admin-form-grid">
           <el-form-item label="番剧名称">
             <el-input maxlength="100" v-model="form.title" placeholder="例如：葬送的芙莉莲"></el-input>
           </el-form-item>
@@ -94,40 +97,41 @@
           <el-form-item label="前台展示">
             <el-switch v-model="form.visible" :active-value="1" :inactive-value="0"></el-switch>
           </el-form-item>
+          <el-form-item label="封面" class="is-full">
+            <div class="media-row">
+              <el-input v-model="form.cover" placeholder="封面图片地址，留空则不显示"></el-input>
+              <el-image v-if="form.cover" class="media-thumb media-thumb--preview"
+                        :src="form.cover" fit="cover" @click="previewCover(form.cover)"></el-image>
+            </div>
+            <UploadPicture :isAdmin="true" :prefix="'animeCover'" style="margin-top: 10px"
+                           @addPicture="addCover" :maxSize="2" :maxNumber="1"></UploadPicture>
+          </el-form-item>
+          <el-form-item label="详情链接" class="is-full">
+            <el-input maxlength="500" v-model="form.url" placeholder="番剧详情页地址，留空则不显示"></el-input>
+          </el-form-item>
+          <el-form-item label="简介" class="is-full">
+            <el-input maxlength="500" v-model="form.description" type="textarea" :rows="3"
+                      placeholder="一句话介绍这部番剧"></el-input>
+          </el-form-item>
         </div>
-        <el-form-item label="封面">
-          <div class="media-row">
-            <el-input v-model="form.cover" placeholder="封面图片地址，留空则不显示"></el-input>
-            <el-image v-if="form.cover" class="media-thumb media-thumb--preview"
-                      :src="form.cover" fit="cover" @click="previewCover(form.cover)"></el-image>
-          </div>
-          <UploadPicture :isAdmin="true" :prefix="'animeCover'" style="margin-top: 10px"
-                         @addPicture="addCover" :maxSize="2" :maxNumber="1"></UploadPicture>
-        </el-form-item>
-        <el-form-item label="详情链接">
-          <el-input maxlength="500" v-model="form.url" placeholder="番剧详情页地址，留空则不显示"></el-input>
-        </el-form-item>
-        <el-form-item label="简介">
-          <el-input maxlength="500" v-model="form.description" type="textarea" :rows="3"
-                    placeholder="一句话介绍这部番剧"></el-input>
-        </el-form-item>
       </el-form>
 
       <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="handleClose()">取 消</el-button>
-          <el-button type="primary" @click="saveAnime()">确 定</el-button>
-        </span>
+        <el-button @click="handleClose()">取消</el-button>
+        <el-button type="primary" @click="saveAnime()">确定</el-button>
       </template>
     </el-dialog>
 
     <el-dialog class="admin-dialog"
                title="B 站同步设置"
                v-model="configVisible"
-               width="620px"
+               width="520px"
                destroy-on-close>
-      <el-form :model="configForm" label-position="top" class="anime-form">
-        <div class="form-grid">
+      <el-form :model="configForm" label-position="top">
+        <div class="admin-form-section">
+          <p class="admin-form-section__title">同步参数</p>
+        </div>
+        <div class="admin-form-grid">
           <el-form-item label="启用同步">
             <el-switch v-model="configForm.enabled"></el-switch>
           </el-form-item>
@@ -148,24 +152,22 @@
           <el-form-item label="补全评分与题材">
             <el-switch v-model="configForm.detailEnrich"></el-switch>
           </el-form-item>
+          <el-form-item label="SESSDATA" class="is-full">
+            <el-input v-model="configForm.sessdata" type="password" show-password maxlength="200"
+                      :placeholder="sessdataPlaceholder"></el-input>
+            <p class="admin-hint">
+              当前来源：{{configInfo.sessdataSource}}。留空表示不修改；接口只返回脱敏值，不会回传明文。
+            </p>
+          </el-form-item>
         </div>
-        <el-form-item label="SESSDATA">
-          <el-input v-model="configForm.sessdata" type="password" show-password maxlength="200"
-                    :placeholder="sessdataPlaceholder"></el-input>
-          <div class="config-tip">
-            当前来源：{{configInfo.sessdataSource}}。留空表示不修改；接口只返回脱敏值，不会回传明文。
-          </div>
-        </el-form-item>
-        <div class="config-tip">
+        <p class="admin-hint">
           生效说明：启用状态、UID、SESSDATA、拉取类型、补全开关在下一次同步（定时或「立即同步」）时生效；
           同步间隔在下一轮排期时按新值执行，当前这一轮计时不变。
-        </div>
+        </p>
       </el-form>
       <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="closeConfig()">取 消</el-button>
-          <el-button type="primary" :loading="configSaving" @click="saveConfig()">保 存</el-button>
-        </span>
+        <el-button @click="closeConfig()">取消</el-button>
+        <el-button type="primary" :loading="configSaving" @click="saveConfig()">确定</el-button>
       </template>
     </el-dialog>
   </div>
@@ -183,6 +185,8 @@
     data() {
       return {
         animeList: [],
+        // 表格加载态
+        loading: false,
         seasonTypeOptions: SEASON_TYPE_OPTIONS,
         dialogVisible: false,
         syncing: false,
@@ -362,6 +366,7 @@
         return formatSeasonType(seasonType);
       },
       getAnime() {
+        this.loading = true;
         this.$http.get("/webInfo/listAdminAnime", {}, true)
           .then((res) => {
             this.animeList = this.$common.isEmpty(res.data) ? [] : res.data;
@@ -371,6 +376,9 @@
               message: error.message,
               type: "error"
             });
+          })
+          .finally(() => {
+            this.loading = false;
           });
       },
       getSyncStatus() {
@@ -509,37 +517,12 @@
 </script>
 
 <style scoped>
-  .handle-box {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-
-  .sync-status {
-    font-size: 13px;
-    color: var(--admin-text-secondary);
-  }
-
-  .sync-message {
-    margin: -6px 0 12px;
-    font-size: 12px;
-    color: var(--admin-text-secondary);
-  }
-
-  .config-tip {
-    margin-top: 6px;
-    font-size: 12px;
-    line-height: 1.7;
-    color: var(--admin-text-secondary);
-  }
-
   .table-td-thumb {
     display: block;
     margin: auto;
     width: 40px;
     height: 54px;
-    border-radius: 6px;
+    border-radius: var(--admin-radius-sm);
   }
 
   .table-td-thumb--preview,
@@ -547,33 +530,16 @@
     cursor: zoom-in;
   }
 
-  .empty-text {
-    color: var(--admin-text-secondary);
-  }
-
   .link-btn {
-    font-size: 13px;
-    color: var(--admin-primary, #4c6fff);
+    font-size: var(--admin-fs-sm);
+    color: var(--admin-primary);
     text-decoration: none;
-  }
-
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 18px;
-  }
-
-  .anime-form :deep(.el-form-item__label) {
-    padding-bottom: 6px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--admin-text-soft);
   }
 
   .media-row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--admin-space-2);
     width: 100%;
   }
 
@@ -581,6 +547,6 @@
     flex-shrink: 0;
     width: 40px;
     height: 54px;
-    border-radius: 6px;
+    border-radius: var(--admin-radius-sm);
   }
 </style>

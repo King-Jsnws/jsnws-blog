@@ -1,10 +1,19 @@
 <template>
   <div>
     <div class="admin-card">
-      <div class="admin-page-head">
-        <h2>分类管理</h2>
-        <p>维护文章分类与标签，优先级数字越小越靠前。</p>
-      </div>
+      <admin-page-head title="分类管理" desc="维护文章分类与标签，优先级数字越小越靠前。">
+        <template #meta>
+          <span class="admin-pill is-muted">分类 {{ sortInfo.length }}</span>
+          <span class="admin-pill is-muted">标签 {{ labels.length }}</span>
+        </template>
+        <template #actions>
+          <el-button v-if="activeTab === 'categories' && canManageSorts"
+                     type="primary" icon="Plus" @click="openSortDialog()">新增分类</el-button>
+          <el-button v-if="activeTab === 'labels'"
+                     type="primary" icon="Plus" @click="openLabelDialog()">新增标签</el-button>
+          <el-button v-if="activeTab === 'labels'" icon="Refresh" @click="refreshLabels()">刷新</el-button>
+        </template>
+      </admin-page-head>
 
       <div class="admin-tabbar" role="tablist" aria-label="分类与标签">
         <button v-if="canManageSorts"
@@ -34,44 +43,43 @@
 
       <!-- 分类 -->
       <div v-show="activeTab === 'categories'" class="tab-panel" role="tabpanel">
-        <div class="handle-box">
-          <el-button type="primary" @click="openSortDialog()">新增分类</el-button>
+        <div class="table-scroll">
+          <el-table :data="sortInfo" border class="table" header-cell-class-name="table-header">
+            <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
+            <el-table-column prop="sortName" label="分类名称" align="center"></el-table-column>
+            <el-table-column prop="slug" label="地址 slug" align="center"></el-table-column>
+            <el-table-column prop="sortDescription" label="分类描述" align="center"></el-table-column>
+            <el-table-column label="分类类型" align="center">
+              <template #default="scope">
+                <span v-if="scope.row.sortType === 0">导航栏分类</span>
+                <span v-else-if="scope.row.sortType === 1">普通分类</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="priority" label="分类优先级" align="center"></el-table-column>
+            <el-table-column prop="countOfSort" label="文章总数" align="center"></el-table-column>
+            <el-table-column label="操作" width="380" align="center">
+              <template #default="scope">
+                <el-button type="text" @click="editSort(scope.row)">
+                  <el-icon><Edit /></el-icon>
+                  编辑分类
+                </el-button>
+                <el-button type="text" @click="sayLabel(scope.row)">
+                  <el-icon><Edit /></el-icon>
+                  查看标签
+                </el-button>
+                <el-button type="text" @click="insertLabel(scope.row)">
+                  <el-icon><Edit /></el-icon>
+                  新增标签
+                </el-button>
+                <el-button type="text" style="color: var(--admin-danger)"
+                           @click="deleteHandle(scope.row.id, 1)">
+                  <el-icon><Delete /></el-icon>
+                  删除
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
         </div>
-        <el-table :data="sortInfo" border class="table" header-cell-class-name="table-header">
-          <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
-          <el-table-column prop="sortName" label="分类名称" align="center"></el-table-column>
-          <el-table-column prop="slug" label="地址 slug" align="center"></el-table-column>
-          <el-table-column prop="sortDescription" label="分类描述" align="center"></el-table-column>
-          <el-table-column label="分类类型" align="center">
-            <template #default="scope">
-              <span v-if="scope.row.sortType === 0">导航栏分类</span>
-              <span v-else-if="scope.row.sortType === 1">普通分类</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="priority" label="分类优先级" align="center"></el-table-column>
-          <el-table-column prop="countOfSort" label="文章总数" align="center"></el-table-column>
-          <el-table-column label="操作" width="380" align="center">
-            <template #default="scope">
-              <el-button type="text" @click="editSort(scope.row)">
-                <el-icon><Edit /></el-icon>
-                编辑分类
-              </el-button>
-              <el-button type="text" @click="sayLabel(scope.row)">
-                <el-icon><Edit /></el-icon>
-                查看标签
-              </el-button>
-              <el-button type="text" @click="insertLabel(scope.row)">
-                <el-icon><Edit /></el-icon>
-                新增标签
-              </el-button>
-              <el-button type="text" style="color: var(--orangeRed)"
-                         @click="deleteHandle(scope.row.id, 1)">
-                <el-icon><Delete /></el-icon>
-                删除
-              </el-button>
-            </template>
-          </el-table-column>
-        </el-table>
       </div>
 
       <!-- 标签 -->
@@ -80,8 +88,7 @@
           <el-select v-model="filterSortId"
                      placeholder="按分类筛选"
                      clearable
-                     style="width: 160px"
-                     class="mrb10">
+                     style="width: 200px">
             <el-option
               v-for="item in dialogSorts"
               :key="item.id"
@@ -89,31 +96,67 @@
               :value="item.id">
             </el-option>
           </el-select>
-          <el-button type="primary" @click="openLabelDialog()">新增标签</el-button>
-          <el-button @click="refreshLabels()">刷新</el-button>
+          <span class="admin-hint" style="margin: 0">共 {{ filteredLabels.length }} 个标签</span>
         </div>
-        <el-table v-loading="labelLoading"
-                  :data="filteredLabels"
-                  border
-                  class="table"
+        <div class="table-scroll">
+          <el-table v-loading="labelLoading"
+                    :data="filteredLabels"
+                    border
+                    class="table"
+                    header-cell-class-name="table-header">
+            <el-table-column prop="id" label="ID" width="70" align="center"></el-table-column>
+            <el-table-column label="所属分类" align="center">
+              <template #default="scope">{{ sortName(scope.row.sortId) }}</template>
+            </el-table-column>
+            <el-table-column prop="labelName" label="标签名称" align="center"></el-table-column>
+            <el-table-column prop="slug" label="地址 slug" align="center"></el-table-column>
+            <el-table-column label="标签描述" align="center">
+              <template #default="scope">{{ scope.row.labelDescription || '—' }}</template>
+            </el-table-column>
+            <el-table-column prop="countOfLabel" label="文章总数" align="center"></el-table-column>
+            <el-table-column label="操作" width="220" align="center">
+              <template #default="scope">
+                <el-button type="text" @click="editLabel(scope.row)">
+                  <el-icon><Edit /></el-icon>
+                  编辑标签
+                </el-button>
+                <el-button type="text" style="color: var(--admin-danger)"
+                           @click="deleteHandle(scope.row.id, 2)">
+                  <el-icon><Delete /></el-icon>
+                  删除
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="activeTab === 'categories' && !$common.isEmpty(sort)" class="admin-card">
+      <admin-page-head :title="'标签列表 · ' + sort.sortName"
+                       desc="该分类下的全部标签，可直接编辑或删除。">
+        <template #meta>
+          <span class="admin-pill is-muted">共 {{ (sort.labels || []).length }} 个标签</span>
+        </template>
+      </admin-page-head>
+      <div class="table-scroll">
+        <el-table :data="sort.labels" border class="table"
                   header-cell-class-name="table-header">
-          <el-table-column prop="id" label="ID" width="70" align="center"></el-table-column>
-          <el-table-column label="所属分类" align="center">
-            <template #default="scope">{{ sortName(scope.row.sortId) }}</template>
+          <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
+          <el-table-column label="分类名称" align="center">
+            <span>{{sort.sortName}}</span>
           </el-table-column>
           <el-table-column prop="labelName" label="标签名称" align="center"></el-table-column>
           <el-table-column prop="slug" label="地址 slug" align="center"></el-table-column>
-          <el-table-column label="标签描述" align="center">
-            <template #default="scope">{{ scope.row.labelDescription || '—' }}</template>
-          </el-table-column>
+          <el-table-column prop="labelDescription" label="标签描述" align="center"></el-table-column>
           <el-table-column prop="countOfLabel" label="文章总数" align="center"></el-table-column>
-          <el-table-column label="操作" width="220" align="center">
+          <el-table-column label="操作" width="320" align="center">
             <template #default="scope">
               <el-button type="text" @click="editLabel(scope.row)">
                 <el-icon><Edit /></el-icon>
                 编辑标签
               </el-button>
-              <el-button type="text" style="color: var(--orangeRed)"
+              <el-button type="text" style="color: var(--admin-danger)"
                          @click="deleteHandle(scope.row.id, 2)">
                 <el-icon><Delete /></el-icon>
                 删除
@@ -124,84 +167,50 @@
       </div>
     </div>
 
-    <div v-if="activeTab === 'categories' && !$common.isEmpty(sort)" class="admin-card">
-      <div class="admin-page-head">
-        <h2>标签列表 · {{ sort.sortName }}</h2>
-      </div>
-      <el-table :data="sort.labels" border class="table"
-                header-cell-class-name="table-header">
-        <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
-        <el-table-column label="分类名称" align="center">
-          <span>{{sort.sortName}}</span>
-        </el-table-column>
-        <el-table-column prop="labelName" label="标签名称" align="center"></el-table-column>
-        <el-table-column prop="slug" label="地址 slug" align="center"></el-table-column>
-        <el-table-column prop="labelDescription" label="标签描述" align="center"></el-table-column>
-        <el-table-column prop="countOfLabel" label="文章总数" align="center"></el-table-column>
-        <el-table-column label="操作" width="320" align="center">
-          <template #default="scope">
-            <el-button type="text" @click="editLabel(scope.row)">
-              <el-icon><Edit /></el-icon>
-              编辑标签
-            </el-button>
-            <el-button type="text" style="color: var(--orangeRed)"
-                       @click="deleteHandle(scope.row.id, 2)">
-              <el-icon><Delete /></el-icon>
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
-
     <el-dialog class="admin-dialog"
-               title="分类"
+               :title="sortForHttp.id ? '编辑分类' : '新增分类'"
                v-model="sortDialog"
-               width="30%"
+               width="480px"
                :before-close="handleClose"
                :append-to-body="true"
-               destroy-on-close
-               center>
-      <div class="my-dialog">
-        <div class="myCenter">
+               destroy-on-close>
+      <el-form label-position="top" class="my-dialog" @submit.prevent>
+        <el-form-item label="分类类型">
           <el-radio-group v-model="sortForHttp.sortType">
             <el-radio-button :label="0">导航栏分类</el-radio-button>
             <el-radio-button :label="1">普通分类</el-radio-button>
           </el-radio-group>
-        </div>
-        <el-input placeholder="请输入分类名称" v-model="sortForHttp.sortName">
-          <template #prepend>分类名称</template>
-        </el-input>
-        <el-input placeholder="留空按名称自动生成，例如 tech-tutorials" v-model="sortForHttp.slug">
-          <template #prepend>地址 slug</template>
-        </el-input>
-        <el-input placeholder="请输入分类描述" v-model="sortForHttp.sortDescription">
-          <template #prepend>分类描述</template>
-        </el-input>
-        <el-input type="number" placeholder="请输入整数，数字小的在前面"
-                  v-model="sortForHttp.priority">
-          <template #prepend>分类优先级</template>
-        </el-input>
-      </div>
+        </el-form-item>
+        <el-form-item label="分类名称">
+          <el-input placeholder="请输入分类名称" v-model="sortForHttp.sortName"></el-input>
+        </el-form-item>
+        <el-form-item label="地址 slug">
+          <el-input placeholder="留空按名称自动生成，例如 tech-tutorials" v-model="sortForHttp.slug"></el-input>
+        </el-form-item>
+        <el-form-item label="分类描述">
+          <el-input placeholder="请输入分类描述" v-model="sortForHttp.sortDescription"></el-input>
+        </el-form-item>
+        <el-form-item label="分类优先级">
+          <el-input type="number" placeholder="请输入整数，数字小的在前面"
+                    v-model="sortForHttp.priority"></el-input>
+        </el-form-item>
+      </el-form>
 
       <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="handleClose()">取 消</el-button>
-          <el-button type="primary" @click="saveSortEdit()">确 定</el-button>
-        </span>
+        <el-button @click="handleClose()">取消</el-button>
+        <el-button type="primary" @click="saveSortEdit()">确定</el-button>
       </template>
     </el-dialog>
 
     <el-dialog class="admin-dialog"
-               title="标签"
+               :title="labelForHttp.id ? '编辑标签' : '新增标签'"
                v-model="labelDialog"
-               width="30%"
+               width="480px"
                :before-close="handleClose"
                :append-to-body="true"
-               destroy-on-close
-               center>
-      <div class="my-dialog">
-        <div v-if="!labelForHttp.id">
+               destroy-on-close>
+      <el-form label-position="top" class="my-dialog" @submit.prevent>
+        <el-form-item v-if="!labelForHttp.id" label="所属分类">
           <el-select v-model="labelForHttp.sortId" placeholder="请选择分类" style="width: 100%">
             <el-option
               v-for="item in dialogSorts"
@@ -210,23 +219,21 @@
               :value="item.id">
             </el-option>
           </el-select>
-        </div>
-        <el-input placeholder="请输入标签名称" v-model="labelForHttp.labelName">
-          <template #prepend>标签名称</template>
-        </el-input>
-        <el-input placeholder="留空按名称自动生成，例如 deployment-ops" v-model="labelForHttp.slug">
-          <template #prepend>地址 slug</template>
-        </el-input>
-        <el-input placeholder="请输入标签描述" v-model="labelForHttp.labelDescription">
-          <template #prepend>标签描述</template>
-        </el-input>
-      </div>
+        </el-form-item>
+        <el-form-item label="标签名称">
+          <el-input placeholder="请输入标签名称" v-model="labelForHttp.labelName"></el-input>
+        </el-form-item>
+        <el-form-item label="地址 slug">
+          <el-input placeholder="留空按名称自动生成，例如 deployment-ops" v-model="labelForHttp.slug"></el-input>
+        </el-form-item>
+        <el-form-item label="标签描述">
+          <el-input placeholder="请输入标签描述" v-model="labelForHttp.labelDescription"></el-input>
+        </el-form-item>
+      </el-form>
 
       <template #footer>
-        <span class="dialog-footer">
-          <el-button @click="handleClose()">取 消</el-button>
-          <el-button type="primary" @click="saveLabelEdit()">确 定</el-button>
-        </span>
+        <el-button @click="handleClose()">取消</el-button>
+        <el-button type="primary" @click="saveLabelEdit()">确定</el-button>
       </template>
     </el-dialog>
   </div>

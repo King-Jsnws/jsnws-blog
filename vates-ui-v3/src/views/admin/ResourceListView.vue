@@ -1,72 +1,69 @@
 <template>
   <div>
     <div class="admin-card">
-      <div class="admin-page-head">
-        <h2>资源列表</h2>
-        <p>管理站点上传的图片、音视频等资源文件。</p>
-      </div>
+      <admin-page-head title="资源列表" desc="管理站点上传的图片、音视频等资源文件。">
+        <template #meta>
+          <span class="admin-pill is-muted">共 {{ pagination.total }} 个资源</span>
+          <span v-if="pagination.resourceType" class="admin-pill">当前类型：{{ getTypeLabel(pagination.resourceType) }}</span>
+        </template>
+        <template #actions>
+          <el-button type="primary" icon="Plus" @click="addResources()">新增资源</el-button>
+        </template>
+      </admin-page-head>
       <div class="handle-box">
-        <el-select clearable v-model="pagination.resourceType" placeholder="资源类型" class="handle-select mrb10">
+        <el-select clearable v-model="pagination.resourceType" placeholder="资源类型" style="width: 200px">
           <el-option v-for="item in resourceTypes" :key="item.value" :label="item.label" :value="item.value"></el-option>
         </el-select>
-        <el-button type="primary" @click="search()">
-          <el-icon><Search /></el-icon>
-          搜索
-        </el-button>
-        <el-button type="primary" @click="addResources()">新增资源</el-button>
+        <el-button type="primary" icon="Search" @click="search()">搜索</el-button>
       </div>
-      <el-table :data="resources" border class="table" header-cell-class-name="table-header">
-        <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
-        <el-table-column prop="originalName" label="名称" align="center"></el-table-column>
-        <el-table-column prop="userId" label="用户ID" align="center"></el-table-column>
-        <el-table-column label="资源类型" align="center">
-          <template #default="scope">
-            {{ getTypeLabel(scope.row.type) }}
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" align="center">
-          <template #default="scope">
-            <el-tag :type="scope.row.status === false ? 'danger' : 'success'"
-                    disable-transitions>
-              {{scope.row.status === false ? '禁用' : '启用'}}
-            </el-tag>
-            <el-switch @click="changeStatus(scope.row)" v-model="scope.row.status"></el-switch>
-          </template>
-        </el-table-column>
-        <el-table-column label="路径" align="center">
-          <template #default="scope">
-            <template v-if="!$common.isEmpty(scope.row.mimeType) && scope.row.mimeType.includes('image')">
-              <el-image lazy :preview-src-list="[scope.row.path]" class="table-td-thumb" :src="scope.row.path"
-                        fit="cover"></el-image>
+      <div class="table-scroll">
+        <el-table v-loading="loading" :data="resources" border class="table" header-cell-class-name="table-header">
+          <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
+          <el-table-column prop="originalName" label="名称" align="center"></el-table-column>
+          <el-table-column prop="userId" label="用户ID" align="center"></el-table-column>
+          <el-table-column label="资源类型" align="center">
+            <template #default="scope">
+              {{ getTypeLabel(scope.row.type) }}
             </template>
-            <template v-else>
-              {{scope.row.path}}
+          </el-table-column>
+          <el-table-column label="状态" align="center">
+            <template #default="scope">
+              <el-tag :type="scope.row.status === false ? 'danger' : 'success'"
+                      disable-transitions>
+                {{scope.row.status === false ? '禁用' : '启用'}}
+              </el-tag>
+              <el-switch @click="changeStatus(scope.row)" v-model="scope.row.status"></el-switch>
             </template>
-          </template>
-        </el-table-column>
+          </el-table-column>
+          <el-table-column label="路径" align="center">
+            <template #default="scope">
+              <template v-if="!$common.isEmpty(scope.row.mimeType) && scope.row.mimeType.includes('image')">
+                <el-image lazy :preview-src-list="[scope.row.path]" class="table-td-thumb" :src="scope.row.path"
+                          fit="cover"></el-image>
+              </template>
+              <template v-else>
+                {{scope.row.path}}
+              </template>
+            </template>
+          </el-table-column>
 
-        <el-table-column label="大小(KB)" align="center">
-          <template #default="scope">
-            {{Math.round(scope.row.size / 1024)}}
-          </template>
-        </el-table-column>
-        <el-table-column prop="mimeType" label="类型" align="center"></el-table-column>
-        <el-table-column prop="storeType" label="存储平台" align="center"></el-table-column>
-        <el-table-column prop="createTime" label="创建时间" align="center"></el-table-column>
-        <el-table-column label="操作" width="240" align="center">
-          <template #default="scope">
-            <el-button type="text" @click="copyPath(scope.row.path)">
-              <el-icon><Document /></el-icon>
-              复制地址
-            </el-button>
-            <el-button type="text" style="color: var(--orangeRed)"
-                       @click="handleDelete(scope.row)">
-              <el-icon><Delete /></el-icon>
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+          <el-table-column label="大小(KB)" align="center">
+            <template #default="scope">
+              {{Math.round(scope.row.size / 1024)}}
+            </template>
+          </el-table-column>
+          <el-table-column prop="mimeType" label="类型" align="center"></el-table-column>
+          <el-table-column prop="storeType" label="存储平台" align="center"></el-table-column>
+          <el-table-column prop="createTime" label="创建时间" align="center"></el-table-column>
+          <el-table-column label="操作" width="240" align="center">
+            <template #default="scope">
+              <el-button type="text" icon="Document" @click="copyPath(scope.row.path)">复制地址</el-button>
+              <el-button type="text" icon="Delete" style="color: var(--admin-danger)"
+                         @click="handleDelete(scope.row)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
       <div class="pagination">
         <el-pagination background layout="total, prev, pager, next"
                        :current-page="pagination.current"
@@ -80,15 +77,14 @@
     <el-dialog class="admin-dialog"
                title="文件"
                v-model="resourceDialog"
-               width="25%"
+               width="480px"
                :append-to-body="true"
                :close-on-click-modal="false"
                destroy-on-close
                center>
-      <div>
-        <div style="display: flex;margin-bottom: 10px">
-          <div style="line-height: 40px">存储平台：</div>
-          <el-select v-model="storeType" placeholder="存储平台" style="width: 120px">
+      <el-form label-position="top">
+        <el-form-item label="存储平台">
+          <el-select v-model="storeType" placeholder="存储平台" style="width: 100%">
             <el-option
               v-for="(item, i) in storeTypes"
               :key="i"
@@ -96,12 +92,12 @@
               :value="item.value">
             </el-option>
           </el-select>
-        </div>
-        <UploadPicture :isAdmin="true" :prefix="pagination.resourceType" @addPicture="addFile"
-                       :storeType="storeType" :registerResource="true"
-                       :listType="'text'" :accept="'image/*, video/*, audio/*'"
-                       :maxSize="100" :maxNumber="10"></UploadPicture>
-      </div>
+        </el-form-item>
+      </el-form>
+      <UploadPicture :isAdmin="true" :prefix="pagination.resourceType" @addPicture="addFile"
+                     :storeType="storeType" :registerResource="true"
+                     :listType="'text'" :accept="'image/*, video/*, audio/*'"
+                     :maxSize="100" :maxNumber="10"></UploadPicture>
     </el-dialog>
   </div>
 </template>
@@ -145,7 +141,8 @@
           {label: "服务器", value: "local"},
           {label: "七牛云", value: "qiniu"}
         ],
-        storeType: localStorage.getItem("defaultStoreType")
+        storeType: localStorage.getItem("defaultStoreType"),
+        loading: false
       }
     },
 
@@ -254,6 +251,7 @@
         this.getResources();
       },
       getResources() {
+        this.loading = true;
         this.$http.post("/resource/listResource", this.pagination, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
@@ -266,6 +264,9 @@
               message: error.message,
               type: "error"
             });
+          })
+          .finally(() => {
+            this.loading = false;
           });
       },
       changeStatus(item) {
@@ -295,34 +296,16 @@
 </script>
 
 <style scoped>
-
-  .handle-select {
-    width: 200px;
-  }
-
-  .mrb10 {
-    margin-right: 10px;
-    margin-bottom: 10px;
-  }
-
   .table-td-thumb {
     display: block;
     margin: auto;
     width: 40px;
     height: 40px;
+    border-radius: var(--admin-radius-sm);
   }
 
   /* 表格单元格自带 z-index:1 会形成层叠上下文，导致图片预览遮罩被后台顶栏/侧栏盖住 */
   .table :deep(.el-table__cell) {
     z-index: auto;
-  }
-
-  .pagination {
-    margin: 18px 0 0;
-    text-align: right;
-  }
-
-  .el-switch {
-    margin: 5px;
   }
 </style>

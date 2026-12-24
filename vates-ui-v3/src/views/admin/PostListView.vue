@@ -1,15 +1,20 @@
 <template>
   <div class="admin-card">
-    <div class="admin-page-head">
-      <h2>文章列表</h2>
-      <p>管理博客文章，支持按分类、标签与推荐状态筛选。</p>
-    </div>
+    <admin-page-head title="文章列表" desc="管理博客文章，支持按分类、标签与推荐状态筛选。">
+      <template #meta>
+        <span class="admin-pill is-muted">共 {{ pagination.total }} 篇</span>
+        <span v-if="!isBoss" class="admin-pill">仅显示本人文章</span>
+      </template>
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="$router.push({path: '/postEdit'})">新增文章</el-button>
+      </template>
+    </admin-page-head>
     <div class="handle-box">
-      <el-select v-model="pagination.recommendStatus" placeholder="是否推荐" style="width: 120px" class="mrb10">
+      <el-select v-model="pagination.recommendStatus" placeholder="是否推荐" style="width: 120px">
         <el-option key="1" label="是" :value="true"></el-option>
         <el-option key="2" label="否" :value="false"></el-option>
       </el-select>
-      <el-select style="width: 140px" class="mrb10" v-model="pagination.sortId" placeholder="请选择分类">
+      <el-select style="width: 140px" v-model="pagination.sortId" placeholder="请选择分类">
         <el-option
           v-for="item in sorts"
           :key="item.id"
@@ -17,7 +22,7 @@
           :value="item.id">
         </el-option>
       </el-select>
-      <el-select style="width: 140px" class="mrb10" v-model="pagination.labelId" placeholder="请选择标签">
+      <el-select style="width: 140px" v-model="pagination.labelId" placeholder="请选择标签">
         <el-option
           v-for="item in labelsTemp"
           :key="item.id"
@@ -25,72 +30,73 @@
           :value="item.id">
         </el-option>
       </el-select>
-      <el-input v-model="pagination.searchKey" placeholder="文章标题" class="handle-input mrb10"></el-input>
+      <el-input v-model="pagination.searchKey" placeholder="搜索文章标题" class="handle-input"></el-input>
       <el-button type="primary" icon="Search" @click="searchArticles()">搜索</el-button>
-      <el-button type="danger" @click="clearSearch()">清除参数</el-button>
-      <el-button type="primary" @click="$router.push({path: '/postEdit'})">新增文章</el-button>
+      <el-button icon="Refresh" @click="clearSearch()">重置</el-button>
     </div>
-    <el-table :data="articles" border class="table" header-cell-class-name="table-header">
-      <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
-      <el-table-column prop="username" label="作者" align="center"></el-table-column>
-      <el-table-column prop="articleTitle" label="文章标题" align="center"></el-table-column>
-      <el-table-column prop="sort.sortName" label="分类" align="center"></el-table-column>
-      <el-table-column prop="label.labelName" label="标签" align="center"></el-table-column>
-      <el-table-column prop="viewCount" label="浏览量" align="center"></el-table-column>
-      <el-table-column prop="likeCount" label="点赞数" align="center"></el-table-column>
-      <el-table-column label="是否可见" align="center">
-        <template #default="scope">
-          <el-tag :type="scope.row.viewStatus === false ? 'danger' : 'success'"
-                  disable-transitions>
-            {{scope.row.viewStatus === false ? '不可见' : '可见'}}
-          </el-tag>
-          <el-switch v-if="isBoss" @click="changeStatus(scope.row, 1)" v-model="scope.row.viewStatus"></el-switch>
-        </template>
-      </el-table-column>
-      <el-table-column label="封面" align="center">
-        <template #default="scope">
-          <el-image lazy class="table-td-thumb" :src="scope.row.articleCover" fit="cover"></el-image>
-        </template>
-      </el-table-column>
-      <el-table-column label="是否启用评论" align="center">
-        <template #default="scope">
-          <el-tag :type="scope.row.commentStatus === false ? 'danger' : 'success'"
-                  disable-transitions>
-            {{scope.row.commentStatus === false ? '否' : '是'}}
-          </el-tag>
-          <el-switch v-if="isBoss" @click="changeStatus(scope.row, 2)" v-model="scope.row.commentStatus"></el-switch>
-        </template>
-      </el-table-column>
-      <el-table-column label="是否推荐" align="center">
-        <template #default="scope">
-          <el-tag :type="scope.row.recommendStatus === false ? 'danger' : 'success'"
-                  disable-transitions>
-            {{scope.row.recommendStatus === false ? '否' : '是'}}
-          </el-tag>
-          <el-switch v-if="isBoss" @click="changeStatus(scope.row, 3)" v-model="scope.row.recommendStatus"></el-switch>
-        </template>
-      </el-table-column>
-      <el-table-column label="是否置顶" align="center">
-        <template #default="scope">
-          <el-tag :type="scope.row.isTop === true ? 'success' : 'danger'"
-                  disable-transitions>
-            {{scope.row.isTop === true ? '是' : '否'}}
-          </el-tag>
-          <el-switch v-if="isBoss" @click="changeStatus(scope.row, 4)" v-model="scope.row.isTop"></el-switch>
-        </template>
-      </el-table-column>
-      <el-table-column prop="commentCount" label="评论数" align="center"></el-table-column>
-      <el-table-column prop="createTime" label="创建时间" align="center"></el-table-column>
-      <el-table-column prop="updateTime" label="最终修改时间" align="center"></el-table-column>
-      <el-table-column label="操作" width="180" align="center">
-        <template #default="scope">
-          <el-button type="text" icon="Edit" @click="handleEdit(scope.row)">编辑</el-button>
-          <el-button v-if="isBoss" type="text" icon="Delete" style="color: var(--orangeRed)" @click="handleDelete(scope.row)">
-            删除
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="table-scroll">
+      <el-table v-loading="loading" :data="articles" border class="table" header-cell-class-name="table-header">
+        <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
+        <el-table-column prop="username" label="作者" align="center"></el-table-column>
+        <el-table-column prop="articleTitle" label="文章标题" align="center" min-width="180"></el-table-column>
+        <el-table-column prop="sort.sortName" label="分类" align="center"></el-table-column>
+        <el-table-column prop="label.labelName" label="标签" align="center"></el-table-column>
+        <el-table-column prop="viewCount" label="浏览量" align="center"></el-table-column>
+        <el-table-column prop="likeCount" label="点赞数" align="center"></el-table-column>
+        <el-table-column label="是否可见" align="center">
+          <template #default="scope">
+            <el-tag :type="scope.row.viewStatus === false ? 'danger' : 'success'"
+                    disable-transitions>
+              {{scope.row.viewStatus === false ? '不可见' : '可见'}}
+            </el-tag>
+            <el-switch v-if="isBoss" @click="changeStatus(scope.row, 1)" v-model="scope.row.viewStatus"></el-switch>
+          </template>
+        </el-table-column>
+        <el-table-column label="封面" align="center">
+          <template #default="scope">
+            <el-image lazy class="table-td-thumb" :src="scope.row.articleCover" fit="cover"></el-image>
+          </template>
+        </el-table-column>
+        <el-table-column label="是否启用评论" align="center">
+          <template #default="scope">
+            <el-tag :type="scope.row.commentStatus === false ? 'danger' : 'success'"
+                    disable-transitions>
+              {{scope.row.commentStatus === false ? '否' : '是'}}
+            </el-tag>
+            <el-switch v-if="isBoss" @click="changeStatus(scope.row, 2)" v-model="scope.row.commentStatus"></el-switch>
+          </template>
+        </el-table-column>
+        <el-table-column label="是否推荐" align="center">
+          <template #default="scope">
+            <el-tag :type="scope.row.recommendStatus === false ? 'danger' : 'success'"
+                    disable-transitions>
+              {{scope.row.recommendStatus === false ? '否' : '是'}}
+            </el-tag>
+            <el-switch v-if="isBoss" @click="changeStatus(scope.row, 3)" v-model="scope.row.recommendStatus"></el-switch>
+          </template>
+        </el-table-column>
+        <el-table-column label="是否置顶" align="center">
+          <template #default="scope">
+            <el-tag :type="scope.row.isTop === true ? 'success' : 'danger'"
+                    disable-transitions>
+              {{scope.row.isTop === true ? '是' : '否'}}
+            </el-tag>
+            <el-switch v-if="isBoss" @click="changeStatus(scope.row, 4)" v-model="scope.row.isTop"></el-switch>
+          </template>
+        </el-table-column>
+        <el-table-column prop="commentCount" label="评论数" align="center"></el-table-column>
+        <el-table-column prop="createTime" label="创建时间" align="center"></el-table-column>
+        <el-table-column prop="updateTime" label="最终修改时间" align="center"></el-table-column>
+        <el-table-column label="操作" width="180" align="center">
+          <template #default="scope">
+            <el-button type="text" icon="Edit" @click="handleEdit(scope.row)">编辑</el-button>
+            <el-button v-if="isBoss" type="text" icon="Delete" style="color: var(--admin-danger)" @click="handleDelete(scope.row)">
+              删除
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
     <div class="pagination">
       <el-pagination background layout="total, prev, pager, next"
                      :current-page="pagination.current"
@@ -122,7 +128,8 @@
         articles: [],
         sorts: [],
         labels: [],
-        labelsTemp: []
+        labelsTemp: [],
+        loading: false
       }
     },
 
@@ -180,6 +187,7 @@
         } else {
           url = "/admin/article/user/list";
         }
+        this.loading = true;
         this.$http.post(url, this.pagination, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
@@ -192,8 +200,12 @@
               message: error.message,
               type: "error"
             });
+          })
+          .finally(() => {
+            this.loading = false;
           });
       },
+
       handlePageChange(val) {
         this.pagination.current = val;
         this.getArticles();

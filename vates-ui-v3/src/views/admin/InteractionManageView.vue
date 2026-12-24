@@ -1,9 +1,13 @@
 <template>
   <div class="admin-card">
-    <div class="admin-page-head">
-      <h2>互动管理</h2>
-      <p>集中查看与清理文章评论、站点留言、留言墙和首页弹幕。</p>
-    </div>
+    <admin-page-head title="互动管理" desc="集中查看与清理文章评论、站点留言、留言墙和首页弹幕。">
+      <template #meta>
+        <span class="admin-pill is-muted">评论 {{ commentPagination.total }}</span>
+        <span class="admin-pill is-muted">留言 {{ messagePagination.total }}</span>
+        <span class="admin-pill is-muted">留言墙 {{ wallPagination.total }}</span>
+        <span class="admin-pill is-muted">弹幕 {{ barragePagination.total }}</span>
+      </template>
+    </admin-page-head>
 
     <div class="admin-tabbar" role="tablist" aria-label="互动内容类型">
       <button v-for="tab in tabs"
@@ -24,37 +28,39 @@
     <!-- 评论 -->
     <div v-show="activeTab === 'comments'" class="tab-panel" role="tabpanel">
       <div class="handle-box">
-        <el-select v-if="isBoss" v-model="commentPagination.commentType" placeholder="评论来源类型" style="margin-right: 10px">
+        <el-select v-if="isBoss" v-model="commentPagination.commentType" placeholder="评论来源类型" style="width: 160px">
           <el-option key="1" label="文章评论" value="article"></el-option>
           <el-option key="3" label="家庭祝福" value="love"></el-option>
         </el-select>
-        <el-input class="my-input" type="number" style="width: 140px;margin-right: 10px" v-model="commentPagination.source"
+        <el-input class="my-input" type="number" style="width: 160px" v-model="commentPagination.source"
                   placeholder="评论来源标识"></el-input>
         <el-button type="primary" icon="Search" @click="searchComments()">搜索</el-button>
-        <el-button type="danger" @click="clearCommentSearch()">清除参数</el-button>
+        <el-button icon="Refresh" @click="clearCommentSearch()">重置</el-button>
       </div>
-      <el-table v-loading="commentLoading" :data="comments" border class="table" header-cell-class-name="table-header">
-        <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
-        <el-table-column prop="source" label="评论来源标识" align="center"></el-table-column>
-        <el-table-column prop="type" label="评论来源类型" align="center"></el-table-column>
-        <el-table-column prop="userId" label="发表用户ID" align="center"></el-table-column>
-        <el-table-column prop="likeCount" label="点赞数" align="center"></el-table-column>
-        <el-table-column prop="commentContent" label="评论内容" align="center"></el-table-column>
-        <el-table-column prop="commentInfo" label="评论额外信息" align="center"></el-table-column>
-        <el-table-column label="IP地址" width="140" align="center">
-          <template #default="scope">
-            <span>{{ scope.row.ipAddress || '—' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" align="center"></el-table-column>
-        <el-table-column label="操作" width="180" align="center">
-          <template #default="scope">
-            <el-button type="text" icon="Delete" style="color: var(--orangeRed)" @click="handleDeleteComment(scope.row)">
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+      <div class="table-scroll">
+        <el-table v-loading="commentLoading" :data="comments" border class="table" header-cell-class-name="table-header">
+          <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
+          <el-table-column prop="source" label="评论来源标识" align="center"></el-table-column>
+          <el-table-column prop="type" label="评论来源类型" align="center"></el-table-column>
+          <el-table-column prop="userId" label="发表用户ID" align="center"></el-table-column>
+          <el-table-column prop="likeCount" label="点赞数" align="center"></el-table-column>
+          <el-table-column prop="commentContent" label="评论内容" min-width="180" align="center"></el-table-column>
+          <el-table-column prop="commentInfo" label="评论额外信息" align="center"></el-table-column>
+          <el-table-column label="IP地址" width="140" align="center">
+            <template #default="scope">
+              <span>{{ scope.row.ipAddress || '—' }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="createTime" label="创建时间" align="center"></el-table-column>
+          <el-table-column label="操作" width="180" align="center">
+            <template #default="scope">
+              <el-button type="text" icon="Delete" style="color: var(--admin-danger)" @click="handleDeleteComment(scope.row)">
+                删除
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
       <div class="pagination">
         <el-pagination background layout="total, prev, pager, next"
                        :current-page="commentPagination.current"
@@ -67,63 +73,65 @@
 
     <!-- 留言 -->
     <div v-show="activeTab === 'messages'" class="tab-panel" role="tabpanel">
-      <el-table v-loading="messageLoading" :data="messages" border class="table" header-cell-class-name="table-header">
-        <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
-        <el-table-column label="留言用户" width="140" align="center">
-          <template #default="scope">
-            <span v-if="scope.row.isAnonymous === 1">匿名网友</span>
-            <span v-else>{{ scope.row.nickname || scope.row.username }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="昵称" width="110" align="center">
-          <template #default="scope">
-            <span class="ellipsis-cell" :title="scope.row.nickname || scope.row.username">
-              {{ scope.row.nickname || scope.row.username || '—' }}
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column label="邮箱" width="170" align="center">
-          <template #default="scope">
-            <span v-if="scope.row.emailAddress" class="ellipsis-cell" :title="scope.row.emailAddress">
-              {{ scope.row.emailAddress }}
-            </span>
-            <span v-else class="empty-text">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="网址" width="150" align="center">
-          <template #default="scope">
-            <a v-if="scope.row.website" class="ellipsis-cell link-cell" :href="scope.row.website"
-               :title="scope.row.website" target="_blank" rel="noopener noreferrer">
-              {{ scope.row.website }}
-            </a>
-            <span v-else class="empty-text">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="commentContent" label="留言内容" min-width="200" align="center">
-          <template #default="scope">
-            <span class="content-cell" :title="scope.row.commentContent">{{ scope.row.commentContent }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="IP地址" width="140" align="center">
-          <template #default="scope">
-            <span>{{ scope.row.ipAddress || '—' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="置顶" width="70" align="center">
-          <template #default="scope">
-            <span v-if="scope.row.isTop === 1" class="top-tag">置顶</span>
-            <span v-else>—</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="160" align="center"></el-table-column>
-        <el-table-column label="操作" width="120" align="center">
-          <template #default="scope">
-            <el-button type="text" style="color: var(--orangeRed)" @click="handleDeleteMessage(scope.row)">
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+      <div class="table-scroll">
+        <el-table v-loading="messageLoading" :data="messages" border class="table" header-cell-class-name="table-header">
+          <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
+          <el-table-column label="留言用户" width="140" align="center">
+            <template #default="scope">
+              <span v-if="scope.row.isAnonymous === 1">匿名网友</span>
+              <span v-else>{{ scope.row.nickname || scope.row.username }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="昵称" width="110" align="center">
+            <template #default="scope">
+              <span class="ellipsis-cell" :title="scope.row.nickname || scope.row.username">
+                {{ scope.row.nickname || scope.row.username || '—' }}
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column label="邮箱" width="170" align="center">
+            <template #default="scope">
+              <span v-if="scope.row.emailAddress" class="ellipsis-cell" :title="scope.row.emailAddress">
+                {{ scope.row.emailAddress }}
+              </span>
+              <span v-else class="empty-text">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="网址" width="150" align="center">
+            <template #default="scope">
+              <a v-if="scope.row.website" class="ellipsis-cell link-cell" :href="scope.row.website"
+                 :title="scope.row.website" target="_blank" rel="noopener noreferrer">
+                {{ scope.row.website }}
+              </a>
+              <span v-else class="empty-text">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="commentContent" label="留言内容" min-width="200" align="center">
+            <template #default="scope">
+              <span class="content-cell" :title="scope.row.commentContent">{{ scope.row.commentContent }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="IP地址" width="140" align="center">
+            <template #default="scope">
+              <span>{{ scope.row.ipAddress || '—' }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="置顶" width="70" align="center">
+            <template #default="scope">
+              <span v-if="scope.row.isTop === 1" class="top-tag">置顶</span>
+              <span v-else>—</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="createTime" label="创建时间" width="160" align="center"></el-table-column>
+          <el-table-column label="操作" width="120" align="center">
+            <template #default="scope">
+              <el-button type="text" style="color: var(--admin-danger)" @click="handleDeleteMessage(scope.row)">
+                删除
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
       <div class="pagination">
         <el-pagination background layout="total, prev, pager, next"
                        :current-page="messagePagination.current"
@@ -138,73 +146,75 @@
     <div v-show="activeTab === 'wall'" class="tab-panel" role="tabpanel">
       <div class="handle-box">
         <el-select v-model="wallPagination.category" placeholder="全部分类" clearable
-                   style="width: 160px; margin-right: 10px; margin-bottom: 10px">
+                   style="width: 160px">
           <el-option v-for="item in wallCategories" :key="item.value"
                      :label="item.label" :value="item.value"></el-option>
         </el-select>
-        <el-input class="my-input" style="width: 240px; margin-right: 10px; margin-bottom: 10px"
+        <el-input class="my-input" style="width: 240px"
                   v-model="wallPagination.keyword" clearable
                   placeholder="搜索昵称 / 留言内容" @keyup.enter="searchWall()"></el-input>
         <el-button type="primary" icon="Search" @click="searchWall()">搜索</el-button>
-        <el-button type="danger" @click="clearWallSearch()">清除参数</el-button>
+        <el-button icon="Refresh" @click="clearWallSearch()">重置</el-button>
       </div>
-      <el-table v-loading="wallLoading" :data="wallList" border class="table" header-cell-class-name="table-header">
-        <el-table-column prop="id" label="ID" width="50" align="center"></el-table-column>
-        <el-table-column label="昵称" width="100" align="center">
-          <template #default="scope">
-            <span class="ellipsis-cell" :title="scope.row.nickname">{{ scope.row.nickname || '匿名网友' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="邮箱" width="160" align="center">
-          <template #default="scope">
-            <span v-if="scope.row.email" class="ellipsis-cell" :title="scope.row.email">{{ scope.row.email }}</span>
-            <span v-else class="empty-text">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="网址" width="150" align="center">
-          <template #default="scope">
-            <a v-if="scope.row.website" class="ellipsis-cell link-cell" :href="scope.row.website"
-               :title="scope.row.website" target="_blank" rel="noopener noreferrer">
-              {{ scope.row.website }}
-            </a>
-            <span v-else class="empty-text">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="分类" width="115" align="center">
-          <template #default="scope">
-            <el-tag :type="wallCategoryTagType(scope.row.category)" effect="light" size="small">
-              {{ wallCategoryLabel(scope.row.category) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="配色" width="95" align="center">
-          <template #default="scope">
-            <template v-if="scope.row.color">
-              <span class="wall-swatch" :style="wallSwatchStyle(scope.row.color)"
-                    :title="scope.row.color"></span>
-              <span class="wall-color-text">{{ scope.row.color }}</span>
+      <div class="table-scroll">
+        <el-table v-loading="wallLoading" :data="wallList" border class="table" header-cell-class-name="table-header">
+          <el-table-column prop="id" label="ID" width="50" align="center"></el-table-column>
+          <el-table-column label="昵称" width="100" align="center">
+            <template #default="scope">
+              <span class="ellipsis-cell" :title="scope.row.nickname">{{ scope.row.nickname || '匿名网友' }}</span>
             </template>
-            <span v-else class="empty-text">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="message" label="留言内容" min-width="180" align="center">
-          <template #default="scope">
-            <span class="content-cell" :title="scope.row.message">{{ scope.row.message }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="IP地址" width="120" align="center">
-          <template #default="scope">
-            <span>{{ scope.row.ipAddress || '—' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="145" align="center"></el-table-column>
-        <el-table-column label="操作" width="85" align="center">
-          <template #default="scope">
-            <el-button type="text" icon="Delete" style="color: var(--orangeRed)"
-                       @click="handleDeleteWall(scope.row)">删除</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+          </el-table-column>
+          <el-table-column label="邮箱" width="160" align="center">
+            <template #default="scope">
+              <span v-if="scope.row.email" class="ellipsis-cell" :title="scope.row.email">{{ scope.row.email }}</span>
+              <span v-else class="empty-text">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="网址" width="150" align="center">
+            <template #default="scope">
+              <a v-if="scope.row.website" class="ellipsis-cell link-cell" :href="scope.row.website"
+                 :title="scope.row.website" target="_blank" rel="noopener noreferrer">
+                {{ scope.row.website }}
+              </a>
+              <span v-else class="empty-text">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="分类" width="115" align="center">
+            <template #default="scope">
+              <el-tag :type="wallCategoryTagType(scope.row.category)" effect="light" size="small">
+                {{ wallCategoryLabel(scope.row.category) }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="配色" width="95" align="center">
+            <template #default="scope">
+              <template v-if="scope.row.color">
+                <span class="wall-swatch" :style="wallSwatchStyle(scope.row.color)"
+                      :title="scope.row.color"></span>
+                <span class="wall-color-text">{{ scope.row.color }}</span>
+              </template>
+              <span v-else class="empty-text">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="message" label="留言内容" min-width="180" align="center">
+            <template #default="scope">
+              <span class="content-cell" :title="scope.row.message">{{ scope.row.message }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="IP地址" width="120" align="center">
+            <template #default="scope">
+              <span>{{ scope.row.ipAddress || '—' }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="createTime" label="创建时间" width="145" align="center"></el-table-column>
+          <el-table-column label="操作" width="85" align="center">
+            <template #default="scope">
+              <el-button type="text" icon="Delete" style="color: var(--admin-danger)"
+                         @click="handleDeleteWall(scope.row)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
       <div class="pagination">
         <el-pagination background layout="total, prev, pager, next"
                        :current-page="wallPagination.current"
@@ -218,40 +228,42 @@
     <!-- 弹幕 -->
     <div v-show="activeTab === 'barrage'" class="tab-panel" role="tabpanel">
       <div class="handle-box">
-        <el-input class="my-input" style="width: 240px;margin-right: 10px" v-model="barragePagination.searchKey"
+        <el-input class="my-input" style="width: 240px" v-model="barragePagination.searchKey"
                   placeholder="搜索弹幕内容" @keyup.enter="searchBarrage()"></el-input>
         <el-button type="primary" icon="Search" @click="searchBarrage()">搜索</el-button>
-        <el-button type="danger" @click="clearBarrageSearch()">清除参数</el-button>
+        <el-button icon="Refresh" @click="clearBarrageSearch()">重置</el-button>
       </div>
-      <el-table v-loading="barrageLoading" :data="barrageList" border class="table" header-cell-class-name="table-header">
-        <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
-        <el-table-column prop="userId" label="用户ID" width="90" align="center"></el-table-column>
-        <el-table-column label="头像" width="70" align="center">
-          <template #default="scope">
-            <el-image v-if="scope.row.avatar" lazy class="table-td-thumb" :src="scope.row.avatar"
-                      :preview-src-list="[scope.row.avatar]" fit="cover"></el-image>
-            <span v-else class="empty-text">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="message" label="弹幕内容" min-width="240" align="center">
-          <template #default="scope">
-            <span class="content-cell" :title="scope.row.message">{{ scope.row.message }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="IP地址" width="140" align="center">
-          <template #default="scope">
-            <span>{{ scope.row.ipAddress || '—' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="160" align="center"></el-table-column>
-        <el-table-column label="操作" width="120" align="center">
-          <template #default="scope">
-            <el-button type="text" style="color: var(--orangeRed)" @click="handleDeleteBarrage(scope.row)">
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+      <div class="table-scroll">
+        <el-table v-loading="barrageLoading" :data="barrageList" border class="table" header-cell-class-name="table-header">
+          <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
+          <el-table-column prop="userId" label="用户ID" width="90" align="center"></el-table-column>
+          <el-table-column label="头像" width="70" align="center">
+            <template #default="scope">
+              <el-image v-if="scope.row.avatar" lazy class="table-td-thumb" :src="scope.row.avatar"
+                        :preview-src-list="[scope.row.avatar]" fit="cover"></el-image>
+              <span v-else class="empty-text">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="message" label="弹幕内容" min-width="240" align="center">
+            <template #default="scope">
+              <span class="content-cell" :title="scope.row.message">{{ scope.row.message }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="IP地址" width="140" align="center">
+            <template #default="scope">
+              <span>{{ scope.row.ipAddress || '—' }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="createTime" label="创建时间" width="160" align="center"></el-table-column>
+          <el-table-column label="操作" width="120" align="center">
+            <template #default="scope">
+              <el-button type="text" style="color: var(--admin-danger)" @click="handleDeleteBarrage(scope.row)">
+                删除
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
       <div class="pagination">
         <el-pagination background layout="total, prev, pager, next"
                        :current-page="barragePagination.current"
@@ -721,10 +733,10 @@
   }
 
   .top-tag {
-    padding: 1px 7px;
-    border-radius: 4px;
-    background: #ef4444;
-    color: #fff;
+    padding: 1px 8px;
+    border-radius: var(--admin-radius-pill, 999px);
+    background: var(--admin-danger-soft, rgba(240, 68, 56, 0.1));
+    color: var(--admin-danger, #f04438);
     font-size: 11px;
     font-weight: 600;
   }

@@ -9,8 +9,12 @@
           <component :is="collapsed ? 'Expand' : 'Fold'"/>
         </el-icon>
       </button>
-      <div class="admin-breadcrumb">
-        <span>{{ siteName }} 后台管理</span>
+      <div class="admin-breadcrumb" aria-label="面包屑">
+        <router-link class="crumb" to="/welcome">{{ siteName }}</router-link>
+        <el-icon class="sep">
+          <ArrowRight/>
+        </el-icon>
+        <span class="crumb">{{ section }}</span>
         <el-icon class="sep">
           <ArrowRight/>
         </el-icon>
@@ -31,7 +35,7 @@
       <el-dropdown trigger="click" @command="handleCommand">
         <div class="admin-user">
           <span class="identity-v-wrap">
-            <el-avatar class="admin-user-avatar" :size="32" :src="admin.avatar">{{ initial }}</el-avatar>
+            <el-avatar class="admin-user-avatar" :size="30" :src="admin.avatar">{{ initial }}</el-avatar>
           </span>
           <span class="admin-user-name">{{ adminName }}</span>
           <el-icon class="admin-user-caret">
@@ -40,7 +44,8 @@
         </div>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item v-if="admin.isBoss" command="account">账号设置</el-dropdown-item>
+            <el-dropdown-item disabled>{{ roleLabel }}</el-dropdown-item>
+            <el-dropdown-item v-if="admin.isBoss" command="account" divided>账号设置</el-dropdown-item>
             <el-dropdown-item command="home">返回首页</el-dropdown-item>
             <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
           </el-dropdown-menu>
@@ -50,12 +55,13 @@
 
     <!-- 站长自助修改登录账号 / 密码 -->
     <el-dialog v-model="accountDialog"
+               class="admin-dialog"
                title="账号设置"
                width="460px"
                append-to-body
                :close-on-click-modal="false"
                @closed="resetAccountForm">
-      <p class="admin-account-tip">
+      <p class="admin-hint">
         用户名需唯一、不能含空格；绑定邮箱后可用邮箱登录，留空则解除绑定。新密码留空表示不修改。密码会加密后提交，不会存储明文。
       </p>
       <el-form label-width="88px" @submit.prevent>
@@ -90,6 +96,16 @@
   import ThemeToggle from '../common/ThemeToggle.vue'
   import { clearAdminEntry } from '../../utils/adminEntry'
   import { resolveSiteName } from '../../utils/siteBrand'
+  import { resolveNavEntry } from '../../assets/data/admin-nav'
+
+  // 角色等级 → 展示文案（与侧边栏 roles 口径一致）
+  const ROLE_LABELS = {
+    1: "主理人",
+    2: "管理员",
+    3: "作者",
+    4: "普通用户",
+    5: "AI 站长"
+  }
 
   export default {
     name: "MyHeader",
@@ -132,12 +148,23 @@
         return resolveSiteName(this.$store.state.webInfo);
       },
 
+      // 面包屑中段：当前页面所属的菜单分组（未命中菜单时退回「后台管理」）
+      section() {
+        const entry = resolveNavEntry(this.$route.path);
+        return entry ? entry.group : "后台管理";
+      },
+
       adminName() {
         return this.$common.isEmpty(this.admin.username) ? "管理员" : this.admin.username;
       },
 
       initial() {
         return this.adminName.slice(0, 1).toUpperCase();
+      },
+
+      roleLabel() {
+        const type = this.admin.isBoss ? 1 : Number(this.admin.userType);
+        return ROLE_LABELS[type] || "后台成员";
       }
     },
 
@@ -267,14 +294,7 @@
     flex-shrink: 0;
     background: linear-gradient(135deg, #5b7cff, #7c5cff);
     color: #fff;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
-  }
-
-  .admin-account-tip {
-    margin: -4px 0 16px;
-    font-size: 12px;
-    line-height: 1.7;
-    color: var(--el-text-color-secondary, #909399);
   }
 </style>

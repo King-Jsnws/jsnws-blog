@@ -1,23 +1,31 @@
 <template>
   <div class="admin-card post-edit-page">
-    <div class="admin-page-head">
-      <h2>文章信息</h2>
-      <p>填写文章标题、正文与展示配置，保存后返回文章列表。</p>
-    </div>
+    <admin-page-head title="文章信息" desc="填写文章标题、正文与展示配置，保存后返回文章列表。" :back="'/postList'">
+      <template #meta>
+        <span v-if="article.id" class="admin-pill is-muted">编辑 ID {{ article.id }}</span>
+        <span v-else class="admin-pill is-success">新建文章</span>
+      </template>
+      <template #actions>
+        <el-button @click="resetForm('ruleForm')">重置</el-button>
+        <el-button type="primary" icon="Select" @click="submitForm('ruleForm')">保存</el-button>
+      </template>
+    </admin-page-head>
     <el-form :model="article" :rules="rules" ref="ruleForm" label-position="top"
              class="post-form">
-      <el-form-item label="标题" prop="articleTitle">
-        <el-input maxlength="30" v-model="article.articleTitle"></el-input>
-      </el-form-item>
+      <div class="admin-form-grid admin-form-grid--3">
+        <el-form-item label="标题" prop="articleTitle">
+          <el-input maxlength="30" v-model="article.articleTitle"></el-input>
+        </el-form-item>
 
-      <el-form-item label="文章地址（slug）" prop="slug">
-        <el-input maxlength="120" v-model="article.slug"
-                  placeholder="留空按标题自动生成，例如 native-deploy-jsnws-blog"></el-input>
-      </el-form-item>
+        <el-form-item label="文章地址（slug）" prop="slug">
+          <el-input maxlength="120" v-model="article.slug"
+                    placeholder="留空按标题自动生成，例如 native-deploy-jsnws-blog"></el-input>
+        </el-form-item>
 
-      <el-form-item label="视频链接" prop="videoUrl">
-        <el-input maxlength="1000" v-model="article.videoUrl"></el-input>
-      </el-form-item>
+        <el-form-item label="视频链接" prop="videoUrl">
+          <el-input maxlength="1000" v-model="article.videoUrl"></el-input>
+        </el-form-item>
+      </div>
 
       <el-form-item label="内容" prop="articleContent">
         <div class="editor-shell">
@@ -298,53 +306,58 @@
         <el-input maxlength="60" v-model="article.tips"></el-input>
       </el-form-item>
 
-      <el-form-item label="封面" prop="articleCover">
-        <div style="display: flex">
-          <el-input v-model="article.articleCover"></el-input>
-          <el-image class="table-td-thumb"
-                    lazy
-                    style="margin-left: 10px"
-                    :preview-src-list="[article.articleCover]"
-                    :src="article.articleCover"
-                    fit="cover"></el-image>
-        </div>
-        <UploadPicture :isAdmin="true" :prefix="'articleCover'" style="margin-top: 10px" @addPicture="addArticleCover"
-                       :maxSize="2"
-                       :maxNumber="1"></UploadPicture>
-      </el-form-item>
-      <el-form-item label="分类" prop="sortId">
-        <el-select v-model="article.sortId" placeholder="请选择分类">
-          <el-option
-            v-for="item in sorts"
-            :key="item.id"
-            :label="item.sortName"
-            :value="item.id">
-          </el-option>
-        </el-select>
-      </el-form-item>
-      <el-form-item label="标签" prop="labelId">
-        <el-select v-model="article.labelId"
-                   class="label-select"
-                   filterable
-                   :allow-create="canCreateLabel"
-                   default-first-option
-                   :reserve-keyword="false"
-                   :disabled="!article.sortId"
-                   :placeholder="labelPlaceholder"
-                   @change="handleLabelChange">
-          <el-option
-            v-for="item in labelsTemp"
-            :key="item.id"
-            :label="item.labelName"
-            :value="item.id">
-          </el-option>
-        </el-select>
-        <div class="field-tip">{{labelTip}}</div>
-      </el-form-item>
+      <div class="admin-form-grid admin-form-grid--3">
+        <el-form-item label="封面" prop="articleCover">
+          <div style="display: flex">
+            <el-input v-model="article.articleCover"></el-input>
+            <el-image class="table-td-thumb"
+                      lazy
+                      style="margin-left: 10px"
+                      :preview-src-list="[article.articleCover]"
+                      :src="article.articleCover"
+                      fit="cover"></el-image>
+          </div>
+          <UploadPicture :isAdmin="true" :prefix="'articleCover'" style="margin-top: 10px" @addPicture="addArticleCover"
+                         :maxSize="2"
+                         :maxNumber="1"></UploadPicture>
+        </el-form-item>
+        <el-form-item label="分类" prop="sortId">
+          <el-select v-model="article.sortId" placeholder="请选择分类">
+            <el-option
+              v-for="item in sorts"
+              :key="item.id"
+              :label="item.sortName"
+              :value="item.id">
+            </el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="标签" prop="labelId">
+          <el-select v-model="article.labelId"
+                     class="label-select"
+                     filterable
+                     :allow-create="canCreateLabel"
+                     default-first-option
+                     :reserve-keyword="false"
+                     :disabled="!article.sortId"
+                     :placeholder="labelPlaceholder"
+                     @change="handleLabelChange">
+            <el-option
+              v-for="item in labelsTemp"
+              :key="item.id"
+              :label="item.labelName"
+              :value="item.id">
+            </el-option>
+          </el-select>
+          <div class="field-tip">{{labelTip}}</div>
+        </el-form-item>
+      </div>
     </el-form>
     <div class="post-actions">
-      <el-button @click="resetForm('ruleForm')">重置所有修改</el-button>
-      <el-button type="primary" @click="submitForm('ruleForm')">保存</el-button>
+      <el-button text icon="ArrowLeft" @click="$router.push({path: '/postList'})">返回列表</el-button>
+      <div class="post-actions__main">
+        <el-button @click="resetForm('ruleForm')">重置所有修改</el-button>
+        <el-button type="primary" @click="submitForm('ruleForm')">保存</el-button>
+      </div>
     </div>
   </div>
 </template>
@@ -1107,12 +1120,24 @@
   }
 
   .post-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
     gap: 10px;
-    margin-top: 6px;
-    padding-top: 16px;
-    border-top: 1px dashed var(--admin-border);
+    margin: 6px calc(-1 * var(--admin-space-6)) calc(-1 * var(--admin-space-4));
+    padding: 14px var(--admin-space-6);
+    border-top: 1px solid var(--admin-border);
+    border-radius: 0 0 var(--admin-radius-xl) var(--admin-radius-xl);
+    background: var(--admin-card);
+    box-shadow: 0 -12px 24px -22px rgba(16, 24, 40, 0.4);
+  }
+
+  .post-actions__main {
+    display: flex;
+    gap: 10px;
   }
 
   .table-td-thumb {

@@ -1,29 +1,32 @@
 <template>
   <div>
     <div class="admin-card">
-      <div class="admin-page-head">
-        <h2>用户列表</h2>
-        <p>管理站点用户、账号状态与快捷赞赏登记。</p>
-      </div>
+      <admin-page-head title="用户列表" desc="管理站点用户、账号状态与快捷赞赏登记。">
+        <template #meta>
+          <span class="admin-pill is-muted">共 {{ pagination.total }} 位用户</span>
+        </template>
+        <template #actions>
+          <el-button v-if="isBoss" type="primary" icon="Plus" @click="openCreate()">新增用户</el-button>
+        </template>
+      </admin-page-head>
       <div class="handle-box">
-        <el-select v-model="pagination.userType" placeholder="用户类型" class="handle-select mrb10">
+        <el-select v-model="pagination.userType" placeholder="用户类型" class="handle-select">
           <el-option key="1" label="本站主理人" :value="1"></el-option>
           <el-option key="2" label="管理员" :value="2"></el-option>
           <el-option key="3" label="作者" :value="3"></el-option>
           <el-option key="5" label="AI 站长" :value="5"></el-option>
           <el-option key="4" label="普通用户" :value="4"></el-option>
         </el-select>
-        <el-select v-model="pagination.userStatus" placeholder="用户状态" class="handle-select mrb10">
+        <el-select v-model="pagination.userStatus" placeholder="用户状态" class="handle-select">
           <el-option key="1" label="启用" :value="true"></el-option>
           <el-option key="2" label="禁用" :value="false"></el-option>
         </el-select>
-        <el-input v-model="pagination.searchKey" placeholder="账号/昵称/手机号/邮箱" class="handle-input mrb10"></el-input>
+        <el-input v-model="pagination.searchKey" placeholder="账号/昵称/手机号/邮箱" class="handle-input"></el-input>
         <el-button type="primary" icon="Search" @click="searchUser()">搜索</el-button>
-        <el-button type="danger" @click="clearSearch()">清除参数</el-button>
-        <el-button v-if="isBoss" type="success" icon="Plus" @click="openCreate()">新增用户</el-button>
+        <el-button icon="Refresh" @click="clearSearch()">重置</el-button>
       </div>
       <div class="table-scroll">
-        <el-table :data="users" border class="table" header-cell-class-name="table-header">
+        <el-table v-loading="loading" :data="users" border class="table" header-cell-class-name="table-header">
           <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
           <el-table-column prop="username" label="账号" align="center">
             <template #default="scope">
@@ -155,7 +158,7 @@
     <el-dialog class="admin-dialog"
                title="修改用户类型"
                v-model="editVisible"
-               width="30%"
+               width="480px"
                :before-close="handleClose"
                :append-to-body="true"
                destroy-on-close
@@ -171,8 +174,8 @@
 
       <template #footer>
         <span class="dialog-footer">
-          <el-button @click="handleClose()">取 消</el-button>
-          <el-button type="primary" @click="saveEdit()">确 定</el-button>
+          <el-button @click="handleClose()">取消</el-button>
+          <el-button type="primary" @click="saveEdit()">确定</el-button>
         </span>
       </template>
     </el-dialog>
@@ -181,7 +184,7 @@
     <el-dialog class="admin-dialog"
                title="修改账号"
                v-model="usernameVisible"
-               width="30%"
+               width="480px"
                :before-close="handleUsernameClose"
                :append-to-body="true"
                destroy-on-close
@@ -197,8 +200,8 @@
 
       <template #footer>
         <span class="dialog-footer">
-          <el-button @click="handleUsernameClose()">取 消</el-button>
-          <el-button type="primary" :loading="usernameSaving" @click="saveUsername()">确 定</el-button>
+          <el-button @click="handleUsernameClose()">取消</el-button>
+          <el-button type="primary" :loading="usernameSaving" @click="saveUsername()">确定</el-button>
         </span>
       </template>
     </el-dialog>
@@ -207,7 +210,7 @@
     <el-dialog class="admin-dialog"
                title="修改个人网站"
                v-model="websiteVisible"
-               width="30%"
+               width="480px"
                :before-close="handleWebsiteClose"
                :append-to-body="true"
                destroy-on-close
@@ -223,8 +226,8 @@
 
       <template #footer>
         <span class="dialog-footer">
-          <el-button @click="handleWebsiteClose()">取 消</el-button>
-          <el-button type="primary" :loading="websiteSaving" @click="saveWebsite()">确 定</el-button>
+          <el-button @click="handleWebsiteClose()">取消</el-button>
+          <el-button type="primary" :loading="websiteSaving" @click="saveWebsite()">确定</el-button>
         </span>
       </template>
     </el-dialog>
@@ -233,7 +236,7 @@
     <el-dialog class="admin-dialog"
                title="新增用户"
                v-model="createVisible"
-               width="30%"
+               width="480px"
                :before-close="handleCreateClose"
                :append-to-body="true"
                destroy-on-close
@@ -265,7 +268,7 @@
 
       <template #footer>
         <span class="dialog-footer">
-          <el-button @click="handleCreateClose()">取 消</el-button>
+          <el-button @click="handleCreateClose()">取消</el-button>
           <el-button type="primary" :loading="createSaving" @click="saveCreate()">创 建</el-button>
         </span>
       </template>
@@ -286,6 +289,7 @@
           userStatus: null,
           userType: null
         },
+        loading: false,
         users: [],
         changeUser: {
           id: null,
@@ -384,6 +388,7 @@
         this.getUsers();
       },
       getUsers() {
+        this.loading = true;
         this.$http.post("/admin/user/list", this.pagination, true)
           .then((res) => {
             if (!this.$common.isEmpty(res.data)) {
@@ -396,6 +401,9 @@
               message: error.message,
               type: "error"
             });
+          })
+          .finally(() => {
+            this.loading = false;
           });
       },
       changeUserStatus(user) {

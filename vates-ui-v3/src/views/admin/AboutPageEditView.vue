@@ -1,13 +1,15 @@
 <template>
   <div>
     <div class="admin-card">
-      <div class="admin-page-head">
-        <h2>关于页</h2>
-        <p>配置关于页「正在关注」卡片里的简介与标签；标签留空时自动汇总站内的分类与标签。</p>
-      </div>
+      <admin-page-head title="关于页" desc="配置关于页「正在关注」卡片里的简介与标签；标签留空时自动汇总站内的分类与标签。">
+        <template #actions>
+          <el-button icon="Refresh" @click="getWebInfo(); getProjectsConfig()">重新读取</el-button>
+          <el-button type="primary" @click="saveInterest()">保存关于页</el-button>
+        </template>
+      </admin-page-head>
 
       <el-form :model="webInfo" label-position="top">
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="关注简介">
             <el-input v-model="webInfo.interestDesc" type="textarea" :rows="3" maxlength="255" show-word-limit
                       placeholder="显示在关于页「正在关注」卡片里的一句话介绍，留空则不显示"></el-input>
@@ -23,7 +25,7 @@
 
       <h3 class="form-subtitle">个人主页卡片</h3>
       <el-form :model="webInfo" label-position="top">
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="身份行">
             <el-input v-model="webInfo.profileHandle" maxlength="120" show-word-limit
                       placeholder="显示在名字下方，如：King · 主理人；留空自动用「站长名 · 主理人」"></el-input>
@@ -43,7 +45,7 @@
 
       <h3 class="form-subtitle">README.md 卡片</h3>
       <el-form :model="webInfo" label-position="top">
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="引言">
             <el-input v-model="webInfo.readmeQuote" maxlength="255" show-word-limit
                       placeholder="显示在 README 标题下方的一句引言，留空则不显示"></el-input>
@@ -80,7 +82,7 @@
           </div>
         </el-form-item>
 
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="作者头像地址">
             <el-input v-model="webInfo.readmeAuthorAvatar" maxlength="500"
                       placeholder="悬浮卡头像图片地址，留空则用站点头像"></el-input>
@@ -105,7 +107,7 @@
 
       <h3 class="form-subtitle">技术轨迹</h3>
       <el-form :model="webInfo" label-position="top">
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="技术标签">
             <el-input v-model="webInfo.techStack" maxlength="500" show-word-limit
                       placeholder="多个标签用逗号或顿号分隔，例如：Vue 3、Element Plus、Spring Boot、MySQL"></el-input>
@@ -128,7 +130,7 @@
       </el-form>
 
       <div class="about-actions">
-        <el-button @click="saveProjects()">保存本人项目</el-button>
+        <el-button type="primary" plain @click="saveProjects()">保存本人项目</el-button>
         <el-button type="primary" @click="saveInterest()">保存关于页</el-button>
       </div>
     </div>
@@ -316,9 +318,40 @@
 </script>
 
 <style scoped>
+  /* 分组小标题：与后台其他页面区块标题保持同一套视觉（左侧色条 + 上分隔） */
+  .form-subtitle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: var(--admin-space-6) 0 var(--admin-space-4);
+    padding-top: var(--admin-space-5);
+    border-top: 1px dashed var(--admin-border);
+    font-size: var(--admin-fs-sm);
+    font-weight: 600;
+    color: var(--admin-text);
+  }
+
+  .form-subtitle::before {
+    content: "";
+    width: 3px;
+    height: 13px;
+    border-radius: var(--admin-radius-pill);
+    background: var(--admin-primary);
+  }
+
+  .form-tip {
+    margin-top: 6px;
+    font-size: var(--admin-fs-xs);
+    line-height: 1.7;
+    color: var(--admin-text-secondary);
+  }
+
   .about-actions {
     display: flex;
     justify-content: flex-end;
-    margin-top: 4px;
+    gap: var(--admin-space-2);
+    margin-top: var(--admin-space-1);
+    padding-top: var(--admin-space-4);
+    border-top: 1px dashed var(--admin-border);
   }
 </style>

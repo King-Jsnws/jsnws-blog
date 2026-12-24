@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jsnws-blog 后台改版预览 · admin-redesign</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --border: #e6ebf2;
+    --text: #101828;
+    --text-2: #667085;
+    --text-3: #98a2b3;
+    --primary: #4c6fff;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    padding: 40px 32px 28px;
+    background:
+      radial-gradient(120% 200% at 88% -40%, rgba(124, 92, 255, 0.5) 0%, rgba(124, 92, 255, 0) 55%),
+      linear-gradient(120deg, #1b2333 0%, #222d44 55%, #2b3552 100%);
+    color: #fff;
+  }
+  header h1 { margin: 0 0 10px; font-size: 26px; letter-spacing: -0.3px; }
+  header p { margin: 0; font-size: 13px; line-height: 1.8; color: rgba(255,255,255,0.76); max-width: 900px; }
+  header .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  header .tag {
+    padding: 4px 12px; border-radius: 999px; font-size: 12px;
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18);
+  }
+  main { padding: 28px 32px 56px; max-width: 1560px; margin: 0 auto; }
+  .section-title {
+    display: flex; align-items: center; gap: 10px;
+    margin: 30px 0 16px; font-size: 17px; font-weight: 600;
+  }
+  .section-title::before {
+    content: ""; width: 4px; height: 18px; border-radius: 999px;
+    background: linear-gradient(180deg, #4c6fff, #7c5cff);
+  }
+  .section-title small { font-size: 12px; font-weight: 400; color: var(--text-3); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; box-shadow: 0 1px 3px rgba(16,24,40,0.06);
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba(16,24,40,.35); }
+  .card a { display: block; }
+  .card img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--border); background: #0f1116; }
+  .card .meta { padding: 14px 16px 16px; }
+  .card h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .card .path { margin: 4px 0 0; font-size: 12px; color: var(--primary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .card .note { margin: 8px 0 0; font-size: 12px; line-height: 1.7; color: var(--text-2); }
+  footer { padding: 0 32px 48px; max-width: 1560px; margin: 0 auto; font-size: 12px; line-height: 1.9; color: var(--text-3); }
+  code { padding: 1px 6px; border-radius: 6px; background: #eef2f8; font-size: 12px; }
+  header code { background: rgba(255,255,255,0.16); color: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>jsnws-blog 后台改版预览 <span style="font-size:13px;font-weight:400;opacity:.7">branch: admin-redesign</span></h1>
+  <p>
+    统一设计系统 + 新后台框架 + 20 个后台页面逐页重做（另有独立登录页）。截图为本地生产构建
+    <code>npm run build</code> 产物在无后端环境下的真实渲染：接口无数据，因此列表页展示的是空态与新表头。
+    功能、接口、权限、字段均未改动。
+  </p>
+  <div class="tags">
+    <span class="tag">设计 token：颜色 / 间距 / 圆角 / 阴影 / 字号</span>
+    <span class="tag">卡片 / 表格 / 表单 / 弹窗 / 空态 / 加载态</span>
+    <span class="tag">暗色模式</span>
+    <span class="tag">响应式（≥991px 侧栏折叠 · 抽屉）</span>
+    <span class="tag">构建 4 warnings（与改造前一致）</span>
+  </div>
+</header>
+
+<main>
+  <h2 class="section-title">页面预览 <small>点击图片查看原图</small></h2>
+  <div class="grid" id="grid"></div>
+
+  <h2 class="section-title">暗色模式 <small>html.dark 下同一套 token 覆盖</small></h2>
+  <div class="grid" id="darkGrid"></div>
+</main>
+
+<footer>
+  <p>说明：截图来自 <code>dist</code> 静态产物（本地静态服务器 + 无头 Chrome），未连接后端，数据为空；页面结构与视觉为真实渲染结果。</p>
+  <p>本次未改：<code>vates-server</code> 后端、请求路径与参数、<code>{code,message,data}</code> 约定、<code>adminToken</code> 鉴权、<code>ADMIN_ROLE_PATHS</code> 角色规则、前台页面行为。</p>
+</footer>
+
+<script>
+  const pages = [
+    ["welcome", "仪表盘", "/welcome", "概览", "深色欢迎横幅 + 6 张统计卡 + 最近文章 / 访问概览 / 快捷入口 / 最新评论。"],
+    ["main", "数据统计", "/main", "概览", "访问总览横幅 + 4 张 KPI + 5 张 TOP 榜单表格，统一空态。"],
+    ["postList", "文章管理", "/postList", "内容", "页头主操作右置（新增文章），筛选工具条、批量状态开关、横向滚动表格。"],
+    ["postEdit", "文章编辑", "/postEdit", "内容", "三列基础信息 + Markdown 编辑器 + 底部吸附操作条（返回列表 / 重置 / 保存）。"],
+    ["sortList_tab_labels", "分类管理 · 标签视图", "/sortList?tab=labels", "内容", "分段标签切换分类与标签，弹窗改为顶部标签表单。"],
+    ["resourceList", "资源管理", "/resourceList", "内容", "资源类型筛选 + 表格加载态 + 弹窗表单化。"],
+    ["changelogList", "更新日志", "/changelogList", "内容", "搜索工具条、表格加载态、三列弹窗表单。"],
+    ["interaction", "互动管理", "/interaction", "互动", "四类互动分段切换，页头显示各类数量，四张表格统一空态与危险色。"],
+    ["friendList", "友链管理", "/friendList", "互动", "本站友链信息面板 + 审核状态分段筛选 + 审核/推荐操作列。"],
+    ["sponsorList", "赞助记录", "/sponsorList", "互动", "打赏记录 / 收款码设置双视图，金额与备注列对齐。"],
+    ["aboutPage", "关于页", "/aboutPage", "互动", "分组表单（正在关注 / 个人主页卡 / README / 技术轨迹 / 本人项目），分组标题带色条。"],
+    ["deviceList", "我的设备", "/deviceList", "互动", "设备列表 + 弹窗表单。"],
+    ["animeList", "哔哩哔哩", "/animeList", "娱乐", "新增 / 立即同步 / 同步设置三个操作，同步状态以标签展示。"],
+    ["musicList", "音乐管理", "/musicList", "娱乐", "曲目列表 + 音频预览列。"],
+    ["photoList", "相片管理", "/photoList", "娱乐", "相片列表 + 相册简介弹窗（每相册一组表单）。"],
+    ["userList", "用户管理", "/userList", "系统", "用户类型/状态筛选，账号与个人网站行内编辑，赞赏快捷登记。"],
+    ["webEdit", "网站设置", "/webEdit", "系统", "总页头（站点状态 + 重置）+ 6 个分区卡片，每区独立保存。"],
+    ["emailConfig", "邮箱配置", "/emailConfig", "系统", "SMTP 服务 / 发件账号分组表单 + 测试发信区。"],
+    ["configList", "配置管理", "/configList", "系统", "键值配置列表 + 弹窗表单。"],
+    ["navManage", "导航管理", "/navManage", "系统", "导航项顺序卡片，显示/隐藏开关与上下移。"],
+    ["verify", "后台登录", "/verify", "独立页", "不进入后台布局的居中登录卡，沿用站点主题变量与背景图。"]
+  ];
+
+  const darkPages = [
+    ["dark-postList", "文章管理 · 暗色", "/postList", "表格、筛选、分页与侧栏在 html.dark 下的取色。"],
+    ["dark-welcome", "仪表盘 · 暗色", "/welcome", "深色横幅与卡片在暗色下的层次。"],
+    ["dark-webEdit", "网站设置 · 暗色", "/webEdit", "分区卡片与表单在暗色下的对比度。"]
+  ];
+
+  function render(target, list) {
+    const grid = document.getElementById(target);
+    grid.innerHTML = list.map(([file, title, path, desc]) => `
+      <div class="card">
+        <a href="shots/${file}.png" target="_blank" rel="noopener">
+          <img src="shots/${file}.png" alt="${title}" loading="lazy">
+        </a>
+        <div class="meta">
+          <h3>${title}</h3>
+          <p class="path">${path}</p>
+          <p class="note">${desc}</p>
+        </div>
+      </div>`).join("");
+  }
+
+  render("grid", pages);
+  render("darkGrid", darkPages);
+</script>
+</body>
+</html>

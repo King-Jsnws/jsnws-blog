@@ -1,9 +1,15 @@
 <template>
   <div class="admin-card">
-    <div class="admin-page-head">
-      <h2>友链管理</h2>
-      <p>维护前台友链页展示的站点，并审核访客提交的友链申请。</p>
-    </div>
+    <admin-page-head title="友链管理" desc="维护前台友链页展示的站点，并审核访客提交的友链申请。">
+      <template #meta>
+        <span class="admin-pill is-warning">待审核 {{ pendingCount }}</span>
+        <span class="admin-pill is-success">已通过 {{ approvedCount }}</span>
+        <span class="admin-pill is-muted">共 {{ allFriends.length }}</span>
+      </template>
+      <template #actions>
+        <el-button type="primary" icon="Plus" @click="openAdd()">新增友链</el-button>
+      </template>
+    </admin-page-head>
 
     <!-- 本站友链信息：前台「友链」页展示、供访客复制的本站资料，存 sys_config -->
     <section class="site-info-card">
@@ -12,7 +18,7 @@
         <p>配置前台「友链」页展示的本站资料，访客可一键复制这些内容添加本站友链。</p>
       </div>
       <el-form :model="siteForm" label-position="top" class="site-info-form">
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="站点名称">
             <el-input maxlength="50" v-model="siteForm.friendWebName" placeholder="例如：King"></el-input>
           </el-form-item>
@@ -20,7 +26,7 @@
             <el-input maxlength="120" v-model="siteForm.friendIntroduction" placeholder="一句话介绍本站"></el-input>
           </el-form-item>
         </div>
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="站点链接">
             <el-input maxlength="200" v-model="siteForm.friendUrl" placeholder="例如：https://example.com"></el-input>
           </el-form-item>
@@ -33,7 +39,7 @@
             </div>
           </el-form-item>
         </div>
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="RSS 地址">
             <el-input maxlength="500" v-model="siteForm.friendRssUrl"
                       placeholder="例如：https://example.com/atom.xml，留空则前台不显示"></el-input>
@@ -54,16 +60,16 @@
     </section>
 
     <div class="handle-box">
-      <el-radio-group v-model="statusFilter" style="margin-right: 12px">
+      <el-radio-group v-model="statusFilter">
         <el-radio-button :label="0">待审核（{{ pendingCount }}）</el-radio-button>
         <el-radio-button :label="1">已通过（{{ approvedCount }}）</el-radio-button>
         <el-radio-button :label="2">已拒绝（{{ rejectedCount }}）</el-radio-button>
         <el-radio-button :label="''">全部（{{ allFriends.length }}）</el-radio-button>
       </el-radio-group>
-      <el-button type="primary" @click="openAdd()">新增友链</el-button>
     </div>
 
-    <el-table :data="friendList" border class="table" header-cell-class-name="table-header">
+    <div class="table-scroll">
+      <el-table v-loading="loading" :data="friendList" border class="table" header-cell-class-name="table-header">
       <el-table-column prop="id" label="ID" width="55" align="center"></el-table-column>
       <el-table-column label="图标" width="80" align="center">
         <template #default="scope">
@@ -183,7 +189,8 @@
           </div>
         </template>
       </el-table-column>
-    </el-table>
+      </el-table>
+    </div>
 
     <el-dialog class="admin-dialog"
                :title="form.id ? '编辑友链' : '新增友链'"
@@ -192,7 +199,7 @@
                :before-close="handleClose"
                destroy-on-close>
       <el-form :model="form" label-position="top" class="friend-form">
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="友链名称">
             <el-input maxlength="50" v-model="form.title" placeholder="例如：King 的博客"></el-input>
           </el-form-item>
@@ -229,7 +236,7 @@
         <el-form-item label="RSS 地址">
           <el-input maxlength="500" v-model="form.rssUrl" placeholder="例如：https://example.com/atom.xml，留空则不显示最近更新"></el-input>
         </el-form-item>
-        <div class="form-grid">
+        <div class="admin-form-grid">
           <el-form-item label="可用状态">
             <el-select v-model="form.healthStatus" style="width: 100%">
               <el-option :value="0" label="正常"></el-option>
@@ -246,8 +253,8 @@
 
       <template #footer>
         <span class="dialog-footer">
-          <el-button @click="handleClose()">取 消</el-button>
-          <el-button type="primary" @click="saveFriend()">确 定</el-button>
+          <el-button @click="handleClose()">取消</el-button>
+          <el-button type="primary" @click="saveFriend()">确定</el-button>
         </span>
       </template>
     </el-dialog>
@@ -266,7 +273,7 @@
       </el-form>
       <template #footer>
         <span class="dialog-footer">
-          <el-button @click="recommendVisible = false">取 消</el-button>
+          <el-button @click="recommendVisible = false">取消</el-button>
           <el-button type="primary" @click="submitRecommend()">确认推荐</el-button>
         </span>
       </template>
@@ -280,6 +287,7 @@
     data() {
       return {
         allFriends: [],
+        loading: false,
         statusFilter: 0,
         dialogVisible: false,
         form: this.emptyForm(),
@@ -503,6 +511,7 @@
           });
       },
       getFriends() {
+        this.loading = true;
         this.$http.get("/webInfo/listAdminFriend", {}, true)
           .then((res) => {
             this.allFriends = this.$common.isEmpty(res.data) ? [] : res.data;
@@ -512,6 +521,9 @@
               message: error.message,
               type: "error"
             });
+          })
+          .finally(() => {
+            this.loading = false;
           });
       },
       audit(friend, status) {
@@ -671,10 +683,10 @@
 
 <style scoped>
   .site-info-card {
-    margin-bottom: 18px;
-    padding: 16px 18px 8px;
+    margin-bottom: var(--admin-space-5);
+    padding: var(--admin-space-4) var(--admin-space-5) var(--admin-space-2);
     border: 1px solid var(--admin-border);
-    border-radius: 12px;
+    border-radius: var(--admin-radius-lg);
     background: var(--admin-subtle);
   }
 
@@ -766,12 +778,6 @@
     padding: 0 12px;
     border-radius: 8px;
     font-size: 13px;
-  }
-
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 18px;
   }
 
   .friend-form :deep(.el-form-item__label) {

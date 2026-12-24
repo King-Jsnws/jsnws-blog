@@ -203,6 +203,16 @@
       "description": "站长后台 · 邮箱配置",
       "shell": false
     },
+    "/aboutPage": {
+      "title": "关于页",
+      "description": "站长后台 · 关于页内容",
+      "shell": false
+    },
+    "/changelogList": {
+      "title": "更新日志",
+      "description": "站长后台 · 更新日志管理",
+      "shell": false
+    },
     "/verify": {
       "title": "后台登录",
       "description": "站长后台登录入口",
