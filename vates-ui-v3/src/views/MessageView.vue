@@ -81,19 +81,23 @@
     },
     methods: {
       getTreeHole() {
-        this.$http.get("/webInfo/listTreeHole")
+        // 弹幕只做氛围展示、没有列表交互：取第一页（较大 pageSize）即可，
+        // 后端带 pageNum/pageSize 时返回 Page，不带参仍是数组，两种都兼容
+        this.$http.get("/webInfo/listTreeHole", {pageNum: 1, pageSize: 100})
           .then((res) => {
-            if (!this.$common.isEmpty(res.data)) {
-              res.data.forEach(m => {
-                this.barrageList.push({
-                  id: m.id,
-                  avatar: m.avatar,
-                  nickname: m.nickname,
-                  msg: m.message,
-                  time: Math.floor(Math.random() * 5 + 10)
-                });
+            const payload = res ? res.data : null;
+            const list = Array.isArray(payload)
+              ? payload
+              : (payload && Array.isArray(payload.records) ? payload.records : []);
+            list.forEach(m => {
+              this.barrageList.push({
+                id: m.id,
+                avatar: m.avatar,
+                nickname: m.nickname,
+                msg: m.message,
+                time: Math.floor(Math.random() * 5 + 10)
               });
-            }
+            });
           })
           .catch((error) => {
             this.$message({

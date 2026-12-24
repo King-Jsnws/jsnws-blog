@@ -63,6 +63,14 @@
                   <span>{{ entry.summary }}</span>
                 </button>
               </div>
+              <!-- 历史公告较多时按每页 20 条分页加载，点一次追加下一页 -->
+              <button v-if="hasMore"
+                      class="history-more"
+                      type="button"
+                      :disabled="loadingMore"
+                      @click="loadMore">
+                {{ loadingMore ? '加载中…' : '加载更多历史公告' }}
+              </button>
             </section>
           </aside>
 
@@ -134,10 +142,20 @@
       return {
         entryList: [],
         activeIndex: 0,
-        loaded: false
+        loaded: false,
+        // 历史公告分页：后端带 pageNum/pageSize 时返回 Page（records/total/current/size/pages），
+        // 不带参仍是数组，这里两种结构都兼容
+        pageNum: 1,
+        pageSize: 20,
+        total: 0,
+        pages: 0,
+        loadingMore: false
       };
     },
     computed: {
+      hasMore() {
+        return this.pageNum < this.pages;
+      },
       active() {
         return this.entryList[this.activeIndex] || null;
       },
@@ -153,20 +171,63 @@
       this.getChangelog();
     },
     methods: {
-      getChangelog() {
-        sharedGet(this.$http, "/webInfo/listChangelog")
+      getChangelog(pageNum = 1) {
+        const append = pageNum > 1;
+        if (append) {
+          this.loadingMore = true;
+        }
+        sharedGet(this.$http, "/webInfo/listChangelog", {pageNum: pageNum, pageSize: this.pageSize})
           .then((res) => {
-            const list = Array.isArray(res.data) ? res.data : [];
-            this.entryList = this.normalizeList(list);
-            this.activeIndex = 0;
+            const payload = res ? res.data : null;
+            const list = this.pickRecords(payload);
+            this.pageNum = pageNum;
+            this.applyPagination(payload, list.length);
+            if (append) {
+              // 追加分页：保持当前选中的公告，不回到第一条
+              this.entryList = this.entryList.concat(this.normalizeList(list));
+            } else {
+              this.entryList = this.normalizeList(list);
+              this.activeIndex = 0;
+            }
           })
           .catch(() => {
             // 纯静态部署时接口不可用，退回构建时随包的同一份数据，保证线上条目一致
-            this.entryList = this.normalizeList(fallbackChangelog);
+            if (!append) {
+              this.entryList = this.normalizeList(fallbackChangelog);
+              this.activeIndex = 0;
+              this.pageNum = 1;
+              this.pages = 1;
+              this.total = this.entryList.length;
+            }
           })
           .finally(() => {
             this.loaded = true;
+            this.loadingMore = false;
           });
+      },
+      // 兼容两种返回结构：Page 取 records，老接口直接是数组
+      pickRecords(payload) {
+        if (Array.isArray(payload)) {
+          return payload;
+        }
+        return payload && Array.isArray(payload.records) ? payload.records : [];
+      },
+      // 记下分页信息；老接口（数组）没有分页字段时按「一次性全量」处理，不显示加载更多
+      applyPagination(payload, size) {
+        if (Array.isArray(payload) || !payload) {
+          this.pages = 1;
+          this.total = size;
+          return;
+        }
+        this.total = Number(payload.total) || 0;
+        const sizePerPage = Number(payload.size) || this.pageSize;
+        this.pages = Number(payload.pages) || (this.total ? Math.ceil(this.total / sizePerPage) : 1);
+      },
+      loadMore() {
+        if (this.loadingMore || !this.hasMore) {
+          return;
+        }
+        this.getChangelog(this.pageNum + 1);
       },
       normalizeList(list) {
         return (Array.isArray(list) ? list : []).map((item) => {
@@ -500,6 +561,33 @@
     color: var(--notice-muted);
     font-size: var(--text-xs);
     line-height: var(--leading-xs);
+  }
+
+  /* 加载更多：与历史公告条目同一视觉，整宽、禁用态降透明度 */
+  .history-more {
+    width: 100%;
+    margin-top: .55rem;
+    padding: .6rem .75rem;
+    border: 1px dashed color-mix(in oklab, var(--cardBorder) 80%, transparent);
+    border-radius: .55rem;
+    background: none;
+    color: var(--textBlue);
+    cursor: pointer;
+    font: inherit;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
+    font-weight: 850;
+    transition: background .2s, border-color .2s;
+  }
+
+  .history-more:hover:not(:disabled) {
+    border-color: color-mix(in oklab, var(--themeBackground) 28%, var(--cardBorder));
+    background: color-mix(in oklab, var(--themeBackground) 8%, transparent);
+  }
+
+  .history-more:disabled {
+    opacity: .55;
+    cursor: default;
   }
 
   .notice-content {

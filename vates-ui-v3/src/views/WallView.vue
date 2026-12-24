@@ -55,6 +55,13 @@
         <div v-else-if="!loading" class="wall-empty">
           <p>这里还没有留言</p>
         </div>
+
+        <!-- 分页：后端带 pageNum/pageSize 返回 Page，这里按 20 条一页追加，不打断当前筛选 -->
+        <div v-if="hasMore" class="wall-more">
+          <button type="button" class="wall-more-btn" :disabled="loadingMore" @click="loadMore">
+            {{ loadingMore ? '加载中…' : '加载更多留言' }}
+          </button>
+        </div>
       </div>
     </main>
 
@@ -195,6 +202,9 @@
       return {
         loading: true,
         messages: [],
+        // 留言墙分页：每页 20 条，追加式加载；后端返回 Page（records/total/pages）或数组都兼容
+        pagination: {pageNum: 1, pageSize: 20, total: 0, pages: 0},
+        loadingMore: false,
         activeTab: "all",
         viewportWidth: window.innerWidth,
         palettes: PALETTES,
@@ -282,24 +292,63 @@
           list[index % total].push(item);
         });
         return list;
+      },
+      // 还有下一页时才显示「加载更多」
+      hasMore() {
+        return this.pagination.pageNum < this.pagination.pages;
       }
     },
     methods: {
       // 留言墙数据：站内留言墙接口（树洞留言），与留言页留言板的 comment 接口不共用
-      getMessages() {
-        this.loading = true;
-        this.$http.get("/webInfo/listTreeHole")
+      getMessages(pageNum = 1) {
+        const append = pageNum > 1;
+        if (append) {
+          this.loadingMore = true;
+        } else {
+          this.loading = true;
+        }
+        this.$http.get("/webInfo/listTreeHole", {pageNum: pageNum, pageSize: this.pagination.pageSize})
           .then((res) => {
-            this.messages = Array.isArray(res.data) ? res.data : [];
-            this.loading = false;
+            const payload = res ? res.data : null;
+            const list = this.pickRecords(payload);
+            this.pagination.pageNum = pageNum;
+            this.applyPagination(payload, list.length);
+            this.messages = append ? this.messages.concat(list) : list;
           })
           .catch((error) => {
-            this.loading = false;
             this.$message({
               message: error.message,
               type: "error"
             });
+          })
+          .finally(() => {
+            this.loading = false;
+            this.loadingMore = false;
           });
+      },
+      // 兼容 Page 与数组两种返回：Page 取 records
+      pickRecords(payload) {
+        if (Array.isArray(payload)) {
+          return payload;
+        }
+        return payload && Array.isArray(payload.records) ? payload.records : [];
+      },
+      // 老接口（数组）没有分页字段，按一次性全量处理，不显示加载更多
+      applyPagination(payload, size) {
+        if (Array.isArray(payload) || !payload) {
+          this.pagination.pages = 1;
+          this.pagination.total = size;
+          return;
+        }
+        this.pagination.total = Number(payload.total) || 0;
+        const sizePerPage = Number(payload.size) || this.pagination.pageSize;
+        this.pagination.pages = Number(payload.pages) || (this.pagination.total ? Math.ceil(this.pagination.total / sizePerPage) : 1);
+      },
+      loadMore() {
+        if (this.loadingMore || !this.hasMore) {
+          return;
+        }
+        this.getMessages(this.pagination.pageNum + 1);
       },
       categoryKey(item) {
         const keys = CATEGORIES.map((category) => category.key);
@@ -1319,5 +1368,36 @@
     .wall-compose-foot {
       padding: 14px 16px 18px;
     }
+  }
+
+  /* 分页：加载更多按钮，居中在卡片墙下方 */
+  .wall-more {
+    display: flex;
+    justify-content: center;
+    padding: 8px 0 4px;
+  }
+
+  .wall-more-btn {
+    min-height: 40px;
+    padding: 0 22px;
+    border: 1px dashed var(--cardBorder, #d7d7d7);
+    border-radius: var(--radius-pill, 999px);
+    background: color-mix(in oklab, var(--cardBg, #fff) 70%, transparent);
+    color: var(--fontColor, #333);
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    transition: border-color .2s, color .2s, background .2s;
+  }
+
+  .wall-more-btn:hover:not(:disabled) {
+    border-color: var(--themeBackground, #409eff);
+    color: var(--themeBackground, #409eff);
+  }
+
+  .wall-more-btn:disabled {
+    opacity: .55;
+    cursor: default;
   }
 </style>

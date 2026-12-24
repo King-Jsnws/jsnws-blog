@@ -7,9 +7,6 @@ export const DEFAULT_BACKGROUND = '/images/home-default-bg.webp'
 
 const LEGACY_DEFAULT_BACKGROUND = '/images/home-default-bg.jpg'
 
-// 首页 hero 是否已经展示过一次：本地没有标记即视为首次访问
-const HERO_VISITED_KEY = 'vatesHeroBackgroundVisited'
-
 function normalize(url) {
   return url === LEGACY_DEFAULT_BACKGROUND ? DEFAULT_BACKGROUND : url
 }
@@ -33,34 +30,4 @@ export function pickSiteBackground(webInfo = {}, fallback = DEFAULT_BACKGROUND) 
     return backgrounds[Math.floor(Math.random() * backgrounds.length)]
   }
   return normalize(configured) || fallback
-}
-
-/**
- * 首页 hero 背景：首次访问固定展示后台「品牌素材 → 背景图」配置的那张，
- * 之后（刷新/再次进入）才走随机背景。判断是同步的，首帧直接拿到最终图，
- * 不会先渲染随机图再换回默认图。
- */
-export function pickHeroBackground(webInfo = {}, fallback = DEFAULT_BACKGROUND) {
-  if (hasVisitedHero()) {
-    return pickSiteBackground(webInfo, fallback)
-  }
-  const configured = hasValue(webInfo.backgroundImage) ? normalize(String(webInfo.backgroundImage).trim()) : ''
-  return configured || fallback
-}
-
-/** 标记首页 hero 已展示过：之后的访问走随机背景 */
-export function markHeroVisited() {
-  try {
-    localStorage.setItem(HERO_VISITED_KEY, '1')
-  } catch (e) {
-    // 隐私模式等写入失败只会让下次仍显示默认图，不影响本次渲染
-  }
-}
-
-function hasVisitedHero() {
-  try {
-    return localStorage.getItem(HERO_VISITED_KEY) === '1'
-  } catch (e) {
-    return false
-  }
 }
