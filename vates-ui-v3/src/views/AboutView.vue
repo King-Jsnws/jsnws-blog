@@ -408,7 +408,8 @@
                     </div>
                   </li>
 
-                  <li class="server-metric server-metric--plain">
+                  <!-- 系统信息：后端裁掉 osName 后整行不渲染，避免留下空卡片 -->
+                  <li v-if="systemSubtitle" class="server-metric server-metric--plain">
                     <span class="server-metric-icon" aria-hidden="true">
                       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
                            stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
