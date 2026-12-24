@@ -9,9 +9,9 @@
       </template>
       <!-- 内容页面 -->
       <template #body>
-        <!-- 首页图片 -->
-        <el-image class="background-image-index my-animation-hero-fade"
-                  v-once
+        <!-- 首页图片：背景定稿后才渲染，避免先出默认图再被随机背景替换造成闪烁 -->
+        <el-image v-if="indexBackground"
+                  class="background-image-index my-animation-hero-fade"
                   loading="eager"
                   fetchpriority="high"
                   decoding="async"
@@ -163,7 +163,8 @@
   import MyAside from "../components/common/MyAside.vue";
   import ArchiveSidebar from "../components/common/ArchiveSidebar.vue";
   import { afterFirstPaint } from "../utils/afterPaint";
-  import { pickHeroBackground, markHeroVisited } from "../utils/siteBackground";
+  import { pickSiteBackground } from "../utils/siteBackground";
+  import { fetchWebInfo } from "../utils/siteInfo";
 
   export default {
     components: {
@@ -199,7 +200,7 @@
           "author": "",
           "category": ""
         },
-        // 首屏背景：created 里定稿，首次访问是后台配置的默认图，之后是随机背景
+        // 首屏背景：默认图只作兜底，拿到站点配置后从「随机背景」里取一张
         indexBackground: "",
         articles: [],
         homeArticles: []
@@ -210,9 +211,8 @@
 
     created() {
       // 首屏是背景与标题：诗句保留（直接决定首屏文字），文章流等首帧后再取
-      // 背景要在首帧前定稿，避免先渲染随机图再换回默认图
-      this.indexBackground = pickHeroBackground(this.$store.state.webInfo);
-      markHeroVisited();
+      // 背景必须在渲染前定稿，且首次访问也要直接是随机背景
+      this.initIndexBackground();
       this.getGuShi();
       afterFirstPaint(() => {
         this.getHomeArticles();
