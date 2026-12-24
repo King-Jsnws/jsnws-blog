@@ -68,6 +68,7 @@ public class ChatMusicService {
             track.cover = music.getCover();
             track.url = music.getUrl();
             track.durationMs = music.getDurationMs() == null ? 0L : music.getDurationMs();
+            track.lyrics = music.getLyrics();
             view.library.add(track);
         }
         ChatPlayback playback = playback(roomId);

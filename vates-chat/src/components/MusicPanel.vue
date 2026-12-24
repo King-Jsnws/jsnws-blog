@@ -78,7 +78,29 @@
     </template>
 
     <div class="panel-body scroll-thin">
-      <template v-if="activeTab === 'library'">
+      <template v-if="activeTab === 'lyrics'">
+        <div v-if="!lyricsLines.length" class="lyrics-empty">
+          <el-icon><Microphone /></el-icon>
+          <strong>{{ song ? '这首歌还没有歌词' : '还没有播放中的歌曲' }}</strong>
+          <span>{{ song ? '自托管曲目可在后台上传 LRC 歌词' : '从曲库点一首歌，歌词会跟随进度高亮' }}</span>
+        </div>
+        <div v-else ref="lyricsBox" class="lyrics">
+          <button
+            v-for="(line, index) in lyricsLines"
+            :key="index"
+            type="button"
+            class="lyrics__line"
+            :class="{ 'is-active': index === activeLyric, 'is-past': index < activeLyric }"
+            :data-line="index"
+            @click="seekLyric(line.time)"
+          >
+            {{ line.text }}
+          </button>
+          <p class="lyrics__foot">歌词由本站曲库提供 · 点击任意一句可跳转</p>
+        </div>
+      </template>
+
+      <template v-else-if="activeTab === 'library'">
         <p class="hint">曲库由本站自托管，离线环境也能播放。</p>
         <div v-for="track in library" :key="track.id" class="track">
           <div class="track__cover">
@@ -100,7 +122,14 @@
       </template>
 
       <template v-else-if="activeTab === 'queue'">
-        <p v-if="!queue.length" class="empty">待播列表是空的，去曲库点一首吧。</p>
+        <div class="playlist-head">
+          <div>
+            <strong>本房间歌单</strong>
+            <span>#{{ roomName }} · {{ queue.length }} 首待播</span>
+          </div>
+          <button v-if="queue.length" type="button" class="playlist-head__clear" @click="clearQueue">清空</button>
+        </div>
+        <p v-if="!queue.length" class="empty">本房间歌单还是空的，去曲库点一首吧。</p>
         <div v-for="(item, index) in queue" :key="item.id" class="track">
           <span class="track__index">{{ index + 1 }}</span>
           <div class="track__meta">
@@ -142,10 +171,11 @@ import { ElMessage } from 'element-plus'
 import { formatDistance } from '@/utils/time'
 
 const store = useStore()
-const activeTab = ref('library')
+const activeTab = ref('lyrics')
 const tick = ref(Date.now())
 const dragging = ref(false)
 const sliderTime = ref(0)
+const lyricsBox = ref(null)
 let timer = null
 
 timer = setInterval(() => {
@@ -177,10 +207,63 @@ watch(
 )
 
 const tabs = computed(() => [
+  { key: 'lyrics', label: '歌词', count: lyricsLines.value.length },
   { key: 'library', label: '曲库', count: library.value.length },
-  { key: 'queue', label: '待播', count: queue.value.length },
+  { key: 'queue', label: '歌单', count: queue.value.length },
   { key: 'history', label: '历史', count: history.value.length }
 ])
+
+const roomName = computed(() => store.getters['chat/activeRoom']?.name || '当前房间')
+
+/** 当前歌曲对应曲库里的歌词（LRC 文本） */
+const lyricsRaw = computed(() => {
+  const track = library.value.find((item) => item.id === song.value?.musicId)
+  return track?.lyrics || ''
+})
+
+/** 解析 [mm:ss.xx] 时间轴，按时间升序 */
+const lyricsLines = computed(() => {
+  const raw = lyricsRaw.value
+  if (!raw) return []
+  const lines = []
+  raw.split(/\r?\n/).forEach((row) => {
+    const match = row.match(/^\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\](.*)$/)
+    if (!match) return
+    const text = match[4].trim()
+    if (!text) return
+    const fraction = match[3] ? Number(`0.${match[3].padEnd(2, '0').slice(0, 2)}`) : 0
+    lines.push({
+      time: Number(match[1]) * 60 + Number(match[2]) + fraction,
+      text
+    })
+  })
+  return lines.sort((a, b) => a.time - b.time)
+})
+
+const activeLyric = computed(() => {
+  const seconds = elapsed.value
+  let index = -1
+  lyricsLines.value.forEach((line, i) => {
+    if (line.time <= seconds + 0.15) index = i
+  })
+  return index
+})
+
+watch(activeLyric, (index) => {
+  if (index < 0 || !lyricsBox.value) return
+  const box = lyricsBox.value
+  const line = box.querySelector(`[data-line="${index}"]`)
+  if (!line) return
+  const target = line.offsetTop - box.clientHeight / 2 + line.clientHeight / 2
+  box.scrollTo({ top: Math.max(0, target), behavior: 'smooth' })
+})
+
+function seekLyric(seconds) {
+  if (!song.value) return
+  dragging.value = false
+  control('seek', { positionMs: Math.round(seconds * 1000) })
+  if (!state.value.playing) control('play', { positionMs: Math.round(seconds * 1000) })
+}
 
 const modeLabel = computed(() => {
   if (state.value.mode === 'single') return '单曲'
@@ -540,6 +623,113 @@ function fromNow(value) {
   min-height: 0;
   overflow-y: auto;
   padding: 6px 10px 10px;
+}
+
+.lyrics {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 10px 6px 24px;
+}
+
+.lyrics__line {
+  max-width: 100%;
+  padding: 3px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #97a3a0;
+  font-size: 13px;
+  line-height: 2;
+  text-align: center;
+  transition: color 0.2s ease, font-size 0.2s ease, transform 0.2s ease;
+}
+
+.lyrics__line:hover {
+  color: var(--chat-accent);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.lyrics__line.is-past {
+  color: #aab5b2;
+}
+
+.lyrics__line.is-active {
+  color: var(--chat-accent);
+  font-size: 15px;
+  font-weight: 700;
+  transform: scale(1.02);
+}
+
+.lyrics__foot {
+  margin: 16px 0 0;
+  font-size: 10px;
+  color: #aab4b1;
+}
+
+.lyrics-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 44px 16px;
+  text-align: center;
+  color: var(--chat-text-3);
+}
+
+.lyrics-empty .el-icon {
+  font-size: 26px;
+  color: var(--chat-accent);
+  opacity: 0.5;
+  margin-bottom: 2px;
+}
+
+.lyrics-empty strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--chat-text-2);
+}
+
+.lyrics-empty span {
+  font-size: 11px;
+}
+
+.playlist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px 8px;
+  border-bottom: 1px dashed var(--chat-border);
+  margin-bottom: 4px;
+}
+
+.playlist-head strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--chat-text);
+}
+
+.playlist-head span {
+  font-size: 10.5px;
+  color: var(--chat-text-3);
+}
+
+.playlist-head__clear {
+  height: 24px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: var(--chat-accent-soft);
+  color: var(--chat-accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.playlist-head__clear:hover {
+  background: #d7ebe5;
 }
 
 .hint {

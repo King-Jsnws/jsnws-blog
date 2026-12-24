@@ -531,6 +531,7 @@ CREATE TABLE chat_music (
     cover TEXT,
     url TEXT NOT NULL,
     duration_ms BIGINT NOT NULL DEFAULT 0,
+    lyrics MEDIUMTEXT,
     sort_order INT NOT NULL DEFAULT 0,
     create_time DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='点歌台曲库';

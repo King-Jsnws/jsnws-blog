@@ -18,6 +18,8 @@ public class ChatMusic {
     private String url;
     private Long durationMs;
     private Integer sortOrder;
+    /** LRC 歌词：每行 [mm:ss.xx]文本，用于点歌台歌词页签的时间轴高亮 */
+    private String lyrics;
     private Date createTime;
 
     public String getId() { return id; }
@@ -34,6 +36,8 @@ public class ChatMusic {
     public void setDurationMs(Long durationMs) { this.durationMs = durationMs; }
     public Integer getSortOrder() { return sortOrder; }
     public void setSortOrder(Integer sortOrder) { this.sortOrder = sortOrder; }
+    public String getLyrics() { return lyrics; }
+    public void setLyrics(String lyrics) { this.lyrics = lyrics; }
     public Date getCreateTime() { return createTime; }
     public void setCreateTime(Date createTime) { this.createTime = createTime; }
 }

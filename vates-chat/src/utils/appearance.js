@@ -2,6 +2,32 @@
  * 自定义主题与壁纸：主题色写入 CSS 变量（含 Element Plus 主色阶），
  * 壁纸作用于页面底色与中栏消息区，左右面板保持白色以保证可读性。
  */
+/**
+ * 自绘壁纸插画：SVG 数据 URI（远山、柔光、漂浮光斑），不依赖外部素材。
+ * 用三层波浪 + 光源构成层次，配合半透明面板形成玻璃拟态。
+ */
+const ILLUSTRATION =
+  'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 1440 900\' preserveAspectRatio=\'xMidYMid slice\'%3E' +
+  '%3Cdefs%3E%3ClinearGradient id=\'sky\' x1=\'0\' y1=\'0\' x2=\'0\' y2=\'1\'%3E' +
+  '%3Cstop offset=\'0\' stop-color=\'%23f8fcfa\'/%3E%3Cstop offset=\'1\' stop-color=\'%23e7f3ec\'/%3E%3C/linearGradient%3E' +
+  '%3CradialGradient id=\'sun\'%3E%3Cstop offset=\'0\' stop-color=\'%23fdf2d6\' stop-opacity=\'.95\'/%3E' +
+  '%3Cstop offset=\'1\' stop-color=\'%23fdf2d6\' stop-opacity=\'0\'/%3E%3C/radialGradient%3E' +
+  '%3ClinearGradient id=\'hill1\' x1=\'0\' y1=\'0\' x2=\'0\' y2=\'1\'%3E%3Cstop offset=\'0\' stop-color=\'%23dcefe5\'/%3E%3Cstop offset=\'1\' stop-color=\'%23cfe9dd\'/%3E%3C/linearGradient%3E' +
+  '%3ClinearGradient id=\'hill2\' x1=\'0\' y1=\'0\' x2=\'0\' y2=\'1\'%3E%3Cstop offset=\'0\' stop-color=\'%23c8e4d7\'/%3E%3Cstop offset=\'1\' stop-color=\'%23b6dccb\'/%3E%3C/linearGradient%3E' +
+  '%3C/defs%3E' +
+  '%3Crect width=\'1440\' height=\'900\' fill=\'url(%23sky)\'/%3E' +
+  '%3Ccircle cx=\'1110\' cy=\'168\' r=\'300\' fill=\'url(%23sun)\'/%3E' +
+  '%3Cpath d=\'M0 512 C 238 422 432 568 712 506 S 1178 424 1440 504 L1440 900 L0 900 Z\' fill=\'url(%23hill1)\' opacity=\'.85\'/%3E' +
+  '%3Cpath d=\'M0 632 C 262 568 482 674 766 620 S 1200 572 1440 634 L1440 900 L0 900 Z\' fill=\'url(%23hill2)\' opacity=\'.75\'/%3E' +
+  '%3Cpath d=\'M0 742 C 302 694 562 774 862 730 S 1242 700 1440 750 L1440 900 L0 900 Z\' fill=\'%23a9d3c2\' opacity=\'.55\'/%3E' +
+  '%3Ccircle cx=\'236\' cy=\'212\' r=\'96\' fill=\'%23ffffff\' opacity=\'.42\'/%3E' +
+  '%3Ccircle cx=\'402\' cy=\'132\' r=\'44\' fill=\'%23ffffff\' opacity=\'.3\'/%3E' +
+  '%3Ccircle cx=\'996\' cy=\'330\' r=\'130\' fill=\'%23f4fbf7\' opacity=\'.5\'/%3E' +
+  '%3Ccircle cx=\'1210\' cy=\'470\' r=\'56\' fill=\'%23ffffff\' opacity=\'.22\'/%3E' +
+  '%3Cpath d=\'M120 96 q 60 -34 120 0 q -60 34 -120 0 Z\' fill=\'%23ffffff\' opacity=\'.18\'/%3E' +
+  '%3Cpath d=\'M1080 92 q 70 -40 140 0 q -70 40 -140 0 Z\' fill=\'%23ffffff\' opacity=\'.14\'/%3E' +
+  '%3C/svg%3E")'
+
 export const ACCENT_OPTIONS = [
   { id: 'teal', label: '青瓷', color: '#0f766e', color2: '#0d9488', dot: 'linear-gradient(135deg,#12968c,#0f766e)' },
   { id: 'indigo', label: '靛紫', color: '#4f46e5', color2: '#7c3aed', dot: 'linear-gradient(135deg,#6366f1,#8b5cf6)' },
@@ -16,13 +42,10 @@ export const WALLPAPER_OPTIONS = [
   {
     id: 'none',
     label: '默认',
-    preview: 'radial-gradient(circle at 20% 0%,#d7ece7,transparent 65%),#fbfdfc',
+    preview: ILLUSTRATION + ', #eef6f2',
     css:
-      'radial-gradient(1300px 860px at 52% 34%, #d3ebe4 0%, transparent 70%),' +
-      'linear-gradient(118deg, rgba(205, 233, 224, 0.6) 0%, rgba(246, 238, 221, 0.42) 56%, rgba(222, 238, 209, 0.58) 100%),' +
-      'radial-gradient(1200px 760px at 0% -18%, #b7ded4 0%, transparent 62%),' +
-      'radial-gradient(1000px 640px at 104% -4%, #d6e8c4 0%, transparent 58%),' +
-      'radial-gradient(880px 600px at 78% 108%, #efdcc0 0%, transparent 62%),' +
+      ILLUSTRATION +
+      ', radial-gradient(1200px 700px at 50% -10%, rgba(255, 255, 255, 0.4) 0%, transparent 62%),' +
       'linear-gradient(180deg, #f7fbf9 0%, #eaf5f0 100%)'
   },
   {

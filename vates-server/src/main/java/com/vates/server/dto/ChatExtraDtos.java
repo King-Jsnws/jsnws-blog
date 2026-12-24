@@ -21,6 +21,7 @@ public final class ChatExtraDtos {
         public String cover;
         public String url;
         public long durationMs;
+        public String lyrics;
     }
 
     public static class Requester {

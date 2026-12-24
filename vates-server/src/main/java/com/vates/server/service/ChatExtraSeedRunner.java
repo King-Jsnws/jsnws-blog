@@ -86,6 +86,12 @@ public class ChatExtraSeedRunner implements ApplicationRunner {
                         69, 72, 76, 79, 76, 72, 69, 67, 69, 72, 74, 72, 69, 67, 64, 62}
         };
         int[] tempos = {84, 96, 76, 68};
+        String[] lyrics = {
+                "[00:00.00]晚风把信笺吹到窗台\n[00:02.40]我写下今天的心事\n[00:04.80]月光落在旧木桌\n[00:07.20]墨迹慢慢变暖\n[00:09.60]远处的灯一盏盏亮\n[00:12.00]像谁在轻轻回应\n[00:14.40]把想念折成纸船\n[00:16.80]放进夜色里漂远\n[00:19.20]如果风会读信\n[00:21.60]请替我说一声晚安\n[00:24.00]窗外的树影摇晃\n[00:26.40]像你点头的模样\n[00:28.80]晚风把信笺吹到窗台\n[00:31.20]我写下明天的心愿",
+                "[00:00.00]抬头是整片星河\n[00:02.40]我们把名字写进光里\n[00:04.80]飞船穿过安静的云\n[00:07.20]心跳是最亮的坐标\n[00:09.60]沿着银河慢慢走\n[00:12.00]不必着急靠岸\n[00:14.40]每一颗星都是路标\n[00:16.80]指向有你的方向\n[00:19.20]如果宇宙会回声\n[00:21.60]我想听见你的回答\n[00:24.00]在星尘落下的地方\n[00:26.40]我们重新出发\n[00:28.80]漫游到天亮\n[00:31.20]再一起回家",
+                "[00:00.00]午后的光落在杯沿\n[00:02.40]咖啡冒着小小的烟\n[00:04.80]窗外的人来人往\n[00:07.20]我们聊着无关紧要\n[00:09.60]糖在杯底慢慢化开\n[00:12.00]时间也变得柔软\n[00:14.40]你说今天的天气\n[00:16.80]适合什么都不做\n[00:19.20]就把这一下午\n[00:21.60]留给窗边的座位\n[00:24.00]等咖啡凉一点\n[00:26.40]等心事轻一点\n[00:28.80]午后的光还在\n[00:31.20]我们也还在",
+                "[00:00.00]雨点敲在旧屋檐\n[00:02.40]路灯把影子拉长\n[00:04.80]我沿着湿漉的街\n[00:07.20]慢慢走回家\n[00:09.60]风从巷口吹过来\n[00:12.00]带着一点凉\n[00:14.40]口袋里的钥匙\n[00:16.80]碰出轻轻的回响\n[00:19.20]雨夜的路灯\n[00:21.60]照着没说完的话\n[00:24.00]等明天放晴\n[00:26.40]再慢慢讲\n[00:28.80]雨声渐渐小了\n[00:31.20]灯还亮着"
+        };
 
         File dir = new File(uploadBaseDir, "music");
         if (!dir.exists() && !dir.mkdirs()) {
@@ -98,7 +104,8 @@ public class ChatExtraSeedRunner implements ApplicationRunner {
                 synth(file, melodies[index], tempos[index]);
                 log.info("已生成点歌台音频 {}", file.getAbsolutePath());
             }
-            if (musicMapper.selectById(id) == null) {
+            ChatMusic existing = musicMapper.selectById(id);
+            if (existing == null) {
                 ChatMusic music = new ChatMusic();
                 music.setId(id);
                 music.setTitle(tracks[index][1]);
@@ -106,9 +113,13 @@ public class ChatExtraSeedRunner implements ApplicationRunner {
                 music.setCover("");
                 music.setUrl("/resource/file/music/" + id + ".wav");
                 music.setDurationMs(SECONDS * 1000L);
+                music.setLyrics(lyrics[index]);
                 music.setSortOrder(index);
                 music.setCreateTime(new Date());
                 musicMapper.insert(music);
+            } else if (existing.getLyrics() == null || existing.getLyrics().isBlank()) {
+                existing.setLyrics(lyrics[index]);
+                musicMapper.updateById(existing);
             }
         }
         log.info("点歌台曲库就绪：{} 首", musicMapper.selectCount(null));

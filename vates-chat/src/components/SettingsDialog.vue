@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="visible"
-    width="660px"
+    width="860px"
     align-center
     class="plain-dialog settings-dialog"
     :show-close="false"
@@ -17,16 +17,22 @@
         </button>
       </header>
 
-      <div class="settings__tabs">
-        <button type="button" :class="{ 'is-active': tab === 'appearance' }" @click="tab = 'appearance'">
-          <el-icon><Brush /></el-icon> 主题与壁纸
-        </button>
-        <button type="button" :class="{ 'is-active': tab === 'notify' }" @click="tab = 'notify'">
-          <el-icon><Bell /></el-icon> 通知与离线推送
-        </button>
-      </div>
+      <div class="settings__layout">
+        <nav class="settings__nav">
+          <button type="button" :class="{ 'is-active': tab === 'appearance' }" @click="tab = 'appearance'">
+            <el-icon><Brush /></el-icon><span>主题与壁纸</span>
+          </button>
+          <button type="button" :class="{ 'is-active': tab === 'notify' }" @click="tab = 'notify'">
+            <el-icon><Bell /></el-icon><span>通知与推送</span>
+          </button>
+          <button type="button" :class="{ 'is-active': tab === 'about' }" @click="tab = 'about'">
+            <el-icon><InfoFilled /></el-icon><span>关于聊天室</span>
+          </button>
+          <p class="settings__nav-tip">外观设置会跟随账号同步，换设备也能恢复。</p>
+        </nav>
 
-      <div v-if="tab === 'appearance'" class="settings__body">
+        <div class="settings__main">
+          <div v-if="tab === 'appearance'" class="settings__body">
         <section class="block">
           <header class="block__head">
             <h3>主题色</h3>
@@ -93,7 +99,7 @@
         </div>
       </div>
 
-      <div v-else class="settings__body">
+      <div v-else-if="tab === 'notify'" class="settings__body">
         <section class="block">
           <header class="block__head">
             <h3>页面内通知</h3>
@@ -152,6 +158,31 @@
             当前网络不通时，页面内通知仍然可用。
           </p>
         </section>
+      </div>
+
+          <div v-else class="settings__body about">
+            <section class="block">
+              <header class="block__head">
+                <h3>Vates Chat</h3>
+                <span>v0.1.0</span>
+              </header>
+              <ul class="about-list">
+                <li><span>后端服务</span><strong>vates-server · Spring Boot</strong></li>
+                <li><span>实时通道</span><strong>WebSocket 房间广播</strong></li>
+                <li><span>曲库</span><strong>本站自托管 · 全房间同步播放</strong></li>
+                <li><span>通知</span><strong>页面内通知 + Web Push 离线推送</strong></li>
+              </ul>
+            </section>
+            <section class="block">
+              <header class="block__head"><h3>快捷入口</h3></header>
+              <div class="about-actions">
+                <el-button round @click="tab = 'appearance'">修改主题与壁纸</el-button>
+                <el-button round @click="tab = 'notify'">配置消息通知</el-button>
+              </div>
+            </section>
+            <p class="block__hint">账号与博客前台共用，登录一次即可在 /chat/ 与站点之间保持在线。</p>
+          </div>
+        </div>
       </div>
     </div>
   </el-dialog>
@@ -396,6 +427,99 @@ async function localPreview() {
   color: var(--chat-accent);
   font-weight: 600;
   box-shadow: 0 1px 5px rgba(30, 36, 50, 0.08);
+}
+
+.settings__layout {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.settings__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  background: #f6f9f8;
+  border-radius: 12px;
+}
+
+.settings__nav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--chat-text-2);
+  font-size: 12px;
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.settings__nav button .el-icon {
+  font-size: 15px;
+  color: #8a9693;
+}
+
+.settings__nav button:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.settings__nav button.is-active {
+  background: #fff;
+  color: var(--chat-accent);
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(20, 45, 40, 0.07);
+}
+
+.settings__nav button.is-active .el-icon {
+  color: var(--chat-accent);
+}
+
+.settings__nav-tip {
+  margin: 10px 4px 2px;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--chat-text-3);
+}
+
+.settings__main {
+  min-width: 0;
+  max-height: min(560px, 66vh);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.about-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.about-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--chat-text-3);
+}
+
+.about-list strong {
+  font-weight: 500;
+  color: var(--chat-text-2);
+}
+
+.about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .settings__body {
