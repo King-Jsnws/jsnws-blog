@@ -502,7 +502,8 @@ function onDrop(event) {
 <style scoped>
 .composer {
   flex-shrink: 0;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(20px) saturate(1.04);
   border-top: 1px solid var(--chat-border);
 }
 

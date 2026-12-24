@@ -554,7 +554,8 @@ async function onMarkdownClick(event) {
 
 .bubble--text {
   padding: 10px 14px;
-  background: #f5f7f6;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(0, 0, 0, 0.035);
   border-radius: 0 18px 18px 18px;
   white-space: pre-wrap;
   color: var(--chat-text);
@@ -562,6 +563,7 @@ async function onMarkdownClick(event) {
 
 .is-self .bubble--text {
   background: var(--chat-accent-soft);
+  border-color: rgba(15, 118, 110, 0.08);
 }
 
 .bubble--markdown {

@@ -82,10 +82,24 @@ public final class ChatDtos {
         public String lastSeen;
         public String joinedAt;
         public long messageCount;
+        public long songCount;
         public int roomCount;
         public List<String> roomNames = new ArrayList<>();
         public List<Badge> badges = new ArrayList<>();
+        public List<RecentItem> recentMessages = new ArrayList<>();
+        public List<RecentItem> requestedSongs = new ArrayList<>();
         public boolean isSelf;
+    }
+
+    /** 成员名片右侧页签的条目：最近发言 / 点过的歌 */
+    public static class RecentItem {
+        public String id;
+        public String roomId;
+        public String roomName;
+        public String title;
+        public String subtitle;
+        public String type;
+        public String time;
     }
 
     public static class Attachment {

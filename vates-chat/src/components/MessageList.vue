@@ -297,9 +297,7 @@ async function handleRetry(message) {
   overflow-y: auto;
   overflow-x: hidden;
   padding: 4px 0 0;
-  background:
-    radial-gradient(680px 380px at 88% -6%, rgba(223, 241, 235, 0.6), transparent 68%),
-    radial-gradient(520px 300px at 4% 6%, rgba(232, 245, 240, 0.45), transparent 70%);
+  background: transparent;
   scroll-behavior: auto;
 }
 

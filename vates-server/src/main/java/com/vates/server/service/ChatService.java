@@ -11,6 +11,7 @@ import com.vates.server.entity.ChatPollVote;
 import com.vates.server.entity.ChatReaction;
 import com.vates.server.entity.ChatRoom;
 import com.vates.server.entity.ChatRoomMember;
+import com.vates.server.entity.ChatSong;
 import com.vates.server.entity.ChatUser;
 import com.vates.server.entity.SysUser;
 import com.vates.server.mapper.ChatMessageMapper;
@@ -18,6 +19,7 @@ import com.vates.server.mapper.ChatPollVoteMapper;
 import com.vates.server.mapper.ChatReactionMapper;
 import com.vates.server.mapper.ChatRoomMapper;
 import com.vates.server.mapper.ChatRoomMemberMapper;
+import com.vates.server.mapper.ChatSongMapper;
 import com.vates.server.mapper.ChatUserMapper;
 import com.vates.server.mapper.SysUserMapper;
 import com.vates.server.ws.ChatWebSocketHandler;
@@ -61,6 +63,7 @@ public class ChatService {
     private final ChatRoomMapper roomMapper;
     private final ChatRoomMemberMapper memberMapper;
     private final ChatMessageMapper messageMapper;
+    private final ChatSongMapper songMapper;
     private final ChatReactionMapper reactionMapper;
     private final ChatPollVoteMapper pollVoteMapper;
     private final SysUserMapper sysUserMapper;
@@ -81,6 +84,7 @@ public class ChatService {
 
     public ChatService(ChatUserMapper userMapper, ChatRoomMapper roomMapper,
                        ChatRoomMemberMapper memberMapper, ChatMessageMapper messageMapper,
+                       ChatSongMapper songMapper,
                        ChatReactionMapper reactionMapper, ChatPollVoteMapper pollVoteMapper,
                        SysUserMapper sysUserMapper, ChatAvatarUtil avatarUtil, ChatPresence presence,
                        @Lazy ChatWebSocketHandler ws, ChatPushService pushService,
@@ -89,6 +93,7 @@ public class ChatService {
         this.roomMapper = roomMapper;
         this.memberMapper = memberMapper;
         this.messageMapper = messageMapper;
+        this.songMapper = songMapper;
         this.reactionMapper = reactionMapper;
         this.pollVoteMapper = pollVoteMapper;
         this.sysUserMapper = sysUserMapper;
@@ -414,6 +419,39 @@ public class ChatService {
             if (chatRoom != null && card.roomNames.size() < 6) {
                 card.roomNames.add(chatRoom.getName());
             }
+        }
+
+        // 名片右侧页签：最近发言（跨房间）与点过的歌
+        List<ChatMessage> recent = messageMapper.selectList(new QueryWrapper<ChatMessage>()
+                .eq("sender_id", user.getId()).eq("revoked", false)
+                .orderByDesc("create_time").last("LIMIT 20"));
+        for (ChatMessage message : recent) {
+            ChatDtos.RecentItem item = new ChatDtos.RecentItem();
+            item.id = message.getId();
+            item.roomId = message.getRoomId();
+            ChatRoom chatRoom = roomMapper.selectById(message.getRoomId());
+            item.roomName = chatRoom == null ? "" : chatRoom.getName();
+            item.type = message.getType();
+            item.title = messagePreview(message);
+            item.subtitle = item.roomName;
+            item.time = message.getCreateTime() == null ? null : iso(message.getCreateTime());
+            card.recentMessages.add(item);
+        }
+        List<ChatSong> songs = songMapper.selectList(new QueryWrapper<ChatSong>()
+                .eq("requester_id", user.getId()).orderByDesc("create_time").last("LIMIT 20"));
+        card.songCount = songMapper.selectCount(new QueryWrapper<ChatSong>().eq("requester_id", user.getId()));
+        for (ChatSong song : songs) {
+            ChatDtos.RecentItem item = new ChatDtos.RecentItem();
+            item.id = song.getId();
+            item.roomId = song.getRoomId();
+            ChatRoom chatRoom = roomMapper.selectById(song.getRoomId());
+            item.roomName = chatRoom == null ? "" : chatRoom.getName();
+            item.type = "song";
+            item.title = song.getTitle();
+            item.subtitle = (song.getArtist() == null || song.getArtist().isBlank() ? "未知歌手" : song.getArtist())
+                    + (item.roomName.isBlank() ? "" : " · " + item.roomName);
+            item.time = song.getCreateTime() == null ? null : iso(song.getCreateTime());
+            card.requestedSongs.add(item);
         }
         if ("owner".equals(user.getRole())) {
             card.badges.add(new ChatDtos.Badge("owner", "站长", "amber"));
@@ -983,6 +1021,28 @@ public class ChatService {
 
     private String iso(Date date) {
         return date == null ? null : Instant.ofEpochMilli(date.getTime()).toString();
+    }
+
+    /** 名片里展示的消息摘要：富媒体按类型给出可读前缀 */
+    private String messagePreview(ChatMessage message) {
+        String type = message.getType() == null ? "text" : message.getType();
+        String content = message.getContent() == null ? "" : message.getContent().trim();
+        switch (type) {
+            case "image":
+                return "[图片] " + (content.isEmpty() ? "图片消息" : content);
+            case "file":
+                return "[文件] " + (content.isEmpty() ? "文件消息" : content);
+            case "code":
+                return "[代码] " + (message.getCodeLanguage() == null ? "" : message.getCodeLanguage());
+            case "share":
+                return "[分享] " + (content.isEmpty() ? "站内内容" : content);
+            case "poll":
+                return "[投票] " + (content.isEmpty() ? "投票" : content);
+            case "sticker":
+                return "[表情] " + (content.isEmpty() ? "贴纸" : content);
+            default:
+                return content.length() > 80 ? content.substring(0, 80) + "…" : content;
+        }
     }
 
     private String roleLabel(String role) {

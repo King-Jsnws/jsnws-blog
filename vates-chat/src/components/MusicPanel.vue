@@ -262,7 +262,8 @@ function fromNow(value) {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.62));
+  backdrop-filter: blur(22px) saturate(1.08);
 }
 
 .music-panel__head {

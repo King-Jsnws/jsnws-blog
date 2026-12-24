@@ -18,8 +18,12 @@ export const WALLPAPER_OPTIONS = [
     label: '默认',
     preview: 'radial-gradient(circle at 20% 0%,#d7ece7,transparent 65%),#fbfdfc',
     css:
-      'radial-gradient(900px 520px at 12% -10%, #e4f2ee 0%, transparent 62%),' +
-      'radial-gradient(760px 440px at 100% 0%, #f0f8f4 0%, transparent 58%), #fbfdfc'
+      'radial-gradient(1300px 860px at 52% 34%, #d3ebe4 0%, transparent 70%),' +
+      'linear-gradient(118deg, rgba(205, 233, 224, 0.6) 0%, rgba(246, 238, 221, 0.42) 56%, rgba(222, 238, 209, 0.58) 100%),' +
+      'radial-gradient(1200px 760px at 0% -18%, #b7ded4 0%, transparent 62%),' +
+      'radial-gradient(1000px 640px at 104% -4%, #d6e8c4 0%, transparent 58%),' +
+      'radial-gradient(880px 600px at 78% 108%, #efdcc0 0%, transparent 62%),' +
+      'linear-gradient(180deg, #f7fbf9 0%, #eaf5f0 100%)'
   },
   {
     id: 'aurora',

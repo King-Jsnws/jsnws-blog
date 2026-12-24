@@ -137,7 +137,8 @@ function openSelfCard() {
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: #fff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.62));
+  backdrop-filter: blur(22px) saturate(1.08);
   border-right: 1px solid var(--chat-border);
 }
 

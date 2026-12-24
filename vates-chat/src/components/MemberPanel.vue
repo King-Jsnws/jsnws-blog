@@ -43,7 +43,7 @@
                 {{ ROLE_LABELS[member.role] }}
               </span>
             </span>
-            <span class="member__title">{{ member.title || '成员' }}</span>
+            <span class="member__title">{{ statusText(member) }}</span>
           </span>
           <span v-if="isTyping(member)" class="member__typing">
             <span class="typing-dots"><i /><i /><i /></span>
@@ -101,6 +101,12 @@ const groups = computed(() => [
 
 function isTyping(member) {
   return typingMembers.value.some((item) => item.userId === member.id)
+}
+
+const roomName = computed(() => store.getters['chat/activeRoom']?.name || '')
+
+function statusText(member) {
+  return `${member.online ? '在线' : '离线'}${roomName.value ? ` · ${roomName.value}` : ''}`
 }
 
 function openCard(userId) {
