@@ -58,7 +58,7 @@ index 0000000..adb495a
 +      - name: Build
 +        run: npm run build
 diff --git a/README.md b/README.md
-index 22f8f30..2bd55fa 100644
+index 22f8f30..5da5963 100644
 --- a/README.md
 +++ b/README.md
 @@ -63,10 +63,13 @@ vates/
@@ -76,6 +76,14 @@ index 22f8f30..2bd55fa 100644
 +`schema.sql` 不再包含 `CREATE DATABASE` / `USE`，只建表并写入初始数据；执行时必须显式指定目标库。
  
  默认数据库连接（见 `application.yml`）：`localhost:3306/vates`，账号 `root`，密码 `root`。
+ 
+@@ -163,6 +166,7 @@ npm run build      # 生产构建，产物在 dist/
+   - 前台普通接口无需 token；用户相关写操作需用户 token。
+   - `/admin/**` 仅站长 token 可访问。
+   - 登录失效或权限不足返回 `code=300`，前端清除 token 并跳转登录。
++- 未知路由：返回标准 HTTP 404 + `{"code":404,"message":"接口不存在","data":null}`（其余业务异常仍为 HTTP 200 + 业务码）。
+ - 密码：前端使用 AES/ECB/PKCS7（key=`sarasarasarasara`）加密，Base64 后把 `/` 替换为 `_`、`+` 替换为 `-`，后端直接密文比对。
+ - 上传：`POST /resource/upload`，文件落盘到 `vates.upload-base-dir`，通过 `/resource/file/**` 访问；资源记录写入 `resource` 表。
  
 diff --git a/docs/api-role-baseline.csv b/docs/api-role-baseline.csv
 new file mode 100644
@@ -1542,6 +1550,169 @@ index 0000000..b0b94ec
 +        return ip;
 +    }
 +}
+diff --git a/vates-server/src/main/java/com/vates/server/common/GlobalExceptionHandler.java b/vates-server/src/main/java/com/vates/server/common/GlobalExceptionHandler.java
+index e504813..34a128f 100644
+--- a/vates-server/src/main/java/com/vates/server/common/GlobalExceptionHandler.java
++++ b/vates-server/src/main/java/com/vates/server/common/GlobalExceptionHandler.java
+@@ -2,13 +2,17 @@ package com.vates.server.common;
+ 
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
++import org.springframework.http.HttpStatus;
++import org.springframework.http.ResponseEntity;
+ import org.springframework.web.bind.annotation.ExceptionHandler;
+ import org.springframework.web.bind.annotation.RestControllerAdvice;
++import org.springframework.web.servlet.NoHandlerFoundException;
+ 
+ import javax.servlet.http.HttpServletRequest;
+ 
+ /**
+- * 全局异常处理：一律 HTTP 200 + 业务码，与前端拦截器的约定保持一致。
++ * 全局异常处理：业务异常一律 HTTP 200 + 业务码，与前端拦截器的约定保持一致；
++ * 唯一例外是未知路由，返回标准 HTTP 404 + code=404（见 handleNotFound）。
+  * 业务异常返回可直接展示的提示；未预期异常只记录日志，对外返回通用提示，避免泄露内部细节。
+  */
+ @RestControllerAdvice
+@@ -22,6 +26,18 @@ public class GlobalExceptionHandler {
+         return Result.error(e.getMessage());
+     }
+ 
++    /**
++     * 未知路由：HTTP 404 + code=404。
++     * 依赖 spring.mvc.throw-exception-if-no-handler-found=true（并关闭静态资源兜底映射），
++     * 否则未匹配路径会先进鉴权拦截器，被当成未登录返回 code=300。
++     */
++    @ExceptionHandler(NoHandlerFoundException.class)
++    public ResponseEntity<Result<Void>> handleNotFound(NoHandlerFoundException e, HttpServletRequest request) {
++        // 扫描器会大量请求不存在的路径，用 debug 记录，避免日志被打满
++        log.debug("接口不存在：{} {}", request.getMethod(), request.getRequestURI());
++        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new Result<>(404, "接口不存在", null));
++    }
++
+     @ExceptionHandler(Exception.class)
+     public Result<Void> handleException(Exception e, HttpServletRequest request) {
+         log.error("未处理异常：{} {}", request.getMethod(), request.getRequestURI(), e);
+diff --git a/vates-server/src/main/java/com/vates/server/common/ServerStatusService.java b/vates-server/src/main/java/com/vates/server/common/ServerStatusService.java
+index d777a23..a7d8a4f 100644
+--- a/vates-server/src/main/java/com/vates/server/common/ServerStatusService.java
++++ b/vates-server/src/main/java/com/vates/server/common/ServerStatusService.java
+@@ -5,10 +5,8 @@ import org.springframework.stereotype.Component;
+ import javax.annotation.PostConstruct;
+ import javax.annotation.PreDestroy;
+ import java.io.File;
+-import java.lang.management.ManagementFactory;
+ import java.nio.charset.StandardCharsets;
+ import java.nio.file.Files;
+-import java.nio.file.Path;
+ import java.nio.file.Paths;
+ import java.time.LocalDateTime;
+ import java.time.ZoneId;
+@@ -22,10 +20,11 @@ import java.util.concurrent.TimeUnit;
+ import java.util.concurrent.atomic.AtomicReference;
+ 
+ /**
+- * 服务器运行状态采集：处理器、内存、存储、系统版本。
++ * 服务器运行状态采集：处理器核数与使用率、内存、磁盘容量。
+  * <p>
+  * 每 5 秒采样一次并缓存，前台轮询只读缓存，不会每秒都去读 /proc；
+- * 只输出公开可见的容量与使用率，不返回主机名、内网地址、进程路径等敏感信息。
++ * 对外只返回容量与使用率，不返回 CPU 型号、系统/内核版本、JVM 版本、主机名等
++ * 可用于识别具体机器的指纹字段。
+  */
+ @Component
+ public class ServerStatusService {
+@@ -40,14 +39,9 @@ public class ServerStatusService {
+ 
+     private ScheduledExecutorService scheduler;
+     private long[] lastCpuSample;
+-    /** 读不到就保持空串，接口不返回该字段，由前端直接省略，不展示「未知」占位 */
+-    private String cpuModel = "";
+-    private String osName = "";
+-    private String kernel = "";
+ 
+     @PostConstruct
+     public void start() {
+-        readStaticInfo();
+         lastCpuSample = readCpuSample();
+         scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
+             Thread thread = new Thread(r, "server-status-sampler");
+@@ -76,27 +70,13 @@ public class ServerStatusService {
+ 
+     private void sample() {
+         try {
+-            // 启动时 /proc 尚不可读时补一次静态信息，读到了就不再重复读
+-            if (cpuModel.isEmpty() || osName.isEmpty() || kernel.isEmpty()) {
+-                readStaticInfo();
+-            }
+-
+             Map<String, Object> data = new LinkedHashMap<>();
+-            data.put("status", "online");
+             data.put("checkedAt", LocalDateTime.now(ZONE).format(TIME_FORMAT));
+-            if (!osName.isEmpty()) {
+-                data.put("osName", osName);
+-            }
+-            if (!kernel.isEmpty()) {
+-                data.put("kernel", kernel);
+-            }
++
+             int cores = readCpuCores();
+             if (cores > 0) {
+                 data.put("cpuCores", cores);
+             }
+-            if (!cpuModel.isEmpty()) {
+-                data.put("cpuModel", cpuModel);
+-            }
+ 
+             Double cpuUsage = readCpuUsage();
+             if (cpuUsage != null) {
+@@ -125,47 +105,12 @@ public class ServerStatusService {
+                 data.put("diskUsage", percent(diskUsed, diskTotal));
+             }
+ 
+-            data.put("uptimeMs", ManagementFactory.getRuntimeMXBean().getUptime());
+-            data.put("javaVersion", System.getProperty("java.version"));
+             snapshot.set(data);
+         } catch (Exception ignored) {
+             // 采样失败时保留上一份快照，接口继续返回可用数据
+         }
+     }
+ 
+-    private void readStaticInfo() {
+-        try {
+-            List<String> cpuInfo = Files.readAllLines(Paths.get("/proc/cpuinfo"), StandardCharsets.UTF_8);
+-            for (String line : cpuInfo) {
+-                if (line.startsWith("model name")) {
+-                    int index = line.indexOf(':');
+-                    if (index > 0) {
+-                        cpuModel = line.substring(index + 1).trim();
+-                    }
+-                    break;
+-                }
+-            }
+-        } catch (Exception ignored) {
+-        }
+-        try {
+-            List<String> osRelease = Files.readAllLines(Paths.get("/etc/os-release"), StandardCharsets.UTF_8);
+-            for (String line : osRelease) {
+-                if (line.startsWith("PRETTY_NAME=")) {
+-                    osName = line.substring("PRETTY_NAME=".length()).trim().replace("\"", "");
+-                    break;
+-                }
+-            }
+-        } catch (Exception ignored) {
+-        }
+-        try {
+-            Path release = Paths.get("/proc/sys/kernel/osrelease");
+-            if (Files.isReadable(release)) {
+-                kernel = new String(Files.readAllBytes(release), StandardCharsets.UTF_8).trim();
+-            }
+-        } catch (Exception ignored) {
+-        }
+-    }
+-
+     /**
+      * 以 /proc/cpuinfo 的 processor 条目数为准（与 nproc 口径一致）；
+      * 读不到时返回 0，接口不返回 cpuCores，前端直接不显示处理器核数，
 diff --git a/vates-server/src/main/java/com/vates/server/common/UserDisplayNames.java b/vates-server/src/main/java/com/vates/server/common/UserDisplayNames.java
 new file mode 100644
 index 0000000..4b7a0aa
@@ -1915,7 +2086,7 @@ index 5c51b1b..0336097 100644
 -    }
  }
 diff --git a/vates-server/src/main/java/com/vates/server/controller/ChangelogController.java b/vates-server/src/main/java/com/vates/server/controller/ChangelogController.java
-index 55e3f20..4b69cad 100644
+index 55e3f20..67e332d 100644
 --- a/vates-server/src/main/java/com/vates/server/controller/ChangelogController.java
 +++ b/vates-server/src/main/java/com/vates/server/controller/ChangelogController.java
 @@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -1926,15 +2097,39 @@ index 55e3f20..4b69cad 100644
  import com.vates.server.entity.Changelog;
  import com.vates.server.mapper.ChangelogMapper;
  import org.springframework.web.bind.annotation.GetMapping;
-@@ -14,7 +15,6 @@ import org.springframework.web.bind.annotation.RestController;
+@@ -13,8 +14,6 @@ import org.springframework.web.bind.annotation.RequestParam;
+ import org.springframework.web.bind.annotation.RestController;
  
  import java.util.Date;
- import java.util.List;
+-import java.util.List;
 -import java.util.Map;
  
  /**
   * 更新日志：前台只读列表 + 后台录入管理
-@@ -37,12 +37,12 @@ public class ChangelogController {
+@@ -28,21 +27,31 @@ public class ChangelogController {
+         this.changelogMapper = changelogMapper;
+     }
+ 
+-    /** 前台更新日志（按日期倒序，同日按 id 倒序） */
++    /**
++     * 前台更新日志（按日期倒序，同日按 id 倒序）。
++     * 不带 pageNum/pageSize 时返回完整数组（兼容旧调用）；
++     * 带任一参数时返回分页结构 {records,total,current,size,pages}。
++     */
+     @GetMapping("/webInfo/listChangelog")
+-    public Result<List<Changelog>> listChangelog() {
+-        return Result.ok(changelogMapper.selectList(new QueryWrapper<Changelog>()
+-                .orderByDesc("log_date").orderByDesc("id")));
++    public Result<Object> listChangelog(@RequestParam(value = "pageNum", required = false) Integer pageNum,
++                                        @RequestParam(value = "pageSize", required = false) Integer pageSize) {
++        QueryWrapper<Changelog> wrapper = new QueryWrapper<Changelog>()
++                .orderByDesc("log_date").orderByDesc("id");
++        if (pageNum == null && pageSize == null) {
++            return Result.ok(changelogMapper.selectList(wrapper));
++        }
++        Page<Changelog> page = new Page<>(PageRequests.normalizePageNum(pageNum), PageRequests.normalizePageSize(pageSize));
++        return Result.ok(changelogMapper.selectPage(page, wrapper));
+     }
  
      /** 后台更新日志分页 */
      @PostMapping("/admin/changelog/list")
@@ -1951,7 +2146,7 @@ index 55e3f20..4b69cad 100644
          if (searchKey != null && !searchKey.isEmpty()) {
              wrapper.and(w -> w.like("title", searchKey).or().like("kind", searchKey).or().like("version", searchKey));
          }
-@@ -75,7 +75,7 @@ public class ChangelogController {
+@@ -75,7 +84,7 @@ public class ChangelogController {
      }
  
      /** 删除更新记录 */
@@ -2789,14 +2984,15 @@ index 0000000..a660306
 +}
 diff --git a/vates-server/src/main/java/com/vates/server/controller/TreeHoleController.java b/vates-server/src/main/java/com/vates/server/controller/TreeHoleController.java
 new file mode 100644
-index 0000000..c1f0731
+index 0000000..eece709
 --- /dev/null
 +++ b/vates-server/src/main/java/com/vates/server/controller/TreeHoleController.java
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,56 @@
 +package com.vates.server.controller;
 +
 +import com.vates.server.common.ClientIpUtil;
 +import com.vates.server.common.Result;
++import com.vates.server.dto.PageRequests;
 +import com.vates.server.dto.WebInfoRequests;
 +import com.vates.server.entity.TreeHole;
 +import com.vates.server.service.TreeHoleService;
@@ -2807,7 +3003,6 @@ index 0000000..c1f0731
 +import org.springframework.web.bind.annotation.RestController;
 +
 +import javax.servlet.http.HttpServletRequest;
-+import java.util.List;
 +
 +/**
 + * 树洞（留言墙）域接口：公开列表、匿名发言与后台删除。
@@ -2821,10 +3016,19 @@ index 0000000..c1f0731
 +        this.treeHoleService = treeHoleService;
 +    }
 +
-+    /** 树洞列表：前台不返回邮箱 */
++    /**
++     * 树洞列表：前台不返回邮箱。
++     * 不带 pageNum/pageSize 时返回完整数组（兼容旧调用）；
++     * 带任一参数时返回分页结构 {records,total,current,size,pages}。
++     */
 +    @GetMapping("/webInfo/listTreeHole")
-+    public Result<List<TreeHole>> listTreeHole() {
-+        return Result.ok(treeHoleService.list());
++    public Result<Object> listTreeHole(@RequestParam(value = "pageNum", required = false) Integer pageNum,
++                                      @RequestParam(value = "pageSize", required = false) Integer pageSize) {
++        if (pageNum == null && pageSize == null) {
++            return Result.ok(treeHoleService.list());
++        }
++        return Result.ok(treeHoleService.page(PageRequests.normalizePageNum(pageNum),
++                PageRequests.normalizePageSize(pageSize)));
 +    }
 +
 +    /** 保存树洞（游客可用；头像只由服务端决定） */
@@ -5188,14 +5392,27 @@ index 0000000..011b672
 +}
 diff --git a/vates-server/src/main/java/com/vates/server/dto/PageRequests.java b/vates-server/src/main/java/com/vates/server/dto/PageRequests.java
 new file mode 100644
-index 0000000..5b1c294
+index 0000000..e75148a
 --- /dev/null
 +++ b/vates-server/src/main/java/com/vates/server/dto/PageRequests.java
-@@ -0,0 +1,24 @@
+@@ -0,0 +1,37 @@
 +package com.vates.server.dto;
 +
 +/** 通用分页查询 DTO：兼容原有 current/size 入参 */
 +public class PageRequests {
++
++    /** 公开列表的可选分页：页码从 1 开始，非法或缺省按第 1 页 */
++    public static long normalizePageNum(Integer pageNum) {
++        return pageNum == null || pageNum < 1 ? 1L : pageNum;
++    }
++
++    /** 公开列表的可选分页：单页缺省 10 条，上限 200 条，避免公开接口被用来一次拉全表 */
++    public static long normalizePageSize(Integer pageSize) {
++        if (pageSize == null || pageSize < 1) {
++            return 10L;
++        }
++        return Math.min(pageSize, 200);
++    }
 +
 +    /** 只有分页参数的请求 */
 +    public static class PageQuery {
@@ -7166,13 +7383,14 @@ index 0000000..95c6b37
 +}
 diff --git a/vates-server/src/main/java/com/vates/server/service/TreeHoleService.java b/vates-server/src/main/java/com/vates/server/service/TreeHoleService.java
 new file mode 100644
-index 0000000..c61609f
+index 0000000..9b82675
 --- /dev/null
 +++ b/vates-server/src/main/java/com/vates/server/service/TreeHoleService.java
-@@ -0,0 +1,156 @@
+@@ -0,0 +1,171 @@
 +package com.vates.server.service;
 +
 +import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
++import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 +import com.vates.server.common.AnonymousAvatars;
 +import com.vates.server.common.ApiException;
 +import com.vates.server.common.UserDisplayNames;
@@ -7231,7 +7449,22 @@ index 0000000..c61609f
 +
 +    /** 树洞列表：nickname 为展示字段，按 user_id 关联用户实时补齐；邮箱只在后台可见 */
 +    public List<TreeHole> list() {
-+        List<TreeHole> list = treeHoleMapper.selectList(new QueryWrapper<TreeHole>().orderByDesc("create_time"));
++        List<TreeHole> list = treeHoleMapper.selectList(new QueryWrapper<TreeHole>()
++                .orderByDesc("create_time").orderByDesc("id"));
++        fillDisplayNames(list);
++        return list;
++    }
++
++    /** 树洞分页：口径与 list() 完全一致，供前台分批加载 */
++    public Page<TreeHole> page(long current, long size) {
++        Page<TreeHole> page = treeHoleMapper.selectPage(new Page<>(current, size), new QueryWrapper<TreeHole>()
++                .orderByDesc("create_time").orderByDesc("id"));
++        fillDisplayNames(page.getRecords());
++        return page;
++    }
++
++    /** 补齐展示昵称并清空邮箱（前台不可见） */
++    private void fillDisplayNames(List<TreeHole> list) {
 +        Map<Long, SysUser> userMap = new HashMap<>();
 +        List<Long> userIds = list.stream().map(TreeHole::getUserId).filter(Objects::nonNull).distinct()
 +                .collect(Collectors.toList());
@@ -7246,7 +7479,6 @@ index 0000000..c61609f
 +            // 邮箱只给后台看，前台列表不返回
 +            treeHole.setEmail(null);
 +        }
-+        return list;
 +    }
 +
 +    /** 保存树洞（游客可用；头像只由服务端决定，忽略客户端传入） */
@@ -7327,10 +7559,26 @@ index 0000000..c61609f
 +    }
 +}
 diff --git a/vates-server/src/main/resources/application.yml b/vates-server/src/main/resources/application.yml
-index 32fd1bc..b8af03d 100644
+index 32fd1bc..95d9070 100644
 --- a/vates-server/src/main/resources/application.yml
 +++ b/vates-server/src/main/resources/application.yml
-@@ -36,6 +36,11 @@ mybatis-plus:
+@@ -27,6 +27,15 @@ spring:
+     # 前端 getDateDiff 需要 "yyyy-MM-dd HH:mm" 格式的字符串
+     date-format: yyyy-MM-dd HH:mm
+     time-zone: Asia/Shanghai
++  mvc:
++    # 未匹配到任何路由时抛出 NoHandlerFoundException，由 GlobalExceptionHandler 返回 HTTP 404 + code=404；
++    # 否则请求会落到鉴权拦截器，被当成未登录返回 code=300
++    throw-exception-if-no-handler-found: true
++  web:
++    resources:
++      # 关闭 classpath 静态资源兜底映射，否则未知路径会被 /** 资源处理器接住，404 判定失效；
++      # 上传文件仍由 WebMvcConfig 显式注册的 /resource/file/** 提供，不受影响
++      add-mappings: false
+ 
+ mybatis-plus:
+   configuration:
+@@ -36,6 +45,11 @@ mybatis-plus:
      log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
  
  vates:
@@ -7342,7 +7590,7 @@ index 32fd1bc..b8af03d 100644
    # 上传文件在磁盘上的根目录（/resource/upload 落盘位置），会自动创建
    upload-base-dir: ./resource
    # 上传文件对外访问地址前缀，与下方 resource-handler 映射保持一致
-@@ -119,3 +124,23 @@ vates:
+@@ -119,3 +133,23 @@ vates:
      page-delay-ms: 1000
      # 详情请求之间的等待（毫秒）
      detail-delay-ms: 600
@@ -7744,3 +7992,17 @@ index 4f0e072..f97afc6 100644
          when(treeHoleMapper.insert(any(TreeHole.class))).thenReturn(1);
  
          JsonNode body = perform(webInfoMockMvc, post("/webInfo/saveTreeHole")
+diff --git a/vates-ui-v3/src/views/AboutView.vue b/vates-ui-v3/src/views/AboutView.vue
+index 0e28961..5b7c129 100644
+--- a/vates-ui-v3/src/views/AboutView.vue
++++ b/vates-ui-v3/src/views/AboutView.vue
+@@ -408,7 +408,8 @@
+                     </div>
+                   </li>
+ 
+-                  <li class="server-metric server-metric--plain">
++                  <!-- 系统版本/内核已从接口移除（避免暴露机器指纹），取不到就不渲染这张卡片 -->
++                  <li v-if="systemSubtitle" class="server-metric server-metric--plain">
+                     <span class="server-metric-icon" aria-hidden="true">
+                       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                            stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
