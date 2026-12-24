@@ -53,7 +53,9 @@ function setMeta(selector, attr, value) {
  * webInfo 变化（后台改了标签页标题）时，布局组件也用当前路由再调一次。
  */
 export function applyDocumentMeta(route, webInfo) {
-  if (typeof document === "undefined") {
+  if (typeof document === "undefined" || !route || !route.name) {
+    // 首帧时路由可能还没解析完（START_LOCATION 只有 path="/"、没有 name），
+    // 此时不能写标题，否则会把首屏 HTML 里的路由标题覆盖成站点标题
     return;
   }
   const page = resolvePageMeta(route);

@@ -181,6 +181,10 @@
     },
 
     watch: {
+      // 路由切换后按当前路由重写标题，保证后台每个页签也是「页面名 · 站点名」
+      "$route.path"() {
+        applyDocumentMeta(this.$route, this.$store.state.webInfo);
+      },
       // 浏览器标题与前台同源：标签页标题 → 站点名称；变化时按当前路由重新拼一次
       documentTitle: {
         immediate: true,

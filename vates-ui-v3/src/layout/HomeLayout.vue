@@ -828,6 +828,9 @@
       // 前台路由切换时上报一次访问（站点统计的页面排行、设备与来源依赖该数据）
       '$route.path'() {
         this.reportVisit()
+        // 路由标题优先：路由解析完成后按当前路由重写标题与描述，
+        // 避免站点信息返回时把「页面名 · 站点名」覆盖成站点名
+        applyDocumentMeta(this.$route, this.$store.state.webInfo)
         this.$nextTick(() => this.updateHeaderOnImage())
       },
       // 站点 LOGO 地址变更后重新尝试加载图片

@@ -1,3 +1,16 @@
+diff --git a/vates-ui-v3/package.json b/vates-ui-v3/package.json
+index 83736bd..6960506 100644
+--- a/vates-ui-v3/package.json
++++ b/vates-ui-v3/package.json
+@@ -4,7 +4,7 @@
+   "private": true,
+   "scripts": {
+     "serve": "cross-env NODE_OPTIONS=--openssl-legacy-provider vue-cli-service serve",
+-    "build": "cross-env NODE_OPTIONS=--openssl-legacy-provider vue-cli-service build",
++    "build": "cross-env NODE_OPTIONS=--openssl-legacy-provider vue-cli-service build && node scripts/gen-static-shells.js",
+     "lint": "eslint --ext .js,.vue src"
+   },
+   "dependencies": {
 diff --git a/vates-ui-v3/public/robots.txt b/vates-ui-v3/public/robots.txt
 new file mode 100644
 index 0000000..fe96928
@@ -7,6 +20,326 @@ index 0000000..fe96928
 +User-agent: *
 +Allow: /
 +Sitemap: https://jsnws.com/sitemap.xml
+diff --git a/vates-ui-v3/scripts/gen-static-shells.js b/vates-ui-v3/scripts/gen-static-shells.js
+new file mode 100644
+index 0000000..7002656
+--- /dev/null
++++ b/vates-ui-v3/scripts/gen-static-shells.js
+@@ -0,0 +1,69 @@
++#!/usr/bin/env node
++/**
++ * 构建后为静态路由生成 HTML 壳。
++ *
++ * 做法：把 dist/index.html 复制到 dist/<route>/index.html，只替换 title、description
++ * 与 og:title / og:description / og:url 三项，脚本、样式与结构原样保留，SPA 行为不变；
++ * 爬虫请求 /about 时由 nginx 命中 dist/about/index.html，不执行 JS 也能拿到正确标题。
++ *
++ * 数据源与运行时共用 src/assets/data/page-meta.json：
++ * - pages 里 shell !== false 的路径参与生成（后台页面、登录页、维护页不生成，避免被索引）；
++ * - 根路径直接改写 dist/index.html 自身。
++ *
++ * 任一路由在 pages 中缺失时只跳过，不影响构建结果。
++ */
++const fs = require("fs");
++const path = require("path");
++
++const root = path.resolve(__dirname, "..");
++const distDir = path.join(root, "dist");
++const metaPath = path.join(root, "src/assets/data/page-meta.json");
++
++if (!fs.existsSync(distDir)) {
++  console.error("[shells] 找不到 dist 目录，跳过静态壳生成");
++  process.exit(1);
++}
++
++const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
++const indexPath = path.join(distDir, "index.html");
++if (!fs.existsSync(indexPath)) {
++  console.error("[shells] 找不到 dist/index.html，跳过静态壳生成");
++  process.exit(1);
++}
++
++function esc(value) {
++  return String(value)
++    .replace(/&/g, "&amp;")
++    .replace(/</g, "&lt;")
++    .replace(/>/g, "&gt;")
++    .replace(/"/g, "&quot;");
++}
++
++function buildHtml(template, routePath, entry) {
++  const title = routePath === "/" ? meta.site.title : entry.title + " · " + meta.site.title;
++  const description = entry.description || meta.site.description;
++  const url = meta.ogUrl + routePath;
++  return template
++    .replace(/<title>[\s\S]*?<\/title>/, "<title>" + esc(title) + "</title>")
++    .replace(/(<meta name="description" content=")[^"]*(")/, "$1" + esc(description) + "$2")
++    .replace(/(<meta property="og:title" content=")[^"]*(")/, "$1" + esc(title) + "$2")
++    .replace(/(<meta property="og:description" content=")[^"]*(")/, "$1" + esc(description) + "$2")
++    .replace(/(<meta property="og:url" content=")[^"]*(")/, "$1" + esc(url) + "$2");
++}
++
++const template = fs.readFileSync(indexPath, "utf8");
++fs.writeFileSync(indexPath, buildHtml(template, "/", meta.pages["/"] || {}));
++
++let count = 0;
++Object.keys(meta.pages).forEach((routePath) => {
++  const entry = meta.pages[routePath];
++  if (routePath === "/" || !entry || entry.shell === false) {
++    return;
++  }
++  const dir = path.join(distDir, routePath.replace(/^\//, ""));
++  fs.mkdirSync(dir, { recursive: true });
++  fs.writeFileSync(path.join(dir, "index.html"), buildHtml(template, routePath, entry));
++  count++;
++});
++
++console.log("[shells] 已生成 " + count + " 个静态路由 HTML 壳，根 index.html 的标题与描述已同步");
+diff --git a/vates-ui-v3/src/assets/data/page-meta.json b/vates-ui-v3/src/assets/data/page-meta.json
+new file mode 100644
+index 0000000..3720f11
+--- /dev/null
++++ b/vates-ui-v3/src/assets/data/page-meta.json
+@@ -0,0 +1,239 @@
++{
++  "site": {
++    "title": "Vates",
++    "description": "Vates 的个人网站，记录生活与技术的点滴。这里有日常随笔、阅读笔记与项目复盘，也有 Java、SpringBoot、Vue3、MySQL 的开发实践，把值得留存的片段安静写下来。"
++  },
++  "ogUrl": "https://jsnws.com",
++  "pages": {
++    "/": {
++      "title": "首页",
++      "description": "Vates 的个人博客首页，最新文章、推荐阅读与站点动态。"
++    },
++    "/categories": {
++      "title": "分类",
++      "description": "按分类浏览站内全部文章。"
++    },
++    "/tags": {
++      "title": "标签",
++      "description": "按标签浏览站内全部文章。"
++    },
++    "/sort": {
++      "title": "文章列表",
++      "description": "站内全部文章列表，支持按分类与标签筛选。"
++    },
++    "/archive": {
++      "title": "归档",
++      "description": "按时间归档浏览历史文章。"
++    },
++    "/graph": {
++      "title": "关系图",
++      "description": "文章与分类标签的关系图，直观查看内容结构。"
++    },
++    "/jotting": {
++      "title": "随笔",
++      "description": "短句、随记与生活片段。"
++    },
++    "/favorite": {
++      "title": "友链",
++      "description": "友情链接与本站友链信息，欢迎交换链接。"
++    },
++    "/anime": {
++      "title": "追番",
++      "description": "Bilibili 追番记录与番剧进度。"
++    },
++    "/sponsor": {
++      "title": "赞赏",
++      "description": "赞赏记录与支持本站的方式。"
++    },
++    "/travel": {
++      "title": "旅行",
++      "description": "旅行相册与足迹记录。"
++    },
++    "/message": {
++      "title": "留言",
++      "description": "留言板与树洞留言，欢迎留下想说的话。"
++    },
++    "/wall": {
++      "title": "留言墙",
++      "description": "卡片墙形式的留言，把想说的话钉在墙上。"
++    },
++    "/about": {
++      "title": "关于",
++      "description": "关于我与这个站点：技术栈、服务器状态与联系方式。"
++    },
++    "/moments": {
++      "title": "朋友圈",
++      "description": "友链站点的最新动态聚合。"
++    },
++    "/analytics": {
++      "title": "统计",
++      "description": "站点访问与内容数据统计。"
++    },
++    "/user": {
++      "title": "个人中心",
++      "description": "账号登录与个人资料管理。"
++    },
++    "/changelog": {
++      "title": "更新公告",
++      "description": "站点更新公告与版本变更记录。"
++    },
++    "/blog-log": {
++      "title": "博客日志",
++      "description": "站点的开发与维护日志。"
++    },
++    "/devices": {
++      "title": "我的设备",
++      "description": "当前账号的设备与最近活跃记录。"
++    },
++    "/rss": {
++      "title": "RSS 订阅",
++      "description": "本站 RSS 订阅源与使用说明。"
++    },
++    "/atom": {
++      "title": "Atom 订阅",
++      "description": "本站 Atom 订阅源与使用说明。"
++    },
++    "/welcome": {
++      "title": "仪表盘",
++      "description": "站长后台 · 站点概览",
++      "shell": false
++    },
++    "/main": {
++      "title": "数据统计",
++      "description": "站长后台 · 数据统计",
++      "shell": false
++    },
++    "/postList": {
++      "title": "文章管理",
++      "description": "站长后台 · 文章管理",
++      "shell": false
++    },
++    "/postEdit": {
++      "title": "文章编辑",
++      "description": "站长后台 · 文章编辑",
++      "shell": false
++    },
++    "/sortList": {
++      "title": "分类管理",
++      "description": "站长后台 · 分类与标签管理",
++      "shell": false
++    },
++    "/labelList": {
++      "title": "分类管理",
++      "description": "站长后台 · 分类与标签管理",
++      "shell": false
++    },
++    "/resourceList": {
++      "title": "资源管理",
++      "description": "站长后台 · 资源管理",
++      "shell": false
++    },
++    "/animeList": {
++      "title": "哔哩哔哩",
++      "description": "站长后台 · 追番管理",
++      "shell": false
++    },
++    "/musicList": {
++      "title": "音乐管理",
++      "description": "站长后台 · 音乐管理",
++      "shell": false
++    },
++    "/deviceList": {
++      "title": "我的设备",
++      "description": "站长后台 · 设备管理",
++      "shell": false
++    },
++    "/friendList": {
++      "title": "友链管理",
++      "description": "站长后台 · 友链管理",
++      "shell": false
++    },
++    "/sponsorList": {
++      "title": "赞助记录",
++      "description": "站长后台 · 赞助记录",
++      "shell": false
++    },
++    "/photoList": {
++      "title": "相片管理",
++      "description": "站长后台 · 相片管理",
++      "shell": false
++    },
++    "/interaction": {
++      "title": "互动管理",
++      "description": "站长后台 · 评论与留言管理",
++      "shell": false
++    },
++    "/commentList": {
++      "title": "互动管理",
++      "description": "站长后台 · 评论与留言管理",
++      "shell": false
++    },
++    "/treeHoleList": {
++      "title": "互动管理",
++      "description": "站长后台 · 评论与留言管理",
++      "shell": false
++    },
++    "/barrageList": {
++      "title": "互动管理",
++      "description": "站长后台 · 评论与留言管理",
++      "shell": false
++    },
++    "/userList": {
++      "title": "用户管理",
++      "description": "站长后台 · 用户管理",
++      "shell": false
++    },
++    "/webEdit": {
++      "title": "网站设置",
++      "description": "站长后台 · 网站设置",
++      "shell": false
++    },
++    "/configList": {
++      "title": "配置管理",
++      "description": "站长后台 · 配置管理",
++      "shell": false
++    },
++    "/navManage": {
++      "title": "导航管理",
++      "description": "站长后台 · 导航管理",
++      "shell": false
++    },
++    "/emailConfig": {
++      "title": "邮箱配置",
++      "description": "站长后台 · 邮箱配置",
++      "shell": false
++    },
++    "/verify": {
++      "title": "后台登录",
++      "description": "站长后台登录入口",
++      "shell": false
++    },
++    "/maintenance": {
++      "title": "维护中",
++      "description": "站点正在维护，稍后回来。",
++      "shell": false
++    }
++  },
++  "names": {
++    "article": {
++      "title": "文章",
++      "description": "文章正文与评论。"
++    },
++    "category": {
++      "title": "分类",
++      "description": "按分类浏览站内全部文章。"
++    },
++    "tag": {
++      "title": "标签",
++      "description": "按标签浏览站内全部文章。"
++    },
++    "travel-album": {
++      "title": "旅行相册",
++      "description": "旅行相册与足迹记录。"
++    },
++    "not-found": {
++      "title": "页面不存在",
++      "description": "你访问的页面不存在或已被移动。"
++    }
++  }
++}
 diff --git a/vates-ui-v3/src/components/about/AnalyticsPanel.vue b/vates-ui-v3/src/components/about/AnalyticsPanel.vue
 index 7d02cf4..ab10bbe 100644
 --- a/vates-ui-v3/src/components/about/AnalyticsPanel.vue
@@ -6412,11 +6745,113 @@ index 7e7a132..3fd299b 100644
          } else if (this.storeType === "qiniu") {
            const xhr = new XMLHttpRequest();
            xhr.open('get', this.$constant.baseURL + "/qiniu/getUpToken?key=" + key, false);
+diff --git a/vates-ui-v3/src/layout/AdminLayout.vue b/vates-ui-v3/src/layout/AdminLayout.vue
+index 0d4e81d..2a767b4 100644
+--- a/vates-ui-v3/src/layout/AdminLayout.vue
++++ b/vates-ui-v3/src/layout/AdminLayout.vue
+@@ -30,6 +30,8 @@
+   import AppSidebar from "../components/admin/Sidebar.vue";
+   import { fetchWebInfo } from "../utils/siteInfo";
+   import { resolveSiteName, resolveSiteTabTitle } from "../utils/siteBrand";
++  import { applyDocumentMeta } from "../utils/pageMeta";
++  import pageMeta from "../assets/data/page-meta.json";
+   import { getCurrentInstance } from "vue";
+   import {
+     ChatDotRound,
+@@ -142,31 +144,11 @@
+     UserFilled
+   };
+ 
+-  // 顶栏面包屑标题
+-  const PAGE_TITLES = {
+-    "/welcome": "仪表盘",
+-    "/main": "数据统计",
+-    "/postList": "文章管理",
+-    "/postEdit": "文章编辑",
+-    "/sortList": "分类管理",
+-    "/resourceList": "资源管理",
+-    "/animeList": "哔哩哔哩",
+-    "/musicList": "音乐管理",
+-    "/deviceList": "我的设备",
+-    "/friendList": "友链管理",
+-    "/sponsorList": "赞助记录",
+-    "/photoList": "相片管理",
+-    "/interaction": "互动管理",
+-    "/commentList": "互动管理",
+-    "/treeHoleList": "互动管理",
+-    "/barrageList": "互动管理",
+-    "/labelList": "分类管理",
+-    "/userList": "用户管理",
+-    "/webEdit": "网站设置",
+-    "/configList": "配置管理",
+-    "/navManage": "导航管理",
+-    "/emailConfig": "邮箱配置"
+-  };
++  // 顶栏面包屑标题：与页面元信息（page-meta.json）同源，避免两处维护同一份标题
++  const PAGE_TITLES = Object.keys(pageMeta.pages).reduce((acc, path) => {
++    acc[path] = pageMeta.pages[path].title;
++    return acc;
++  }, {});
+ 
+   export default {
+     name: "AdminLayout",
+@@ -199,11 +181,16 @@
+     },
+ 
+     watch: {
++      // 路由切换后按当前路由重写标题，保证后台每个页签也是「页面名 · 站点名」
++      "$route.path"() {
++        applyDocumentMeta(this.$route, this.$store.state.webInfo);
++      },
++      // 浏览器标题与前台同源：标签页标题 → 站点名称；变化时按当前路由重新拼一次
+       documentTitle: {
+         immediate: true,
+         handler(title) {
+           if (!this.$common.isEmpty(title)) {
+-            document.title = title;
++            applyDocumentMeta(this.$route, this.$store.state.webInfo);
+           }
+         }
+       }
 diff --git a/vates-ui-v3/src/layout/HomeLayout.vue b/vates-ui-v3/src/layout/HomeLayout.vue
-index c93432b..74110da 100644
+index c93432b..359583f 100644
 --- a/vates-ui-v3/src/layout/HomeLayout.vue
 +++ b/vates-ui-v3/src/layout/HomeLayout.vue
-@@ -1269,7 +1269,7 @@
+@@ -277,6 +277,7 @@
+   import { pageOpenState } from '../utils/pageOpen'
+   import { fetchWebInfo } from '../utils/siteInfo'
+   import { afterFirstPaint } from '../utils/afterPaint'
++  import { applyDocumentMeta } from '../utils/pageMeta'
+   import NavDropdown from '../components/common/NavDropdown.vue'
+   import ThemeToggle from '../components/common/ThemeToggle.vue'
+   import BilibiliSolidIcon from '../components/common/BilibiliSolidIcon'
+@@ -827,6 +828,9 @@
+       // 前台路由切换时上报一次访问（站点统计的页面排行、设备与来源依赖该数据）
+       '$route.path'() {
+         this.reportVisit()
++        // 路由标题优先：路由解析完成后按当前路由重写标题与描述，
++        // 避免站点信息返回时把「页面名 · 站点名」覆盖成站点名
++        applyDocumentMeta(this.$route, this.$store.state.webInfo)
+         this.$nextTick(() => this.updateHeaderOnImage())
+       },
+       // 站点 LOGO 地址变更后重新尝试加载图片
+@@ -840,12 +844,13 @@
+           document.documentElement.classList.toggle('avatar-glow', !!enabled)
+         }
+       },
+-      // 浏览器标签标题：后台可单独配置（web_info.tab_title），不与站点名称共用
++      // 浏览器标签标题：后台可单独配置（web_info.tab_title），
++      // 变化时按当前路由重拼「页面名 · 标签页标题」，路由切换由 router.afterEach 统一处理
+       documentTitle: {
+         immediate: true,
+         handler(title) {
+           if (!this.$common.isEmpty(title)) {
+-            document.title = title
++            applyDocumentMeta(this.$route, this.$store.state.webInfo)
+           }
+         }
+       },
+@@ -1269,7 +1274,7 @@
        },
  
        logout() {
@@ -6425,7 +6860,7 @@ index c93432b..74110da 100644
            .then((res) => {
            })
            .catch((error) => {
-@@ -1303,7 +1303,7 @@
+@@ -1303,7 +1308,7 @@
              referrer = ''
            }
          }
@@ -6434,7 +6869,7 @@ index c93432b..74110da 100644
            .catch(() => {
            })
        },
-@@ -1325,7 +1325,7 @@
+@@ -1325,7 +1330,7 @@
        },
        // 站长信息（头像卡片上的站长名称）：站点信息里没有站长姓名字段，取站长账号的昵称
        getBossInfo() {
@@ -6443,7 +6878,7 @@ index c93432b..74110da 100644
            .then((res) => {
              this.$store.commit('loadBossInfo', this.$common.isEmpty(res.data) ? {} : res.data)
            })
-@@ -1335,7 +1335,7 @@
+@@ -1335,7 +1340,7 @@
            })
        },
        getSysConfig() {
@@ -6452,7 +6887,7 @@ index c93432b..74110da 100644
            .then((res) => {
              if (!this.$common.isEmpty(res.data)) {
                this.$store.commit('loadSysConfig', res.data)
-@@ -1372,7 +1372,7 @@
+@@ -1372,7 +1377,7 @@
          // 不再从静态资源加载旧的 King-font，避免多下载一份用不到的字库
        },
        getSortInfo() {
@@ -6461,6 +6896,27 @@ index c93432b..74110da 100644
            .then((res) => {
              if (!this.$common.isEmpty(res.data)) {
                this.$store.commit('loadSortInfo', res.data)
+diff --git a/vates-ui-v3/src/router/index.js b/vates-ui-v3/src/router/index.js
+index 559a21b..efd9010 100644
+--- a/vates-ui-v3/src/router/index.js
++++ b/vates-ui-v3/src/router/index.js
+@@ -4,6 +4,7 @@ import { pageOpenState, isHistoryPop } from '../utils/pageOpen'
+ import store from '../store'
+ import constant from '../utils/constant'
+ import { fetchWebInfo, readMaintenanceFlag } from '../utils/siteInfo'
++import { applyDocumentMeta } from '../utils/pageMeta'
+ 
+ // 公开站点外壳
+ const HomeLayout = () => import('../layout/HomeLayout.vue')
+@@ -575,6 +576,8 @@ router.afterEach((to) => {
+   if (!isAdminArea && to.path !== '/verify') {
+     clearAdminEntry()
+   }
++  // 每个路由（含后台、维护页、404）都写一次标题与描述，来源见 assets/data/page-meta.json
++  applyDocumentMeta(to, store.state.webInfo)
+ })
+ 
+ export default router
 diff --git a/vates-ui-v3/src/utils/article.js b/vates-ui-v3/src/utils/article.js
 index 60cd2df..de4ec1e 100644
 --- a/vates-ui-v3/src/utils/article.js
@@ -6526,11 +6982,185 @@ index 045b52d..146a963 100644
        .catch((error) => {
          that.$message({
            message: error.message,
+diff --git a/vates-ui-v3/src/utils/pageMeta.js b/vates-ui-v3/src/utils/pageMeta.js
+new file mode 100644
+index 0000000..7f8cb8b
+--- /dev/null
++++ b/vates-ui-v3/src/utils/pageMeta.js
+@@ -0,0 +1,69 @@
++/**
++ * 页面元信息：路由标题与描述的唯一来源。
++ *
++ * - 运行时：router.afterEach 调 applyDocumentMeta，保证每个路由都写 document.title 与 description，
++ *   并同步 og:title / og:description / og:url；
++ * - 构建时：scripts/gen-static-shells.js 读同一份 src/assets/data/page-meta.json，
++ *   为静态路由生成带正确标题/描述的 index.html 副本，爬虫不必执行 JS 也能拿到标题。
++ *
++ * 标题统一按「页面名 · 标签页标题」拼接，首页只用标签页标题；标签页标题来自后台
++ * 「网站设置」的 tabTitle，未配置时回落到站点名称（见 utils/siteBrand.js）。
++ */
++import pageMeta from "../assets/data/page-meta.json";
++import { resolveSiteTabTitle } from "./siteBrand";
++
++/** 取路由对应的元信息：优先精确路径，其次路由名（动态路由如 /article/:slug） */
++export function resolvePageMeta(route) {
++  if (!route) {
++    return {};
++  }
++  return pageMeta.pages[route.path] || pageMeta.names[route.name] || {};
++}
++
++/** 拼最终标题：首页/无条目用标签页标题，其余为「页面名 · 标签页标题」 */
++export function resolvePageTitle(route, webInfo) {
++  const base = resolveSiteTabTitle(webInfo) || pageMeta.site.title;
++  const page = resolvePageMeta(route);
++  if (!page.title || (route && route.path === "/")) {
++    return base;
++  }
++  return page.title + " · " + base;
++}
++
++/** 改写入已存在的 meta 标签，匹配不到就补一个，避免重复标签 */
++function setMeta(selector, attr, value) {
++  if (typeof document === "undefined" || !value) {
++    return;
++  }
++  let tag = document.head.querySelector(selector);
++  if (!tag) {
++    tag = document.createElement("meta");
++    const matched = selector.match(/\[([\w:-]+)="([^"]+)"\]/);
++    if (!matched) {
++      return;
++    }
++    tag.setAttribute(matched[1], matched[2]);
++    document.head.appendChild(tag);
++  }
++  tag.setAttribute(attr, value);
++}
++
++/**
++ * 路由切换后同步浏览器标题与分享信息。
++ * webInfo 变化（后台改了标签页标题）时，布局组件也用当前路由再调一次。
++ */
++export function applyDocumentMeta(route, webInfo) {
++  if (typeof document === "undefined" || !route || !route.name) {
++    // 首帧时路由可能还没解析完（START_LOCATION 只有 path="/"、没有 name），
++    // 此时不能写标题，否则会把首屏 HTML 里的路由标题覆盖成站点标题
++    return;
++  }
++  const page = resolvePageMeta(route);
++  const title = resolvePageTitle(route, webInfo);
++  const description = page.description || pageMeta.site.description;
++  document.title = title;
++  setMeta('meta[name="description"]', "content", description);
++  setMeta('meta[property="og:title"]', "content", title);
++  setMeta('meta[property="og:description"]', "content", description);
++  setMeta('meta[property="og:url"]', "content", pageMeta.ogUrl + (route && route.path ? route.path : "/"));
++}
+diff --git a/vates-ui-v3/src/utils/sharedGet.js b/vates-ui-v3/src/utils/sharedGet.js
+index 0dd15b9..6523d26 100644
+--- a/vates-ui-v3/src/utils/sharedGet.js
++++ b/vates-ui-v3/src/utils/sharedGet.js
+@@ -7,26 +7,28 @@ const inflight = new Map()
+ const resolved = new Map()
+ const DEFAULT_TTL = 15000
+ 
+-export function sharedGet(http, url, ttl = DEFAULT_TTL) {
++export function sharedGet(http, url, params = {}, ttl = DEFAULT_TTL) {
+   const now = Date.now()
+-  const hit = resolved.get(url)
++  // 同一接口不同参数（如分页 pageNum/pageSize）必须分开缓存，否则会拿到别的页的数据
++  const key = Object.keys(params || {}).length ? url + "?" + JSON.stringify(params) : url
++  const hit = resolved.get(key)
+   if (hit && now - hit.time < ttl) {
+     return Promise.resolve(hit.res)
+   }
+-  const pending = inflight.get(url)
++  const pending = inflight.get(key)
+   if (pending) {
+     return pending
+   }
+-  const request = http.get(url)
++  const request = http.get(url, params)
+     .then((res) => {
+-      inflight.delete(url)
+-      resolved.set(url, {time: Date.now(), res})
++      inflight.delete(key)
++      resolved.set(key, {time: Date.now(), res})
+       return res
+     })
+     .catch((error) => {
+-      inflight.delete(url)
++      inflight.delete(key)
+       throw error
+     })
+-  inflight.set(url, request)
++  inflight.set(key, request)
+   return request
+ }
+diff --git a/vates-ui-v3/src/utils/siteBackground.js b/vates-ui-v3/src/utils/siteBackground.js
+index bebb7b3..e1e0b73 100644
+--- a/vates-ui-v3/src/utils/siteBackground.js
++++ b/vates-ui-v3/src/utils/siteBackground.js
+@@ -7,9 +7,6 @@ export const DEFAULT_BACKGROUND = '/images/home-default-bg.webp'
+ 
+ const LEGACY_DEFAULT_BACKGROUND = '/images/home-default-bg.jpg'
+ 
+-// 首页 hero 是否已经展示过一次：本地没有标记即视为首次访问
+-const HERO_VISITED_KEY = 'vatesHeroBackgroundVisited'
+-
+ function normalize(url) {
+   return url === LEGACY_DEFAULT_BACKGROUND ? DEFAULT_BACKGROUND : url
+ }
+@@ -34,33 +31,3 @@ export function pickSiteBackground(webInfo = {}, fallback = DEFAULT_BACKGROUND)
+   }
+   return normalize(configured) || fallback
+ }
+-
+-/**
+- * 首页 hero 背景：首次访问固定展示后台「品牌素材 → 背景图」配置的那张，
+- * 之后（刷新/再次进入）才走随机背景。判断是同步的，首帧直接拿到最终图，
+- * 不会先渲染随机图再换回默认图。
+- */
+-export function pickHeroBackground(webInfo = {}, fallback = DEFAULT_BACKGROUND) {
+-  if (hasVisitedHero()) {
+-    return pickSiteBackground(webInfo, fallback)
+-  }
+-  const configured = hasValue(webInfo.backgroundImage) ? normalize(String(webInfo.backgroundImage).trim()) : ''
+-  return configured || fallback
+-}
+-
+-/** 标记首页 hero 已展示过：之后的访问走随机背景 */
+-export function markHeroVisited() {
+-  try {
+-    localStorage.setItem(HERO_VISITED_KEY, '1')
+-  } catch (e) {
+-    // 隐私模式等写入失败只会让下次仍显示默认图，不影响本次渲染
+-  }
+-}
+-
+-function hasVisitedHero() {
+-  try {
+-    return localStorage.getItem(HERO_VISITED_KEY) === '1'
+-  } catch (e) {
+-    return false
+-  }
+-}
 diff --git a/vates-ui-v3/src/views/AboutView.vue b/vates-ui-v3/src/views/AboutView.vue
-index 0e28961..af61c9e 100644
+index 0e28961..ca02adc 100644
 --- a/vates-ui-v3/src/views/AboutView.vue
 +++ b/vates-ui-v3/src/views/AboutView.vue
-@@ -986,7 +986,7 @@
+@@ -408,7 +408,8 @@
+                     </div>
+                   </li>
+ 
+-                  <li class="server-metric server-metric--plain">
++                  <!-- 系统信息：后端裁掉 osName 后整行不渲染，避免留下空卡片 -->
++                  <li v-if="systemSubtitle" class="server-metric server-metric--plain">
+                     <span class="server-metric-icon" aria-hidden="true">
+                       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                            stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+@@ -986,7 +987,7 @@
      methods: {
        // 友链数量：复用公开的友链列表接口，失败时不显示计数
        getFriendCount() {
@@ -6539,7 +7169,7 @@ index 0e28961..af61c9e 100644
            .then((res) => {
              this.friendCount = Array.isArray(res.data) ? res.data.length : 0;
            })
-@@ -996,7 +996,7 @@
+@@ -996,7 +997,7 @@
        },
        // 魔改日记的数据源：博客日志（changelog 表），取不到时保持为空、卡片不渲染
        getBlogLog() {
@@ -6548,7 +7178,7 @@ index 0e28961..af61c9e 100644
            .then((res) => {
              this.blogLogList = Array.isArray(res.data) ? res.data : [];
            })
-@@ -1055,7 +1055,7 @@
+@@ -1055,7 +1056,7 @@
          if (!silent) {
            this.serverStatus = "checking";
          }
@@ -6557,7 +7187,7 @@ index 0e28961..af61c9e 100644
            .then((res) => {
              const data = res && res.data ? res.data : null;
              this.serverStatus = "online";
-@@ -1131,7 +1131,7 @@
+@@ -1131,7 +1132,7 @@
          return pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
        },
        getArticles() {
@@ -6717,18 +7347,151 @@ index f787d83..7730e83 100644
              this.articles = articles;
            })
 diff --git a/vates-ui-v3/src/views/ChangelogView.vue b/vates-ui-v3/src/views/ChangelogView.vue
-index 1ea8a73..55a5116 100644
+index 1ea8a73..48c8486 100644
 --- a/vates-ui-v3/src/views/ChangelogView.vue
 +++ b/vates-ui-v3/src/views/ChangelogView.vue
-@@ -154,7 +154,7 @@
+@@ -63,6 +63,14 @@
+                   <span>{{ entry.summary }}</span>
+                 </button>
+               </div>
++              <!-- 历史公告较多时按每页 20 条分页加载，点一次追加下一页 -->
++              <button v-if="hasMore"
++                      class="history-more"
++                      type="button"
++                      :disabled="loadingMore"
++                      @click="loadMore">
++                {{ loadingMore ? '加载中…' : '加载更多历史公告' }}
++              </button>
+             </section>
+           </aside>
+ 
+@@ -134,10 +142,20 @@
+       return {
+         entryList: [],
+         activeIndex: 0,
+-        loaded: false
++        loaded: false,
++        // 历史公告分页：后端带 pageNum/pageSize 时返回 Page（records/total/current/size/pages），
++        // 不带参仍是数组，这里两种结构都兼容
++        pageNum: 1,
++        pageSize: 20,
++        total: 0,
++        pages: 0,
++        loadingMore: false
+       };
+     },
+     computed: {
++      hasMore() {
++        return this.pageNum < this.pages;
++      },
+       active() {
+         return this.entryList[this.activeIndex] || null;
+       },
+@@ -153,21 +171,64 @@
+       this.getChangelog();
      },
      methods: {
-       getChangelog() {
+-      getChangelog() {
 -        sharedGet(this.$http, this.$constant.baseURL + "/webInfo/listChangelog")
-+        sharedGet(this.$http, "/webInfo/listChangelog")
++      getChangelog(pageNum = 1) {
++        const append = pageNum > 1;
++        if (append) {
++          this.loadingMore = true;
++        }
++        sharedGet(this.$http, "/webInfo/listChangelog", {pageNum: pageNum, pageSize: this.pageSize})
            .then((res) => {
-             const list = Array.isArray(res.data) ? res.data : [];
-             this.entryList = this.normalizeList(list);
+-            const list = Array.isArray(res.data) ? res.data : [];
+-            this.entryList = this.normalizeList(list);
+-            this.activeIndex = 0;
++            const payload = res ? res.data : null;
++            const list = this.pickRecords(payload);
++            this.pageNum = pageNum;
++            this.applyPagination(payload, list.length);
++            if (append) {
++              // 追加分页：保持当前选中的公告，不回到第一条
++              this.entryList = this.entryList.concat(this.normalizeList(list));
++            } else {
++              this.entryList = this.normalizeList(list);
++              this.activeIndex = 0;
++            }
+           })
+           .catch(() => {
+             // 纯静态部署时接口不可用，退回构建时随包的同一份数据，保证线上条目一致
+-            this.entryList = this.normalizeList(fallbackChangelog);
++            if (!append) {
++              this.entryList = this.normalizeList(fallbackChangelog);
++              this.activeIndex = 0;
++              this.pageNum = 1;
++              this.pages = 1;
++              this.total = this.entryList.length;
++            }
+           })
+           .finally(() => {
+             this.loaded = true;
++            this.loadingMore = false;
+           });
+       },
++      // 兼容两种返回结构：Page 取 records，老接口直接是数组
++      pickRecords(payload) {
++        if (Array.isArray(payload)) {
++          return payload;
++        }
++        return payload && Array.isArray(payload.records) ? payload.records : [];
++      },
++      // 记下分页信息；老接口（数组）没有分页字段时按「一次性全量」处理，不显示加载更多
++      applyPagination(payload, size) {
++        if (Array.isArray(payload) || !payload) {
++          this.pages = 1;
++          this.total = size;
++          return;
++        }
++        this.total = Number(payload.total) || 0;
++        const sizePerPage = Number(payload.size) || this.pageSize;
++        this.pages = Number(payload.pages) || (this.total ? Math.ceil(this.total / sizePerPage) : 1);
++      },
++      loadMore() {
++        if (this.loadingMore || !this.hasMore) {
++          return;
++        }
++        this.getChangelog(this.pageNum + 1);
++      },
+       normalizeList(list) {
+         return (Array.isArray(list) ? list : []).map((item) => {
+           return Object.assign({}, item, {
+@@ -502,6 +563,33 @@
+     line-height: var(--leading-xs);
+   }
+ 
++  /* 加载更多：与历史公告条目同一视觉，整宽、禁用态降透明度 */
++  .history-more {
++    width: 100%;
++    margin-top: .55rem;
++    padding: .6rem .75rem;
++    border: 1px dashed color-mix(in oklab, var(--cardBorder) 80%, transparent);
++    border-radius: .55rem;
++    background: none;
++    color: var(--textBlue);
++    cursor: pointer;
++    font: inherit;
++    font-size: var(--text-xs);
++    line-height: var(--leading-xs);
++    font-weight: 850;
++    transition: background .2s, border-color .2s;
++  }
++
++  .history-more:hover:not(:disabled) {
++    border-color: color-mix(in oklab, var(--themeBackground) 28%, var(--cardBorder));
++    background: color-mix(in oklab, var(--themeBackground) 8%, transparent);
++  }
++
++  .history-more:disabled {
++    opacity: .55;
++    cursor: default;
++  }
++
+   .notice-content {
+     min-width: 0;
+   }
 diff --git a/vates-ui-v3/src/views/DevicesView.vue b/vates-ui-v3/src/views/DevicesView.vue
 index 54ebcaf..6e43416 100644
 --- a/vates-ui-v3/src/views/DevicesView.vue
@@ -6765,10 +7528,50 @@ index a4624cb..8a6f754 100644
              if (!this.$common.isEmpty(res.data)) {
                this.$store.commit('loadSortInfo', res.data)
 diff --git a/vates-ui-v3/src/views/IndexView.vue b/vates-ui-v3/src/views/IndexView.vue
-index 1377adb..40e65c9 100644
+index 1377adb..4dcc15f 100644
 --- a/vates-ui-v3/src/views/IndexView.vue
 +++ b/vates-ui-v3/src/views/IndexView.vue
-@@ -299,7 +299,7 @@
+@@ -9,7 +9,7 @@
+       </template>
+       <!-- 内容页面 -->
+       <template #body>
+-        <!-- 首页图片 -->
++        <!-- 首页图片：固定使用本地默认背景图，不再参与随机背景 -->
+         <el-image class="background-image-index my-animation-hero-fade"
+                   v-once
+                   loading="eager"
+@@ -163,7 +163,7 @@
+   import MyAside from "../components/common/MyAside.vue";
+   import ArchiveSidebar from "../components/common/ArchiveSidebar.vue";
+   import { afterFirstPaint } from "../utils/afterPaint";
+-  import { pickHeroBackground, markHeroVisited } from "../utils/siteBackground";
++  import { DEFAULT_BACKGROUND } from "../utils/siteBackground";
+ 
+   export default {
+     components: {
+@@ -199,8 +199,8 @@
+           "author": "",
+           "category": ""
+         },
+-        // 首屏背景：created 里定稿，首次访问是后台配置的默认图，之后是随机背景
+-        indexBackground: "",
++        // 首屏背景：固定用本地默认图，后台「随机背景」配置不再影响首页
++        indexBackground: DEFAULT_BACKGROUND,
+         articles: [],
+         homeArticles: []
+       };
+@@ -210,9 +210,7 @@
+ 
+     created() {
+       // 首屏是背景与标题：诗句保留（直接决定首屏文字），文章流等首帧后再取
+-      // 背景要在首帧前定稿，避免先渲染随机图再换回默认图
+-      this.indexBackground = pickHeroBackground(this.$store.state.webInfo);
+-      markHeroVisited();
++      // 背景固定为本地默认图（data 里已定稿，不依赖站点信息接口），首帧即为最终图
+       this.getGuShi();
+       afterFirstPaint(() => {
+         this.getHomeArticles();
+@@ -299,7 +297,7 @@
        },
  
        async getArticles() {
@@ -6777,7 +7580,7 @@ index 1377adb..40e65c9 100644
            .then((res) => {
              if (!this.$common.isEmpty(res.data)) {
                this.articles = this.articles.concat(res.data.records);
-@@ -315,7 +315,7 @@
+@@ -315,7 +313,7 @@
        },
        // 首页展示线上全部已发布文章：先取总数，再按总数一次性取回，不受分类或条数限制
        async getHomeArticles() {
@@ -6837,19 +7640,45 @@ index a1f6a2a..e3eb7bc 100644
                this.$message({
                  type: 'success',
 diff --git a/vates-ui-v3/src/views/MessageView.vue b/vates-ui-v3/src/views/MessageView.vue
-index 3f2b6b3..dffab37 100644
+index 3f2b6b3..1fac7f6 100644
 --- a/vates-ui-v3/src/views/MessageView.vue
 +++ b/vates-ui-v3/src/views/MessageView.vue
-@@ -81,7 +81,7 @@
+@@ -81,19 +81,23 @@
      },
      methods: {
        getTreeHole() {
 -        this.$http.get(this.$constant.baseURL + "/webInfo/listTreeHole")
-+        this.$http.get("/webInfo/listTreeHole")
++        // 弹幕只做氛围展示、没有列表交互：取第一页（较大 pageSize）即可，
++        // 后端带 pageNum/pageSize 时返回 Page，不带参仍是数组，两种都兼容
++        this.$http.get("/webInfo/listTreeHole", {pageNum: 1, pageSize: 100})
            .then((res) => {
-             if (!this.$common.isEmpty(res.data)) {
-               res.data.forEach(m => {
-@@ -130,7 +130,7 @@
+-            if (!this.$common.isEmpty(res.data)) {
+-              res.data.forEach(m => {
+-                this.barrageList.push({
+-                  id: m.id,
+-                  avatar: m.avatar,
+-                  nickname: m.nickname,
+-                  msg: m.message,
+-                  time: Math.floor(Math.random() * 5 + 10)
+-                });
++            const payload = res ? res.data : null;
++            const list = Array.isArray(payload)
++              ? payload
++              : (payload && Array.isArray(payload.records) ? payload.records : []);
++            list.forEach(m => {
++              this.barrageList.push({
++                id: m.id,
++                avatar: m.avatar,
++                nickname: m.nickname,
++                msg: m.message,
++                time: Math.floor(Math.random() * 5 + 10)
+               });
+-            }
++            });
+           })
+           .catch((error) => {
+             this.$message({
+@@ -130,7 +134,7 @@
          }
  
  
@@ -7058,19 +7887,105 @@ index 701aec1..0814c33 100644
                this.$message({
                  message: "验证码已发送，请注意查收！",
 diff --git a/vates-ui-v3/src/views/WallView.vue b/vates-ui-v3/src/views/WallView.vue
-index 849e220..ab6ed8e 100644
+index 849e220..411f066 100644
 --- a/vates-ui-v3/src/views/WallView.vue
 +++ b/vates-ui-v3/src/views/WallView.vue
-@@ -288,7 +288,7 @@
+@@ -55,6 +55,13 @@
+         <div v-else-if="!loading" class="wall-empty">
+           <p>这里还没有留言</p>
+         </div>
++
++        <!-- 分页：后端带 pageNum/pageSize 返回 Page，这里按 20 条一页追加，不打断当前筛选 -->
++        <div v-if="hasMore" class="wall-more">
++          <button type="button" class="wall-more-btn" :disabled="loadingMore" @click="loadMore">
++            {{ loadingMore ? '加载中…' : '加载更多留言' }}
++          </button>
++        </div>
+       </div>
+     </main>
+ 
+@@ -195,6 +202,9 @@
+       return {
+         loading: true,
+         messages: [],
++        // 留言墙分页：每页 20 条，追加式加载；后端返回 Page（records/total/pages）或数组都兼容
++        pagination: {pageNum: 1, pageSize: 20, total: 0, pages: 0},
++        loadingMore: false,
+         activeTab: "all",
+         viewportWidth: window.innerWidth,
+         palettes: PALETTES,
+@@ -282,25 +292,64 @@
+           list[index % total].push(item);
+         });
+         return list;
++      },
++      // 还有下一页时才显示「加载更多」
++      hasMore() {
++        return this.pagination.pageNum < this.pagination.pages;
+       }
+     },
+     methods: {
        // 留言墙数据：站内留言墙接口（树洞留言），与留言页留言板的 comment 接口不共用
-       getMessages() {
-         this.loading = true;
+-      getMessages() {
+-        this.loading = true;
 -        this.$http.get(this.$constant.baseURL + "/webInfo/listTreeHole")
-+        this.$http.get("/webInfo/listTreeHole")
++      getMessages(pageNum = 1) {
++        const append = pageNum > 1;
++        if (append) {
++          this.loadingMore = true;
++        } else {
++          this.loading = true;
++        }
++        this.$http.get("/webInfo/listTreeHole", {pageNum: pageNum, pageSize: this.pagination.pageSize})
            .then((res) => {
-             this.messages = Array.isArray(res.data) ? res.data : [];
-             this.loading = false;
-@@ -461,7 +461,7 @@
+-            this.messages = Array.isArray(res.data) ? res.data : [];
+-            this.loading = false;
++            const payload = res ? res.data : null;
++            const list = this.pickRecords(payload);
++            this.pagination.pageNum = pageNum;
++            this.applyPagination(payload, list.length);
++            this.messages = append ? this.messages.concat(list) : list;
+           })
+           .catch((error) => {
+-            this.loading = false;
+             this.$message({
+               message: error.message,
+               type: "error"
+             });
++          })
++          .finally(() => {
++            this.loading = false;
++            this.loadingMore = false;
+           });
+       },
++      // 兼容 Page 与数组两种返回：Page 取 records
++      pickRecords(payload) {
++        if (Array.isArray(payload)) {
++          return payload;
++        }
++        return payload && Array.isArray(payload.records) ? payload.records : [];
++      },
++      // 老接口（数组）没有分页字段，按一次性全量处理，不显示加载更多
++      applyPagination(payload, size) {
++        if (Array.isArray(payload) || !payload) {
++          this.pagination.pages = 1;
++          this.pagination.total = size;
++          return;
++        }
++        this.pagination.total = Number(payload.total) || 0;
++        const sizePerPage = Number(payload.size) || this.pagination.pageSize;
++        this.pagination.pages = Number(payload.pages) || (this.pagination.total ? Math.ceil(this.pagination.total / sizePerPage) : 1);
++      },
++      loadMore() {
++        if (this.loadingMore || !this.hasMore) {
++          return;
++        }
++        this.getMessages(this.pagination.pageNum + 1);
++      },
+       categoryKey(item) {
+         const keys = CATEGORIES.map((category) => category.key);
+         return item && keys.indexOf(item.category) > -1 ? item.category : "other";
+@@ -461,7 +510,7 @@
            payload.email = this.composeEmail.trim();
          }
          this.composing = true;
@@ -7079,6 +7994,42 @@ index 849e220..ab6ed8e 100644
            .then(() => {
              this.composing = false;
              this.composeOpen = false;
+@@ -1320,4 +1369,35 @@
+       padding: 14px 16px 18px;
+     }
+   }
++
++  /* 分页：加载更多按钮，居中在卡片墙下方 */
++  .wall-more {
++    display: flex;
++    justify-content: center;
++    padding: 8px 0 4px;
++  }
++
++  .wall-more-btn {
++    min-height: 40px;
++    padding: 0 22px;
++    border: 1px dashed var(--cardBorder, #d7d7d7);
++    border-radius: var(--radius-pill, 999px);
++    background: color-mix(in oklab, var(--cardBg, #fff) 70%, transparent);
++    color: var(--fontColor, #333);
++    cursor: pointer;
++    font: inherit;
++    font-size: 14px;
++    font-weight: 700;
++    transition: border-color .2s, color .2s, background .2s;
++  }
++
++  .wall-more-btn:hover:not(:disabled) {
++    border-color: var(--themeBackground, #409eff);
++    color: var(--themeBackground, #409eff);
++  }
++
++  .wall-more-btn:disabled {
++    opacity: .55;
++    cursor: default;
++  }
+ </style>
 diff --git a/vates-ui-v3/src/views/admin/AboutPageEditView.vue b/vates-ui-v3/src/views/admin/AboutPageEditView.vue
 index ffebe38..6e2b44a 100644
 --- a/vates-ui-v3/src/views/admin/AboutPageEditView.vue
