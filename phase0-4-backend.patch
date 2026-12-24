@@ -7992,17 +7992,3 @@ index 4f0e072..f97afc6 100644
          when(treeHoleMapper.insert(any(TreeHole.class))).thenReturn(1);
  
          JsonNode body = perform(webInfoMockMvc, post("/webInfo/saveTreeHole")
-diff --git a/vates-ui-v3/src/views/AboutView.vue b/vates-ui-v3/src/views/AboutView.vue
-index 0e28961..5b7c129 100644
---- a/vates-ui-v3/src/views/AboutView.vue
-+++ b/vates-ui-v3/src/views/AboutView.vue
-@@ -408,7 +408,8 @@
-                     </div>
-                   </li>
- 
--                  <li class="server-metric server-metric--plain">
-+                  <!-- 系统版本/内核已从接口移除（避免暴露机器指纹），取不到就不渲染这张卡片 -->
-+                  <li v-if="systemSubtitle" class="server-metric server-metric--plain">
-                     <span class="server-metric-icon" aria-hidden="true">
-                       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
-                            stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
