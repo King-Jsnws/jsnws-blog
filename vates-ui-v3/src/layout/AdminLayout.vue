@@ -30,6 +30,8 @@
   import AppSidebar from "../components/admin/Sidebar.vue";
   import { fetchWebInfo } from "../utils/siteInfo";
   import { resolveSiteName, resolveSiteTabTitle } from "../utils/siteBrand";
+  import { applyDocumentMeta } from "../utils/pageMeta";
+  import pageMeta from "../assets/data/page-meta.json";
   import { getCurrentInstance } from "vue";
   import {
     ChatDotRound,
@@ -142,31 +144,11 @@
     UserFilled
   };
 
-  // 顶栏面包屑标题
-  const PAGE_TITLES = {
-    "/welcome": "仪表盘",
-    "/main": "数据统计",
-    "/postList": "文章管理",
-    "/postEdit": "文章编辑",
-    "/sortList": "分类管理",
-    "/resourceList": "资源管理",
-    "/animeList": "哔哩哔哩",
-    "/musicList": "音乐管理",
-    "/deviceList": "我的设备",
-    "/friendList": "友链管理",
-    "/sponsorList": "赞助记录",
-    "/photoList": "相片管理",
-    "/interaction": "互动管理",
-    "/commentList": "互动管理",
-    "/treeHoleList": "互动管理",
-    "/barrageList": "互动管理",
-    "/labelList": "分类管理",
-    "/userList": "用户管理",
-    "/webEdit": "网站设置",
-    "/configList": "配置管理",
-    "/navManage": "导航管理",
-    "/emailConfig": "邮箱配置"
-  };
+  // 顶栏面包屑标题：与页面元信息（page-meta.json）同源，避免两处维护同一份标题
+  const PAGE_TITLES = Object.keys(pageMeta.pages).reduce((acc, path) => {
+    acc[path] = pageMeta.pages[path].title;
+    return acc;
+  }, {});
 
   export default {
     name: "AdminLayout",
@@ -199,11 +181,12 @@
     },
 
     watch: {
+      // 浏览器标题与前台同源：标签页标题 → 站点名称；变化时按当前路由重新拼一次
       documentTitle: {
         immediate: true,
         handler(title) {
           if (!this.$common.isEmpty(title)) {
-            document.title = title;
+            applyDocumentMeta(this.$route, this.$store.state.webInfo);
           }
         }
       }

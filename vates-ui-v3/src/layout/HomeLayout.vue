@@ -277,6 +277,7 @@
   import { pageOpenState } from '../utils/pageOpen'
   import { fetchWebInfo } from '../utils/siteInfo'
   import { afterFirstPaint } from '../utils/afterPaint'
+  import { applyDocumentMeta } from '../utils/pageMeta'
   import NavDropdown from '../components/common/NavDropdown.vue'
   import ThemeToggle from '../components/common/ThemeToggle.vue'
   import BilibiliSolidIcon from '../components/common/BilibiliSolidIcon'
@@ -840,12 +841,13 @@
           document.documentElement.classList.toggle('avatar-glow', !!enabled)
         }
       },
-      // 浏览器标签标题：后台可单独配置（web_info.tab_title），不与站点名称共用
+      // 浏览器标签标题：后台可单独配置（web_info.tab_title），
+      // 变化时按当前路由重拼「页面名 · 标签页标题」，路由切换由 router.afterEach 统一处理
       documentTitle: {
         immediate: true,
         handler(title) {
           if (!this.$common.isEmpty(title)) {
-            document.title = title
+            applyDocumentMeta(this.$route, this.$store.state.webInfo)
           }
         }
       },

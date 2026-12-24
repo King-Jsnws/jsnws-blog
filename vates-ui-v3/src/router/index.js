@@ -4,6 +4,7 @@ import { pageOpenState, isHistoryPop } from '../utils/pageOpen'
 import store from '../store'
 import constant from '../utils/constant'
 import { fetchWebInfo, readMaintenanceFlag } from '../utils/siteInfo'
+import { applyDocumentMeta } from '../utils/pageMeta'
 
 // 公开站点外壳
 const HomeLayout = () => import('../layout/HomeLayout.vue')
@@ -575,6 +576,8 @@ router.afterEach((to) => {
   if (!isAdminArea && to.path !== '/verify') {
     clearAdminEntry()
   }
+  // 每个路由（含后台、维护页、404）都写一次标题与描述，来源见 assets/data/page-meta.json
+  applyDocumentMeta(to, store.state.webInfo)
 })
 
 export default router

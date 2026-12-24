@@ -7,26 +7,28 @@ const inflight = new Map()
 const resolved = new Map()
 const DEFAULT_TTL = 15000
 
-export function sharedGet(http, url, ttl = DEFAULT_TTL) {
+export function sharedGet(http, url, params = {}, ttl = DEFAULT_TTL) {
   const now = Date.now()
-  const hit = resolved.get(url)
+  // 同一接口不同参数（如分页 pageNum/pageSize）必须分开缓存，否则会拿到别的页的数据
+  const key = Object.keys(params || {}).length ? url + "?" + JSON.stringify(params) : url
+  const hit = resolved.get(key)
   if (hit && now - hit.time < ttl) {
     return Promise.resolve(hit.res)
   }
-  const pending = inflight.get(url)
+  const pending = inflight.get(key)
   if (pending) {
     return pending
   }
-  const request = http.get(url)
+  const request = http.get(url, params)
     .then((res) => {
-      inflight.delete(url)
-      resolved.set(url, {time: Date.now(), res})
+      inflight.delete(key)
+      resolved.set(key, {time: Date.now(), res})
       return res
     })
     .catch((error) => {
-      inflight.delete(url)
+      inflight.delete(key)
       throw error
     })
-  inflight.set(url, request)
+  inflight.set(key, request)
   return request
 }
