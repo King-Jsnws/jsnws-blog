@@ -1,7 +1,7 @@
-// 全站悬浮 BGM 本地歌单
-// 后端暂无 BGM 接口，先按参考站字段约定在前端维护：id/title/artist/cover/audioUrl/duration/lyrics。
-// audioUrl 为空时由 WebAudio 按 bpm / scale / chords 实时合成，保证开箱可播；
-// 后续接入后端时，只需把接口返回的同结构数组替换 BGM_TRACKS 即可（封面与歌词均为本地原创占位）。
+// 全站悬浮 BGM 兜底歌单
+// 播放器优先加载站内音乐（GET /webInfo/listMusic，music 表：name/artist/cover/url/lyrics/sort），
+// 只有站内没有曲目或接口不可用时才退回这里：audioUrl 为空时由 WebAudio 按 bpm / scale / chords
+// 实时合成，保证开箱可播（封面与歌词均为本地原创占位）。
 
 /**
  * 生成抽象冰晶封面（内联 SVG，避免外链图片与版权素材）

@@ -342,6 +342,9 @@
   }
   const EQ_KEYS = Object.keys(EQ_PRESETS)
 
+  // 站内曲目没填封面时沿用兜底歌单的抽象封面，避免 CD 盘面出现破图
+  const DEFAULT_COVER = (BGM_TRACKS[0] && BGM_TRACKS[0].cover) || ''
+
   /**
    * 解析 LRC：支持 [mm:ss]、[mm:ss.x]、[mm:ss.xx]、[mm:ss.xxx]
    * @param {string} text
@@ -379,6 +382,7 @@
 
     data() {
       return {
+        // 初始为本地合成曲兜底；挂载后优先换成站内音乐列表（/webInfo/listMusic）
         tracks: BGM_TRACKS,
         index: 0,
         // capsule | puck | deck
@@ -457,6 +461,8 @@
       this.onKeydown = this.onKeydown.bind(this)
       this.onResize = this.updateScrollbar.bind(this)
       this.loadTrack(0)
+      // 先用合成曲保证开箱可播，再异步换成站内音乐（失败或为空时保持合成曲）
+      this.loadSiteTracks()
     },
 
     mounted() {
@@ -499,6 +505,72 @@
         this.lyricIndex = -1
         this.levels = new Array(16).fill(0.16)
         this.capsuleLevels = new Array(4).fill(0.22)
+      },
+
+      /**
+       * 站内音乐优先：/webInfo/listMusic 是公开接口（后端白名单，无需 token），
+       * 返回 music 表的全部曲目（按 sort、id 升序）。
+       * 站内没有曲目或请求失败时保持 BGM_TRACKS 合成曲，播放器不会变成空壳。
+       */
+      loadSiteTracks() {
+        this.$http.get('/webInfo/listMusic')
+          .then((res) => {
+            const list = this.mapSiteTracks(res && res.data)
+            // 用户已经在播合成曲时先不打断，保持当前曲目
+            if (!list.length || this.playing) {
+              return
+            }
+            this.tracks = list
+            this.loadTrack(0)
+          })
+          .catch(() => {
+            // 接口异常（离线 / 维护模式）继续用本地合成曲
+          })
+      },
+
+      /**
+       * 接口字段 → 播放器字段：
+       * name→title、artist、cover、url→audioUrl、duration（接口暂无该列，留空后按音频元数据取）、lyrics。
+       * 只保留有播放地址的曲目，避免出现点了没声音的空条目。
+       */
+      mapSiteTracks(rows) {
+        if (!Array.isArray(rows)) {
+          return []
+        }
+        return rows
+          .map((row, i) => ({
+            id: row.id !== null && row.id !== undefined ? 'site-' + row.id : 'site-' + i,
+            title: String(row.name || row.title || '').trim() || '未命名曲目',
+            artist: String(row.artist || '').trim() || '本站音乐',
+            cover: this.resolveMediaUrl(row.cover) || DEFAULT_COVER,
+            audioUrl: this.resolveMediaUrl(row.url || row.audioUrl),
+            duration: row.duration !== null && row.duration !== undefined ? row.duration : '',
+            lyrics: row.lyrics || ''
+          }))
+          .filter(track => track.audioUrl)
+      },
+
+      /**
+       * 媒体地址补全：外链、data/blob 原样返回；
+       * 站内绝对路径（如 /media/music/xxx.flac）补成当前站点地址；
+       * 相对路径按当前页面解析，兼容部署在子目录的情况。
+       */
+      resolveMediaUrl(value) {
+        const raw = String(value || '').trim()
+        if (!raw) {
+          return ''
+        }
+        if (/^(https?:)?\/\//i.test(raw) || raw.startsWith('data:') || raw.startsWith('blob:')) {
+          return raw
+        }
+        if (raw.startsWith('/')) {
+          return window.location.origin + raw
+        }
+        try {
+          return new URL(raw, window.location.href).href
+        } catch (e) {
+          return raw
+        }
       },
 
       // WebAudio 图只建一次：media / synth → master → 声场 → analyser → destination
