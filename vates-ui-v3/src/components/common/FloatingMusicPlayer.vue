@@ -521,9 +521,14 @@
         bgmState.lyricIndex = this.lyricIndex
       },
 
+      /** 侧栏音乐卡片「打开播放器」：直接展开悬浮面板，不另起音源 */
+      openPanel() {
+        this.mode = 'deck'
+        this.$nextTick(() => this.updateScrollbar())
+      },
+
       /** 音乐页进度条：按百分比跳转，内部复用同一个 seek 逻辑 */
-      seekPercent(percent) {
-        this.onSeek({ target: { value: percent } })
+      seekPercent(percent) {        this.onSeek({ target: { value: percent } })
       },
 
       /** 音乐页音量条：设置音量后沿用同一个 applyVolume */

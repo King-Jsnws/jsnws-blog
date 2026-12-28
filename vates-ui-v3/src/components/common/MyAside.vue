@@ -76,11 +76,17 @@
           </button>
         </div>
         <div class="music-main">
-          <div class="music-cover" :class="{playing: isPlaying}">
-            <img :src="currentMusic.cover" :alt="currentMusic.name">
+          <div class="music-cover"
+               :class="{playing: isPlaying}"
+               role="link"
+               tabindex="0"
+               title="打开音乐页"
+               @click="goMusicPage"
+               @keydown.enter="goMusicPage">
+            <img :src="currentMusic.cover" :alt="currentMusic.title">
           </div>
           <div class="music-info">
-            <div class="music-name">{{currentMusic.name}}</div>
+            <div class="music-name">{{currentMusic.title}}</div>
             <div class="music-artist">{{currentMusic.artist}}</div>
             <div class="music-time-row">
               <span class="music-time">{{formatTime(currentTime)}} / {{formatTime(duration)}}</span>
@@ -120,37 +126,14 @@
           <div class="music-progress-dot" :style="{left: progressPercent + '%'}"></div>
         </div>
         <div class="music-controls">
-          <div class="music-btn music-mode" @click="toggleMode"
-               :title="modeTitle" :aria-label="modeTitle">
-            <svg v-if="playMode === 'order'" viewBox="0 0 24 24" width="21" height="21" fill="none"
-                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                 aria-hidden="true">
-              <path d="M4 7h13M4 12h13M4 17h8"/>
-              <path d="M17 5l3 2-3 2"/>
-            </svg>
-            <svg v-else-if="playMode === 'loop'" viewBox="0 0 24 24" width="21" height="21" fill="none"
-                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                 aria-hidden="true">
-              <path d="M4 9V7.5A2.5 2.5 0 0 1 6.5 5H19"/>
-              <path d="M16.5 2.5L19 5l-2.5 2.5"/>
-              <path d="M20 15v1.5A2.5 2.5 0 0 1 17.5 19H5"/>
-              <path d="M7.5 21.5L5 19l2.5-2.5"/>
-            </svg>
-            <svg v-else-if="playMode === 'single'" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
+          <!-- 打开悬浮播放器面板：与页面播放器、卡片共用同一个音源 -->
+          <div class="music-btn music-mode" @click="openPlayer"
+               title="打开播放器" aria-label="打开播放器">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
                  stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 9V7.5A2.5 2.5 0 0 1 6.5 5H19"/>
-              <path d="M16.5 2.5L19 5l-2.5 2.5"/>
-              <path d="M20 15v1.5A2.5 2.5 0 0 1 17.5 19H5"/>
-              <path d="M7.5 21.5L5 19l2.5-2.5"/>
-              <text x="12" y="14.6" text-anchor="middle" font-size="7" font-weight="700"
-                    fill="currentColor" stroke="none">1</text>
-            </svg>
-            <svg v-else viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor"
-                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 7h3.2c2.2 0 3.3 1.1 4.6 2.7l2.4 3.1c1.3 1.6 2.4 2.7 4.6 2.7H21"/>
-              <path d="M18 13.5l3 2.5-3 2.5"/>
-              <path d="M3 17h3.2c2.2 0 3.3-1.1 4.6-2.7l2.4-3.1c1.3-1.6 2.4-2.7 4.6-2.7H21"/>
-              <path d="M18 4.5l3 2.5-3 2.5"/>
+              <path d="M9 18V6l10-2v12"/>
+              <circle cx="6.5" cy="18" r="2.6" fill="currentColor" stroke="none"/>
+              <circle cx="16.5" cy="16" r="2.6" fill="currentColor" stroke="none"/>
             </svg>
           </div>
           <div class="music-btn" @click="prevMusic" title="上一首" aria-label="上一首">
@@ -198,22 +181,12 @@
           <div v-for="(music, index) in musicList"
                :key="index"
                class="music-playlist-item"
-               :class="{active: index === currentIndex}"
-               @click="selectMusic(index, true)">
-            <span class="music-playlist-name">{{music.name}}</span>
+               :class="{active: index === bgm.index}"
+               @click="selectMusic(index)">
+            <span class="music-playlist-name">{{music.title}}</span>
             <span class="music-playlist-artist">{{music.artist}}</span>
           </div>
         </div>
-        <audio ref="audio"
-               :src="currentMusic.url"
-               preload="metadata"
-               style="display: none"
-               @timeupdate="onTimeUpdate"
-               @loadedmetadata="onLoadedMetadata"
-               @durationchange="onLoadedMetadata"
-               @play="isPlaying = true"
-               @pause="isPlaying = false"
-               @ended="onEnded"></audio>
       </div>
 
       <!-- 日历：归档页右栏已有独立日历时，通过 hideCalendar 关闭本卡，避免同页出现两个日历 -->
@@ -324,6 +297,7 @@
   import SiteInfoCard from "./SiteInfoCard.vue";
   import SidebarIndexCards from "./SidebarIndexCards.vue";
   import WeatherArt from "./WeatherArt.vue";
+  import { bgmController, bgmState } from "../../utils/bgmShared";
 
   export default {
     components: {
@@ -349,15 +323,9 @@
         weekNames: ["日", "一", "二", "三", "四", "五", "六"],
         calendarYear: new Date().getFullYear(),
         calendarMonth: new Date().getMonth() + 1,
-        musicData: [],
-        currentIndex: 0,
-        currentTime: 0,
-        duration: 0,
-        isPlaying: false,
-        volume: 0.7,
-        lastVolume: 0.7,
-        muted: false,
-        playMode: "loop",
+        // 音乐卡片只展示与操作全站唯一播放器（右下角悬浮播放器）的状态，
+        // 本组件不再持有 <audio>、不预加载音频、也不重复请求 /webInfo/listMusic
+        bgm: bgmState,
         progressDragging: false,
         volumeDragging: false,
         playlistVisible: false,
@@ -366,42 +334,32 @@
     },
     computed: {
       musicList() {
-        if (this.musicData.length > 0) {
-          return this.musicData;
-        }
-        return this.$constant.musicList || [];
+        return this.bgm.tracks || [];
       },
       currentMusic() {
-        return this.musicList[this.currentIndex] || {};
+        return this.bgm.track || {};
+      },
+      isPlaying() {
+        return this.bgm.playing;
+      },
+      currentTime() {
+        return this.bgm.currentTime || 0;
+      },
+      duration() {
+        return this.bgm.duration || 0;
+      },
+      // 悬浮播放器的音量是 0-100，这里换算成 0-1 以复用原有样式与拖拽比例
+      volume() {
+        return (this.bgm.volume || 0) / 100;
+      },
+      muted() {
+        return this.bgm.muted;
       },
       lyrics() {
-        const raw = this.currentMusic.lyrics;
-        if (!raw) {
-          return [];
-        }
-        if (Array.isArray(raw)) {
-          return raw;
-        }
-        return String(raw).split("\n").map((line) => {
-          const text = line.trim();
-          const match = text.match(/^\[(\d{1,2}):(\d{1,2})(?:\.(\d{1,3}))?\]\s*(.*)$/);
-          if (!match) {
-            return {time: 0, text: text};
-          }
-          const seconds = Number(match[1]) * 60 + Number(match[2]) + Number("0." + (match[3] || "0"));
-          return {time: seconds, text: match[4]};
-        }).filter((item) => item.text !== "");
+        return this.bgm.lyricLines || [];
       },
       activeLyricIndex() {
-        let index = 0;
-        for (let i = 0; i < this.lyrics.length; i++) {
-          if (this.currentTime >= (this.lyrics[i].time || 0)) {
-            index = i;
-          } else {
-            break;
-          }
-        }
-        return index;
+        return this.bgm.lyricIndex;
       },
       progressPercent() {
         if (!this.duration || !isFinite(this.duration)) {
@@ -414,14 +372,6 @@
           return 0;
         }
         return Math.min(100, Math.max(0, this.volume * 100));
-      },
-      modeTitle() {
-        return {
-          order: "顺序播放",
-          loop: "列表循环",
-          single: "单曲循环",
-          shuffle: "随机播放"
-        }[this.playMode];
       },
       calendarDays() {
         const year = this.calendarYear;
@@ -455,30 +405,34 @@
       }
     },
     watch: {
-      activeLyricIndex() {
+      "bgm.lyricIndex"() {
         this.scrollLyrics();
       }
     },
     created() {
-      // 侧栏在首屏以下：打赏、歌单与天气都等首帧渲染后再拉，避免抢占首屏带宽
+      // 侧栏在首屏以下：打赏与天气都等首帧渲染后再拉，避免抢占首屏带宽
+      // 音乐数据由悬浮播放器统一加载，这里不再重复请求
       afterFirstPaint(() => {
         this.getAdmire();
-        this.getMusic();
         this.getWeather();
       });
     },
-    mounted() {
-      this.syncAudioState();
-    },
     methods: {
-      syncAudioState() {
-        const audio = this.$refs.audio;
-        if (!audio) {
-          return;
+      /** 打开悬浮播放器面板：与卡片共用同一个 audio，不新建播放实例 */
+      openPlayer() {
+        const player = bgmController();
+        if (player) {
+          player.openPanel();
         }
-        audio.volume = this.volume;
-        audio.muted = this.muted;
       },
+
+      /** 卡片 / 封面点击：进入音乐页看完整播放器与歌词 */
+      goMusicPage() {
+        if (this.$route.path !== "/music") {
+          this.$router.push({path: "/music"});
+        }
+      },
+
       toggleLyrics() {
         this.lyricsVisible = !this.lyricsVisible;
         if (this.lyricsVisible) {
@@ -499,26 +453,10 @@
         });
       },
       togglePlay() {
-        const audio = this.$refs.audio;
-        if (!audio) {
-          return;
+        const player = bgmController();
+        if (player) {
+          player.togglePlay();
         }
-        if (audio.paused) {
-          audio.play().catch(() => {
-          });
-        } else {
-          audio.pause();
-        }
-      },
-      onTimeUpdate() {
-        const audio = this.$refs.audio;
-        if (audio) {
-          this.currentTime = audio.currentTime;
-        }
-      },
-      onLoadedMetadata() {
-        const audio = this.$refs.audio;
-        this.duration = audio && isFinite(audio.duration) ? audio.duration : 0;
       },
       startProgressDrag(event) {
         if (!this.duration) {
@@ -542,15 +480,14 @@
         }
       },
       updateProgress(event) {
-        const audio = this.$refs.audio;
+        const player = bgmController();
         const bar = this.$refs.progressBar;
-        if (!audio || !bar || !this.duration) {
+        if (!player || !bar || !this.duration) {
           return;
         }
         const rect = bar.getBoundingClientRect();
         const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-        audio.currentTime = this.duration * ratio;
-        this.currentTime = audio.currentTime;
+        player.seekPercent(ratio * 100);
       },
       startVolumeDrag(event) {
         this.volumeDragging = true;
@@ -571,104 +508,39 @@
         }
       },
       updateVolume(event) {
+        const player = bgmController();
         const bar = this.$refs.volumeBar;
-        if (!bar) {
+        if (!player || !bar) {
           return;
         }
         const rect = bar.getBoundingClientRect();
         const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
-        this.volume = ratio;
-        this.muted = false;
-        if (ratio > 0) {
-          this.lastVolume = ratio;
-        }
-        const audio = this.$refs.audio;
-        if (audio) {
-          audio.volume = ratio;
-          audio.muted = false;
-        }
+        player.setVolumeValue(ratio * 100);
       },
       toggleMute() {
-        const audio = this.$refs.audio;
-        if (!audio) {
-          return;
+        const player = bgmController();
+        if (player) {
+          player.toggleMute();
         }
-        if (!this.muted && this.volume > 0) {
-          this.lastVolume = this.volume;
-          this.muted = true;
-          audio.muted = true;
-          return;
-        }
-        this.muted = false;
-        if (this.volume === 0) {
-          this.volume = this.lastVolume || 0.7;
-        }
-        audio.volume = this.volume;
-        audio.muted = false;
       },
-      toggleMode() {
-        const modes = ["order", "loop", "single", "shuffle"];
-        this.playMode = modes[(modes.indexOf(this.playMode) + 1) % modes.length];
-      },
-      onEnded() {
-        if (this.playMode === "single") {
-          const audio = this.$refs.audio;
-          if (audio) {
-            audio.currentTime = 0;
-            audio.play().catch(() => {
-            });
-          }
-          return;
+      // 切歌也交给悬浮播放器，卡片不维护自己的索引与播放状态
+      nextMusic() {
+        const player = bgmController();
+        if (player) {
+          player.next();
         }
-        if (this.playMode === "order" && this.currentIndex >= this.musicList.length - 1) {
-          this.isPlaying = false;
-          return;
-        }
-        this.nextMusic(true);
-      },
-      randomIndex() {
-        const length = this.musicList.length;
-        if (length <= 1) {
-          return 0;
-        }
-        let index = this.currentIndex;
-        while (index === this.currentIndex) {
-          index = Math.floor(Math.random() * length);
-        }
-        return index;
-      },
-      nextMusic(auto) {
-        if (this.$common.isEmpty(this.musicList)) {
-          return;
-        }
-        const next = this.playMode === "shuffle" ? this.randomIndex() : (this.currentIndex + 1) % this.musicList.length;
-        this.selectMusic(next, auto === true);
       },
       prevMusic() {
-        if (this.$common.isEmpty(this.musicList)) {
-          return;
+        const player = bgmController();
+        if (player) {
+          player.prev();
         }
-        this.selectMusic((this.currentIndex - 1 + this.musicList.length) % this.musicList.length, this.isPlaying);
       },
-      selectMusic(index, autoPlay) {
-        const shouldPlay = autoPlay === true || this.isPlaying;
-        this.currentIndex = index;
-        this.currentTime = 0;
-        this.duration = 0;
-        this.$nextTick(() => {
-          const audio = this.$refs.audio;
-          if (!audio) {
-            return;
-          }
-          audio.load();
-          if (shouldPlay) {
-            audio.play().catch(() => {
-            });
-          }
-          if (this.lyricsVisible) {
-            this.scrollLyrics();
-          }
-        });
+      selectMusic(index) {
+        const player = bgmController();
+        if (player) {
+          player.selectTrack(index, true);
+        }
       },
       formatTime(seconds) {
         if (!seconds || !isFinite(seconds)) {
@@ -793,19 +665,6 @@
               message: error.message,
               type: "error"
             });
-          });
-      },
-      getMusic() {
-        this.$http.get("/webInfo/listMusic")
-          .then((res) => {
-            if (!this.$common.isEmpty(res.data)) {
-              this.musicData = res.data;
-              this.$nextTick(() => {
-                this.syncAudioState();
-              });
-            }
-          })
-          .catch(() => {
           });
       },
       getWeather() {
