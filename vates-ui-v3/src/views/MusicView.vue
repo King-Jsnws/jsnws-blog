@@ -356,6 +356,17 @@
       }
     },
 
+    mounted() {
+      // 标记当前在 /music：窄屏下由播放器样式隐藏右下角浮窗，避免压住传输条控件
+      document.body.classList.add('music-page-active')
+      // 首次渲染后把歌词定位到垂直中心
+      this.$nextTick(() => this.centerActiveLyric())
+    },
+
+    beforeUnmount() {
+      document.body.classList.remove('music-page-active')
+    },
+
     computed: {
       tracks() {
         return this.state.tracks || []
@@ -456,7 +467,13 @@
       },
 
       'state.lyricIndex'() {
-        this.centerActiveLyric()
+        // 等高亮 class 落到 DOM 之后再量位置，否则滚动的还是上一行
+        this.$nextTick(() => this.centerActiveLyric())
+      },
+
+      // 歌词数据到齐 / 切歌后重新定位（此时可能还没有高亮行）
+      lyrics() {
+        this.$nextTick(() => this.centerActiveLyric())
       },
 
       // 记录真实时长，列表里回填
@@ -629,12 +646,19 @@
         if (!box) {
           return
         }
-        const active = box.querySelector('.mv-lyric.is-active')
+        // 没有高亮行时（未到第一句 / 切歌后）以第一句为基准，避免顶部留白顶到看不见歌词
+        const active = box.querySelector('.mv-lyric.is-active') || box.querySelector('.mv-lyric')
         if (!active) {
           return
         }
-        const top = active.offsetTop - box.clientHeight / 2 + active.clientHeight / 2
-        box.scrollTo({top: Math.max(0, top), behavior: 'smooth'})
+        // 用相对容器的位置计算：当前行内容顶部 = 行顶部 - 容器顶部 + 已滚动距离
+        const top =
+          active.getBoundingClientRect().top -
+          box.getBoundingClientRect().top +
+          box.scrollTop
+        // 目标滚动量：让行中心落在歌词区垂直中心
+        const target = top - (box.clientHeight - active.clientHeight) / 2
+        box.scrollTo({top: Math.max(0, target), behavior: 'smooth'})
       }
     }
   }
@@ -863,10 +887,10 @@
     background: linear-gradient(160deg, #eef6fb, #dbeafe);
   }
 
-  /* 黑胶盘：直径约卡片 82%，播放时缓慢自转 */
+  /* 黑胶盘：直径约卡片 86%，右缘与内层右缘相切，只从封面右侧探出约 50px */
   .mv-vinyl {
     position: absolute;
-    right: -2%;
+    right: 0;
     top: 50%;
     width: 86%;
     aspect-ratio: 1;
@@ -911,13 +935,13 @@
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
   }
 
-  /* 封面：在白框内轻微 -3° 倾斜，左侧压住黑胶盘，右侧露出约三成盘面 */
+  /* 封面：在白框内轻微 -3° 倾斜，左侧压住黑胶盘，右侧露出约 50px 盘面 */
   .mv-cover {
     position: absolute;
     left: 2%;
     top: 4%;
     z-index: 2;
-    width: 68%;
+    width: 72%;
     height: 92%;
     object-fit: cover;
     border-radius: 14px;
@@ -1011,6 +1035,14 @@
 
   .mv-lyrics::-webkit-scrollbar {
     display: none;
+  }
+
+  /* 首尾留白：让第一行与最后一行也能滚到垂直中心（(360-38)/2 = 161） */
+  .mv-lyrics:not(.mv-lyrics--hidden)::before,
+  .mv-lyrics:not(.mv-lyrics--hidden)::after {
+    content: "";
+    display: block;
+    height: 161px;
   }
 
   .mv-lyric {

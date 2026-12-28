@@ -2279,3 +2279,13 @@
     }
   }
 </style>
+
+<style>
+  /* 非 scoped：仅作用于 /music 页（body 上由 MusicView 挂 music-page-active），窄屏隐藏浮窗，
+     避免盖住页面自带传输条的「下一首」等控件；其它页面不受影响 */
+  @media (max-width: 720px) {
+    body.music-page-active .bgm-dock {
+      display: none !important;
+    }
+  }
+</style>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>/music music8 对照</title>
+<style>
+ body{margin:0;padding:28px;font:14px/1.7 -apple-system,"PingFang SC",sans-serif;background:#0b1a2e;color:#e6f3ff}
+ h1{font-size:20px;margin:0 0 6px}p.lead{margin:0 0 22px;color:#9fc0d8;font-size:13px}
+ section{margin-bottom:34px;background:#12263d;border-radius:18px;padding:16px}
+ h2{font-size:14px;margin:0 0 12px;color:#7dd3fc}
+ .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+ figure{margin:0}figcaption{font-size:12px;color:#9fc0d8;margin-bottom:6px}
+ img{width:100%;display:block;border-radius:12px;border:1px solid #1e3a56}
+ .single img{max-width:460px}
+ ul{font-size:13px;color:#c8dff0;margin:0;padding-left:18px}
+ code{color:#7dd3fc}
+ table{border-collapse:collapse;font-size:13px;width:100%}
+ td,th{border:1px solid #24425f;padding:6px 10px;text-align:left}
+ th{color:#7dd3fc;font-weight:600}
+</style></head><body>
+<h1>/music music8 对照</h1>
+<p class="lead">三处硬伤的修复与实测数据；截图来自生产构建 + 假 API（两首站内真实曲目，测试音频 04:04）。</p>
+
+<section><h2>本版改动</h2><ul>
+<li><b>窄屏隐藏浮窗</b>：MusicView 挂载时给 <code>body</code> 加 <code>music-page-active</code>，卸载时移除；<code>@media (max-width:720px){ body.music-page-active .bgm-dock{display:none!important} }</code>。其它页面窄屏保持原样。</li>
+<li><b>歌词居中</b>：改为「行相对容器的位置 + 当前 scrollTop」计算 <code>target = top - (clientHeight - lineHeight)/2</code>，并在 <code>$nextTick</code> 后再量（原来在 class 落到 DOM 前就滚动，永远慢一行）；首尾各加 161px 留白，首句/末句也能居中。</li>
+<li><b>黑胶盘</b>：<code>right:-2%</code> → <code>right:0</code>（右缘与内层相切、整圆不被切），封面宽度 68% → 72%，实测左侧 0 黑边、右侧露出 52px。</li>
+</ul></section>
+
+<section><h2>实测（CDP 量 DOM）</h2>
+<table>
+<tr><th>检查项</th><th>music7</th><th>music8</th></tr>
+<tr><td>375 浮窗 display</td><td>block（压在「下一首」上）</td><td>none（/music）</td></tr>
+<tr><td>其它页面 375 浮窗</td><td>block</td><td>block（不变）</td></tr>
+<tr><td>高亮行与歌词区中心偏差（14.5s / 30.5s / 44.5s / 60s / 100s）</td><td>+43px 上下漂移</td><td>0 / 0 / 0 / 0 / 0</td></tr>
+<tr><td>375 高亮行偏差（14.5s / 44.5s / 100s）</td><td>—</td><td>0 / 0 / 0</td></tr>
+<tr><td>黑胶盘可见宽度（左 / 右）</td><td>左侧有露出</td><td>左 0px / 右 52px</td></tr>
+</table>
+</section>
+
+<section><h2>375 窄屏：浮窗已隐藏</h2><div class="grid">
+<figure><figcaption>music7（浮窗压住「下一首」，279–311 × 859–891）</figcaption><img src="music7-375-before.png"></figure>
+<figure><figcaption>music8（无浮窗，传输条完整）</figcaption><img src="music8-mobile-375.png"></figure>
+</div></section>
+
+<section><h2>歌词居中（播放中，44.5s）</h2><div class="grid">
+<figure><figcaption>1440 · 高亮行落在歌词区中心（偏差 0px）</figcaption><img src="music8-lyric-center-1440.png"></figure>
+<figure><figcaption>375 · 高亮行居中（偏差 0px）</figcaption><img src="music8-lyric-center-375.png"></figure>
+</div></section>
+
+<section><h2>黑胶盘：只从右侧探出</h2><div class="grid">
+<figure><figcaption>1440 · 左侧无黑边，右侧露出 52px</figcaption><img src="music8-disc-detail.png"></figure>
+<figure><figcaption>375 · 同一构图</figcaption><img src="music8-375-disc-detail.png"></figure>
+</div></section>
+
+<section><h2>整页（1440）</h2><div class="grid">
+<figure><figcaption>music7（改前）</figcaption><img src="music7-desktop-before.png"></figure>
+<figure><figcaption>music8（改后）</figcaption><img src="music8-desktop-1440.png"></figure>
+</div></section>
+</body></html>
