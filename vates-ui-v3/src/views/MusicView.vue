@@ -54,7 +54,11 @@
                 <span class="mv-disc-aside">{{ track.title }} · {{ track.artist }} · SQ</span>
               </div>
               <div class="mv-disc-art">
-                <img v-if="track.cover" :src="track.cover" :alt="track.title">
+                <!-- 黑胶盘：直径约白框的 82%，播放时缓慢旋转 -->
+                <span class="mv-vinyl" :class="{ 'is-spinning': playing }" aria-hidden="true">
+                  <span class="mv-vinyl-label">{{ pad(index + 1) }}</span>
+                </span>
+                <img v-if="track.cover" :src="track.cover" :alt="track.title" class="mv-cover">
                 <span v-else class="mv-disc-art--empty" aria-hidden="true"></span>
                 <span class="mv-disc-sheen" aria-hidden="true"></span>
               </div>
@@ -78,9 +82,9 @@
             <p class="mv-track-album">专辑 · 站内收藏</p>
           </div>
 
-          <!-- 右栏：大字歌词 -->
+          <!-- 右栏：大字歌词（「词」按钮可收起，收起后显示占位） -->
           <div class="mv-right">
-            <div ref="lyricBox" class="mv-lyrics">
+            <div v-if="lyricsVisible" ref="lyricBox" class="mv-lyrics">
               <p v-for="(line, i) in lyrics"
                  :key="i"
                  class="mv-lyric"
@@ -91,6 +95,10 @@
               <p v-if="!lyrics.length" class="mv-lyric mv-lyric--empty">
                 这首歌暂无歌词，安静地听一会儿吧。
               </p>
+            </div>
+            <div v-else class="mv-lyrics mv-lyrics--hidden">
+              <span>歌词已隐藏</span>
+              <small>点传输条上的「词」重新展开</small>
             </div>
           </div>
         </div>
@@ -132,6 +140,16 @@
                    stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M20.8 5.9a5.2 5.2 0 0 0-7.4 0L12 7.3l-1.4-1.4a5.2 5.2 0 1 0-7.4 7.4L12 22l8.8-8.7a5.2 5.2 0 0 0 0-7.4z"/>
               </svg>
+            </button>
+
+            <!-- 歌词显示开关：收起时右栏改为占位 -->
+            <button type="button"
+                    class="mv-ghost mv-ghost--word"
+                    :class="{ 'is-on': !lyricsVisible }"
+                    :title="lyricsVisible ? '收起歌词' : '展开歌词'"
+                    :aria-label="lyricsVisible ? '收起歌词' : '展开歌词'"
+                    @click="toggleLyrics">
+              词
             </button>
 
             <button type="button"
@@ -182,22 +200,18 @@
             </div>
 
             <div class="mv-volume">
-              <button type="button" class="mv-vol-icon"
-                      :title="muted || volumeValue === 0 ? '取消静音' : '静音'"
-                      :aria-label="muted ? '取消静音' : '静音'"
-                      @click="toggleMute">
-                <svg v-if="!muted && volumeValue > 0" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+              <span class="mv-vol-icon" aria-hidden="true">
+                <svg v-if="!muted && volumeValue > 0" viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
                   <path d="M4 9.5h3L11.5 6v12L7 14.5H4z"/>
                   <path d="M14.6 9.2a4 4 0 0 1 0 5.6M17 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor"
                         stroke-width="1.6" stroke-linecap="round"/>
                 </svg>
-                <svg v-else viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                <svg v-else viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
                   <path d="M4 9.5h3L11.5 6v12L7 14.5H4z"/>
                   <path d="M14.5 9.5l3.5 5M18 9.5l-3.5 5" fill="none" stroke="currentColor"
                         stroke-width="1.6" stroke-linecap="round"/>
                 </svg>
-              </button>
-              <button type="button" class="mv-vol-step" aria-label="降低音量" @click="stepVolume(-5)">−</button>
+              </span>
               <input class="mv-vol-range"
                      type="range"
                      min="0"
@@ -207,7 +221,6 @@
                      :style="{ '--vol': volumeValue + '%' }"
                      aria-label="音量"
                      @input="onVolume">
-              <button type="button" class="mv-vol-step" aria-label="提高音量" @click="stepVolume(5)">+</button>
               <span class="mv-vol-num">{{ volumeValue }}%</span>
             </div>
           </div>
@@ -334,6 +347,9 @@
         keyword: '',
         activeTab: 'all',
         repeatOne: false,
+        lyricsVisible: true,
+        // 已用主 audio 预载过元数据的曲目 id，避免重复 load()
+        preloadedId: '',
         // 播放过才知道真实时长（接口无 duration 字段），按曲目 id 缓存
         durationCache: {},
         likes: this.readLikes()
@@ -430,6 +446,15 @@
     },
 
     watch: {
+      // 曲目就绪或切歌后，用主 audio 预载一次元数据，让总时长立刻有值（不播放）
+      'state.track': {
+        immediate: true,
+        deep: true,
+        handler() {
+          this.preloadCurrent()
+        }
+      },
+
       'state.lyricIndex'() {
         this.centerActiveLyric()
       },
@@ -546,11 +571,31 @@
         player.selectTrack(index, true)
       },
 
-      toggleMute() {
-        const player = bgmController()
-        if (player) {
-          player.toggleMute()
+      toggleLyrics() {
+        this.lyricsVisible = !this.lyricsVisible
+        if (this.lyricsVisible) {
+          this.$nextTick(() => this.centerActiveLyric())
         }
+      },
+
+      /**
+       * 暂停态也要显示总时长：借悬浮播放器的主 audio 预载当前曲目元数据
+       * （preload=metadata + load()，不播放），切歌后由 watcher 再次调用。
+       */
+      preloadCurrent() {
+        const player = bgmController()
+        const track = this.track
+        if (!player || typeof player.primeAudio !== 'function') {
+          return
+        }
+        if (this.state.playing || !track || !track.audioUrl) {
+          return
+        }
+        if (this.preloadedId === track.id) {
+          return
+        }
+        this.preloadedId = track.id
+        player.primeAudio()
       },
 
       onSeek(event) {
@@ -564,13 +609,6 @@
         const player = bgmController()
         if (player) {
           player.setVolumeValue(Number(event.target.value) || 0)
-        }
-      },
-
-      stepVolume(delta) {
-        const player = bgmController()
-        if (player) {
-          player.setVolumeValue(Math.min(100, Math.max(0, this.volumeValue + delta)))
         }
       },
 
@@ -607,17 +645,16 @@
   .mv-page {
     position: relative;
     min-height: 100vh;
-    padding: 96px 0 150px;
-    isolation: isolate;
+    padding: 62px 0 150px;
   }
 
   .mv-bg {
     position: fixed;
-    inset: -40px;
-    z-index: -1;
-    background: url("/images/home-default-bg.webp") center / cover no-repeat;
-    filter: blur(18px) saturate(120%) brightness(1.04);
-    transform: scale(1.06);
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    /* 夜色底图：由 public/images/login-bg.webp 预先模糊压暗后导出（运行时不再做 blur，避免大图滤镜拖慢合成） */
+    background: url("/images/music-night-bg.webp") center / cover no-repeat #0a1a33;
   }
 
   .mv-bg::after {
@@ -625,20 +662,24 @@
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(1200px 700px at 20% 0%, rgba(186, 230, 253, 0.55), transparent 60%),
-      radial-gradient(1000px 600px at 85% 20%, rgba(224, 242, 254, 0.6), transparent 62%),
-      linear-gradient(180deg, rgba(219, 234, 254, 0.55), rgba(240, 249, 255, 0.7) 45%, rgba(224, 242, 254, 0.82));
+      linear-gradient(180deg, rgba(8, 25, 60, 0.55), rgba(12, 40, 80, 0.35)),
+      radial-gradient(125% 105% at 50% 42%, rgba(4, 14, 34, 0) 42%, rgba(4, 14, 34, 0.55) 100%);
+  }
+
+  :global(html.dark) .mv-bg {
+    background-color: #061224;
   }
 
   :global(html.dark) .mv-bg::after {
     background:
-      radial-gradient(1200px 700px at 20% 0%, rgba(12, 74, 110, 0.7), transparent 60%),
-      radial-gradient(1000px 600px at 85% 20%, rgba(9, 42, 66, 0.75), transparent 62%),
-      linear-gradient(180deg, rgba(8, 24, 40, 0.82), rgba(6, 20, 34, 0.9));
+      linear-gradient(180deg, rgba(4, 14, 34, 0.72), rgba(6, 22, 46, 0.55)),
+      radial-gradient(125% 105% at 50% 42%, rgba(2, 8, 20, 0) 38%, rgba(2, 8, 20, 0.68) 100%);
   }
 
   .mv-wrap {
-    max-width: 1104px;
+    position: relative;
+    z-index: 1;
+    max-width: 1136px;
     margin: 0 auto;
     padding: 0 16px;
   }
@@ -761,7 +802,7 @@
     text-align: center;
   }
 
-  /* 黑胶封面卡：白框 10px、圆角 26、内部封面圆角 18 */
+  /* 黑胶封面卡：白框 12px、圆角 26，封面微倾 + 右侧露出黑胶盘 */
   .mv-disc {
     position: relative;
     display: flex;
@@ -769,7 +810,7 @@
     width: 256px;
     height: 256px;
     margin: 0 auto;
-    padding: 10px;
+    padding: 12px;
     border-radius: 26px;
     background: #fff;
     box-shadow: 0 22px 46px -20px rgba(14, 116, 144, 0.42),
@@ -817,20 +858,79 @@
     flex: 1;
     border-radius: 18px;
     overflow: hidden;
-    background: linear-gradient(150deg, #e0f2fe, #bae6fd);
+    /* 浅底衬托黑胶盘，避免黑胶与深色底糊成一片 */
+    background: linear-gradient(160deg, #eef6fb, #dbeafe);
   }
 
-  .mv-disc-art img {
-    width: 100%;
-    height: 100%;
+  /* 黑胶盘：直径约卡片 82%，播放时缓慢自转 */
+  .mv-vinyl {
+    position: absolute;
+    right: -2%;
+    top: 50%;
+    width: 86%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    transform: translateY(-50%);
+    background:
+      repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.055) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
+      radial-gradient(circle at 50% 50%, #26262b 0 18%, #14141a 42%, #0a0a0d 72%, #040406 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      0 8px 18px -8px rgba(0, 0, 0, 0.7);
+  }
+
+  .mv-vinyl.is-spinning {
+    animation: mv-spin 18s linear infinite;
+  }
+
+  @keyframes mv-spin {
+    from {
+      transform: translateY(-50%) rotate(0deg);
+    }
+    to {
+      transform: translateY(-50%) rotate(360deg);
+    }
+  }
+
+  .mv-vinyl-label {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30%;
+    height: 30%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 32%, #bae6fd, #38bdf8 55%, #6366f1);
+    color: #062b45;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  }
+
+  /* 封面：在白框内轻微 -3° 倾斜，左侧压住黑胶盘，右侧露出约三成盘面 */
+  .mv-cover {
+    position: absolute;
+    left: 2%;
+    top: 4%;
+    z-index: 2;
+    width: 68%;
+    height: 92%;
     object-fit: cover;
-    display: block;
+    border-radius: 14px;
+    transform: rotate(-3deg);
+    box-shadow: 0 12px 26px -12px rgba(0, 0, 0, 0.65),
+      0 0 0 1px rgba(255, 255, 255, 0.35);
   }
 
   .mv-disc-art--empty {
     display: block;
-    width: 100%;
-    height: 100%;
+    width: 84%;
+    height: 94%;
+    border-radius: 14px;
+    background: linear-gradient(150deg, #e0f2fe, #bae6fd);
   }
 
   .mv-disc-sheen {
@@ -934,6 +1034,35 @@
   .mv-lyric--empty {
     cursor: default;
     color: rgba(51, 65, 85, 0.45);
+  }
+
+  /* 歌词收起后的占位 */
+  .mv-lyrics--hidden {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    max-height: none;
+    padding: 0;
+    color: rgba(51, 65, 85, 0.45);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .mv-lyrics--hidden span {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .mv-lyrics--hidden small {
+    font-size: 11px;
+    color: rgba(51, 65, 85, 0.35);
+  }
+
+  :global(html.dark) .mv-lyrics--hidden,
+  :global(html.dark) .mv-lyrics--hidden small {
+    color: rgba(203, 224, 240, 0.5);
   }
 
   :global(html.dark) .mv-lyric {
@@ -1087,6 +1216,20 @@
     color: #ec4899;
   }
 
+  /* 「词」切换按钮：字号略小于图标，激活表示歌词已收起 */
+  .mv-ghost--word {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  .mv-ghost--word.is-on {
+    color: #0ea5e9;
+    background: rgba(224, 242, 254, 0.9);
+  }
+
   .mv-play {
     display: inline-flex;
     align-items: center;
@@ -1157,26 +1300,13 @@
     background: rgba(10, 30, 46, 0.6);
   }
 
-  .mv-vol-icon,
-  .mv-vol-step {
+  .mv-vol-icon {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 20px;
     height: 20px;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
     color: #64748b;
-    font-size: 13px;
-    line-height: 1;
-    cursor: pointer;
-  }
-
-  .mv-vol-icon:hover,
-  .mv-vol-step:hover {
-    color: #0ea5e9;
   }
 
   .mv-vol-range {
