@@ -1,0 +1,1979 @@
+<template>
+  <div class="bgm-dock" data-testid="bgm-floating-dock">
+    <!-- 全站唯一的音频节点：只创建一次，三态切换只替换它后面的兄弟节点 -->
+    <audio ref="audio"
+           crossorigin="anonymous"
+           preload="metadata"
+           @loadedmetadata="onLoadedMetadata"
+           @ended="onEnded"
+           @error="onAudioError"></audio>
+
+    <!-- 音频加载失败提示：4.2s 自动消失 -->
+    <div v-if="toast" class="bgm-toast" role="status">{{ toast }}</div>
+
+    <!-- 展开面板：以右下角为原点向上生长 -->
+    <div v-if="mode === 'deck'"
+         class="bgm-deck"
+         data-testid="bgm-expanded-deck">
+      <span class="bgm-dock__gloss bgm-deck__gloss" aria-hidden="true"></span>
+
+      <!-- ① 头部 -->
+      <div class="bgm-deck__head">
+        <div class="bgm-deck__head-left">
+          <span class="bgm-deck__dot" :class="{ 'is-live': playing }" aria-hidden="true"></span>
+          <span class="bgm-deck__cd">CD · {{ pad(index + 1) }}/{{ pad(tracks.length) }}</span>
+          <button type="button"
+                  class="bgm-chip"
+                  title="展开本地歌单"
+                  @click="togglePlaylist">
+            <span>音乐屋</span>
+            <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7"></path>
+              <path d="M8 7h9v9"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="bgm-deck__tools">
+          <button type="button"
+                  class="bgm-tool bgm-tool--eq"
+                  :title="'切换声场预设（当前：' + eqLabel + '）'"
+                  aria-label="切换声场预设"
+                  @click="cycleEq">
+            <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 6h6M14 6h6M4 12h10M18 12h2M4 18h3M11 18h9"></path>
+              <path d="M10 4v4M14 10v4M7 16v4"></path>
+            </svg>
+            <span>{{ eqLabel }}</span>
+          </button>
+          <button type="button"
+                  class="bgm-tool bgm-tool--word"
+                  :class="{ 'is-active': lyricsOn }"
+                  title="开关歌词行"
+                  aria-label="开关歌词行"
+                  @click="toggleLyrics">词</button>
+          <button type="button"
+                  class="bgm-tool bgm-tool--icon"
+                  :class="{ 'is-active': playlistOpen }"
+                  title="歌单列表"
+                  aria-label="展开歌单列表"
+                  @click="togglePlaylist">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15V6"></path>
+              <circle cx="18.5" cy="15.5" r="2.5"></circle>
+              <path d="M12 12H3M16 6H3M12 18H3"></path>
+            </svg>
+          </button>
+          <button type="button"
+                  class="bgm-tool bgm-tool--icon"
+                  title="收起播放器"
+                  aria-label="收起播放器"
+                  @click="collapse">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ② 封面 + 标题 + 16 段迷你频谱 -->
+      <div class="bgm-deck__now">
+        <div class="bgm-deck__cover">
+          <div class="bgm-deck__disc" :class="{ 'is-playing': playing }">
+            <img :src="track.cover" :alt="track.title">
+            <span class="bgm-deck__sheen" aria-hidden="true"></span>
+            <span class="bgm-deck__ring" aria-hidden="true"></span>
+            <span class="bgm-deck__hub" aria-hidden="true"></span>
+          </div>
+          <span class="bgm-deck__needle" aria-hidden="true"></span>
+        </div>
+        <div class="bgm-deck__meta">
+          <p class="bgm-deck__title" :title="track.title">{{ track.title }}</p>
+          <p class="bgm-deck__artist" :title="track.artist">{{ track.artist }}</p>
+          <div class="bgm-deck__spectrum" aria-hidden="true">
+            <i v-for="(level, i) in levels"
+               :key="i"
+               :style="{ transform: 'scaleY(' + level + ')' }"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- ③ 原生 range 进度 -->
+      <div class="bgm-deck__progress">
+        <input class="bgm-deck__range"
+               type="range"
+               min="0"
+               max="100"
+               step="0.5"
+               aria-label="播放进度"
+               :value="progressPercent"
+               @input="onSeek">
+        <div class="bgm-deck__times">
+          <span>{{ currentText }}</span>
+          <span>{{ durationText }}</span>
+        </div>
+      </div>
+
+      <!-- ④ 上一首 / 播放 / 下一首 + 音量 -->
+      <div class="bgm-deck__controls">
+        <div class="bgm-deck__transport">
+          <button type="button" class="bgm-tbtn" aria-label="上一首" title="上一首" @click="prev">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="19 20 9 12 19 4 19 20"></polygon>
+              <line x1="5" x2="5" y1="19" y2="5"></line>
+            </svg>
+          </button>
+          <button type="button"
+                  class="bgm-play"
+                  :aria-label="playing ? '暂停' : '播放'"
+                  :title="playing ? '暂停（Alt+P）' : '播放（Alt+P）'"
+                  @click="togglePlay">
+            <svg v-if="playing" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+              <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+            </svg>
+            <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <polygon points="6 3 20 12 6 21 6 3"></polygon>
+            </svg>
+          </button>
+          <button type="button" class="bgm-tbtn" aria-label="下一首" title="下一首" @click="next">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="5 4 15 12 5 20 5 4"></polygon>
+              <line x1="19" x2="19" y1="5" y2="19"></line>
+            </svg>
+          </button>
+        </div>
+        <div class="bgm-deck__volume">
+          <button type="button"
+                  class="bgm-vol-btn"
+                  :aria-label="muted || volume === 0 ? '取消静音' : '静音'"
+                  :title="muted || volume === 0 ? '取消静音' : '静音'"
+                  @click="toggleMute">
+            <svg v-if="muted || volume === 0" viewBox="0 0 24 24" width="14" height="14" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"></path>
+              <path d="m16 9 5 6M21 9l-5 6"></path>
+            </svg>
+            <svg v-else viewBox="0 0 24 24" width="14" height="14" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"></path>
+              <path d="M16 9a5 5 0 0 1 0 6M19.4 18.4a9 9 0 0 0 0-12.8"></path>
+            </svg>
+          </button>
+          <input type="range"
+                 min="0"
+                 max="100"
+                 step="1"
+                 aria-label="音量"
+                 :value="volume"
+                 @input="onVolume">
+          <span>{{ volume }}%</span>
+        </div>
+      </div>
+
+      <!-- 歌词行：替代参考站的全站歌词条，仅在面板内展示当前句 -->
+      <p v-if="lyricsOn" class="bgm-deck__lyric">
+        <span aria-hidden="true">♪</span>
+        <span>{{ currentLyric || '纯音乐 · 暂无歌词' }}</span>
+      </p>
+
+      <!-- ⑤ 歌单列表 -->
+      <div v-show="playlistOpen" ref="list" class="bgm-deck__list">
+        <button v-for="(item, i) in tracks"
+                :key="item.id"
+                type="button"
+                class="bgm-deck__row"
+                :class="{ 'is-active': i === index }"
+                @click="selectTrack(i, true)">
+          <span class="bgm-deck__row-main">
+            <span class="bgm-deck__idx">{{ pad(i + 1) }}</span>
+            <span class="bgm-deck__name">{{ item.title }}</span>
+          </span>
+          <span class="bgm-deck__dur">{{ item.duration }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 胶囊 / 纯唱片：同一节点改类，避免重建 -->
+    <div v-show="mode !== 'deck'"
+         class="bgm-capsule"
+         :class="{ 'is-playing': playing, 'is-puck': mode === 'puck' }"
+         data-testid="bgm-capsule-dock">
+      <span class="bgm-dock__gloss" aria-hidden="true"></span>
+      <div class="bgm-capsule__row">
+        <button v-if="mode === 'puck'"
+                type="button"
+                class="bgm-capsule__back"
+                title="展开为胶囊"
+                aria-label="展开为胶囊"
+                @click="expandCapsule">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"></path>
+          </svg>
+        </button>
+        <button type="button"
+                class="bgm-disc"
+                :aria-label="playing ? '暂停' : '播放'"
+                :title="playing ? '暂停（Alt+P）' : '播放（Alt+P）'"
+                @click="togglePlay">
+          <span v-if="playing" class="bgm-disc__glow" aria-hidden="true"></span>
+          <span class="bgm-disc__art">
+            <img :src="track.cover" :alt="track.title" :class="{ 'is-playing': playing }">
+            <span class="bgm-disc__sheen" aria-hidden="true"></span>
+            <span class="bgm-disc__ring" aria-hidden="true"></span>
+          </span>
+          <span class="bgm-disc__toggle" aria-hidden="true">
+            <span>
+              <svg v-if="playing" viewBox="0 0 24 24" width="8" height="8" fill="currentColor">
+                <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+              </svg>
+              <svg v-else viewBox="0 0 24 24" width="8" height="8" fill="currentColor" style="margin-left:1px">
+                <polygon points="6 3 20 12 6 21 6 3"></polygon>
+              </svg>
+            </span>
+          </span>
+        </button>
+
+        <button v-if="mode !== 'puck'"
+                type="button"
+                class="bgm-capsule__meta"
+                title="展开播放器面板"
+                @click="openDeck">
+          <span class="bgm-capsule__title">{{ track.title }}</span>
+          <span class="bgm-capsule__sub">
+            <span class="bgm-eq" aria-hidden="true">
+              <i v-for="(level, i) in capsuleLevels"
+                 :key="i"
+                 :style="{ transform: 'scaleY(' + level + ')' }"></i>
+            </span>
+            <span class="bgm-capsule__time">{{ currentText }} · {{ track.artist }}</span>
+          </span>
+        </button>
+
+        <button v-if="mode !== 'puck'"
+                type="button"
+                class="bgm-capsule__up"
+                title="展开播放器面板"
+                aria-label="展开播放器面板"
+                @click="openDeck">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m18 15-6-6-6 6"></path>
+          </svg>
+        </button>
+
+        <div v-if="mode !== 'puck'" class="bgm-capsule__actions">
+          <button type="button"
+                  class="bgm-capsule__icon-btn"
+                  title="展开歌单与声谱面板"
+                  aria-label="展开播放器面板"
+                  @click="openDeck">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m18 15-6-6-6 6"></path>
+            </svg>
+          </button>
+          <button type="button"
+                  class="bgm-capsule__icon-btn"
+                  title="缩短隐藏文字，仅保留小唱片"
+                  aria-label="缩短为迷你唱片"
+                  @click="collapseToPuck">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m9 18 6-6-6-6"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div v-if="playing" class="bgm-capsule__progress" aria-hidden="true">
+        <span :style="{ width: progressPercent + '%' }"></span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  import { BGM_TRACKS, durationToSeconds } from '../../assets/data/bgmTracks'
+  import { createBgmSynth } from '../../utils/bgmSynth'
+
+  // 声场预设：单条链路上的三个 BiquadFilter 同步切换
+  const EQ_PRESETS = {
+    crystal: {
+      label: '冰晶',
+      peak: { f: 1000, g: 3.5, q: 1 },
+      shelf: { f: 3200, g: 5.5 },
+      low: { f: 16000, q: 0.7 }
+    },
+    hall: {
+      label: '雪厅',
+      peak: { f: 800, g: 1.2, q: 0.9 },
+      shelf: { f: 3000, g: 1.5 },
+      low: { f: 9000, q: 0.8 }
+    },
+    lofi: {
+      label: '暖音',
+      peak: { f: 900, g: -2.5, q: 1.1 },
+      shelf: { f: 2500, g: -4 },
+      low: { f: 2400, q: 1.1 }
+    }
+  }
+  const EQ_KEYS = Object.keys(EQ_PRESETS)
+
+  /**
+   * 解析 LRC：支持 [mm:ss]、[mm:ss.x]、[mm:ss.xx]、[mm:ss.xxx]
+   * @param {string} text
+   * @returns {Array<{time:number,text:string}>}
+   */
+  function parseLrc(text) {
+    if (!text) {
+      return []
+    }
+    const timeRe = /\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g
+    const lines = []
+    String(text).split(/\r?\n/).forEach((raw) => {
+      const times = []
+      let match
+      timeRe.lastIndex = 0
+      while ((match = timeRe.exec(raw)) !== null) {
+        const fraction = match[3] ? Number('0.' + match[3]) : 0
+        times.push(Number(match[1]) * 60 + Number(match[2]) + fraction)
+      }
+      const content = raw.replace(timeRe, '').trim()
+      if (!content || !times.length) {
+        return
+      }
+      times.forEach((time) => lines.push({ time, text: content }))
+    })
+    return lines.sort((a, b) => a.time - b.time)
+  }
+
+  export default {
+    name: 'FloatingMusicPlayer',
+
+    data() {
+      return {
+        tracks: BGM_TRACKS,
+        index: 0,
+        // capsule | puck | deck
+        mode: 'capsule',
+        playlistOpen: false,
+        playing: false,
+        currentTime: 0,
+        duration: 0,
+        volume: 45,
+        muted: false,
+        eq: 'crystal',
+        lyricsOn: false,
+        levels: new Array(16).fill(0.16),
+        capsuleLevels: new Array(4).fill(0.22),
+        lyricLines: [],
+        lyricIndex: -1,
+        toast: '',
+        toastTimer: null
+      }
+    },
+
+    computed: {
+      track() {
+        return this.tracks[this.index] || this.tracks[0] || {}
+      },
+
+      trackSeconds() {
+        return durationToSeconds(this.track.duration)
+      },
+
+      // 真实音频以 audio.duration 为准，合成曲用配置里的时长
+      durationSeconds() {
+        return this.duration > 0 ? this.duration : this.trackSeconds
+      },
+
+      progressPercent() {
+        if (!this.durationSeconds) {
+          return 0
+        }
+        return Math.min(100, Math.max(0, (this.currentTime / this.durationSeconds) * 100))
+      },
+
+      currentText() {
+        return this.formatTime(this.currentTime)
+      },
+
+      durationText() {
+        return this.formatTime(this.durationSeconds)
+      },
+
+      eqLabel() {
+        return (EQ_PRESETS[this.eq] || EQ_PRESETS.crystal).label
+      },
+
+      currentLyric() {
+        const line = this.lyricLines[this.lyricIndex]
+        return line ? line.text : ''
+      }
+    },
+
+    created() {
+      // 以下实例属性不参与响应式，避免音频对象被 Vue 代理
+      this.ctx = null
+      this.graph = null
+      this.analyser = null
+      this.spectrumData = null
+      this.synth = null
+      this.mediaSource = null
+      this.mediaSourceBound = false
+      this.progressTimer = null
+      this.meterRaf = null
+      this.lastSynthSeek = 0
+      this.onKeydown = this.onKeydown.bind(this)
+      this.loadTrack(0)
+    },
+
+    mounted() {
+      window.addEventListener('keydown', this.onKeydown)
+    },
+
+    beforeUnmount() {
+      window.removeEventListener('keydown', this.onKeydown)
+      this.pause()
+      clearTimeout(this.toastTimer)
+      if (this.synth) {
+        this.synth.stop()
+      }
+      if (this.ctx) {
+        this.ctx.close().catch(() => {})
+        this.ctx = null
+        this.graph = null
+      }
+    },
+
+    methods: {
+      pad(value) {
+        return String(value).padStart(2, '0')
+      },
+
+      formatTime(seconds) {
+        const total = Math.max(0, Math.floor(Number(seconds) || 0))
+        const minutes = Math.floor(total / 60)
+        const rest = total % 60
+        return this.pad(minutes) + ':' + this.pad(rest)
+      },
+
+      loadTrack(nextIndex) {
+        this.index = nextIndex
+        this.currentTime = 0
+        this.duration = durationToSeconds(this.tracks[nextIndex] && this.tracks[nextIndex].duration)
+        this.lyricLines = parseLrc(this.tracks[nextIndex] && this.tracks[nextIndex].lyrics)
+        this.lyricIndex = -1
+        this.levels = new Array(16).fill(0.16)
+        this.capsuleLevels = new Array(4).fill(0.22)
+      },
+
+      // WebAudio 图只建一次：media / synth → master → 声场 → analyser → destination
+      ensureGraph() {
+        if (this.graph) {
+          return this.graph
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext
+        if (!AudioCtx) {
+          return null
+        }
+        const ctx = new AudioCtx()
+        const master = ctx.createGain()
+        master.gain.value = 0.75 * (this.muted ? 0 : this.volume / 100)
+        const peak = ctx.createBiquadFilter()
+        peak.type = 'peaking'
+        peak.frequency.value = 1000
+        peak.Q.value = 1
+        peak.gain.value = 3.5
+        const shelf = ctx.createBiquadFilter()
+        shelf.type = 'highshelf'
+        shelf.frequency.value = 3200
+        shelf.gain.value = 5.5
+        const low = ctx.createBiquadFilter()
+        low.type = 'lowpass'
+        low.frequency.value = 16000
+        low.Q.value = 0.7
+        const analyser = ctx.createAnalyser()
+        analyser.fftSize = 128
+        analyser.smoothingTimeConstant = 0.8
+        master.connect(peak)
+        peak.connect(shelf)
+        shelf.connect(low)
+        low.connect(analyser)
+        analyser.connect(ctx.destination)
+
+        this.ctx = ctx
+        this.analyser = analyser
+        this.spectrumData = new Uint8Array(analyser.frequencyBinCount)
+        this.graph = { ctx, master, peak, shelf, low, analyser }
+        this.synth = createBgmSynth(ctx, master)
+        this.applyEq()
+        return this.graph
+      },
+
+      // createMediaElementSource 对同一 audio 只能调用一次
+      bindMediaSource() {
+        if (this.mediaSourceBound || !this.graph) {
+          return
+        }
+        const audio = this.$refs.audio
+        if (!audio) {
+          return
+        }
+        try {
+          this.mediaSource = this.graph.ctx.createMediaElementSource(audio)
+          this.mediaSource.connect(this.graph.master)
+          this.mediaSourceBound = true
+          audio.volume = 1
+          audio.muted = false
+        } catch (e) {
+          // 已被绑定过则直接复用现有链路
+        }
+      },
+
+      async play() {
+        const track = this.track
+        if (!track || !track.id) {
+          return
+        }
+        if (this.currentTime >= this.durationSeconds - 0.05) {
+          this.currentTime = 0
+        }
+        const graph = this.ensureGraph()
+        if (graph) {
+          try {
+            await graph.ctx.resume()
+          } catch (e) {
+            // 浏览器仍拦截时由下方 play() 的 catch 回滚状态
+          }
+          this.bindMediaSource()
+        }
+
+        if (track.audioUrl) {
+          const audio = this.$refs.audio
+          if (!audio) {
+            return
+          }
+          if (this.synth && this.synth.playing) {
+            this.synth.pause()
+          }
+          if (audio.getAttribute('src') !== track.audioUrl) {
+            audio.src = track.audioUrl
+          }
+          if (graph) {
+            audio.volume = 1
+            audio.muted = false
+          } else {
+            audio.volume = this.volume / 100
+            audio.muted = this.muted
+          }
+          try {
+            await audio.play()
+            this.playing = true
+          } catch (e) {
+            this.playing = false
+            this.showToast('浏览器拦截了播放，请再点一次播放键')
+            return
+          }
+        } else if (this.synth) {
+          const audio = this.$refs.audio
+          if (audio && !audio.paused) {
+            audio.pause()
+          }
+          this.synth.start(track.synth, this.currentTime, this.durationSeconds)
+          this.playing = true
+        } else {
+          this.showToast('当前浏览器不支持 WebAudio，无法播放合成曲目')
+          return
+        }
+
+        this.startTicker()
+        this.startMeter()
+      },
+
+      pause() {
+        if (this.playing && this.synth && this.synth.playing) {
+          this.synth.pause()
+          this.currentTime = this.synth.getCurrentTime()
+        }
+        this.playing = false
+        const audio = this.$refs.audio
+        if (audio && !audio.paused) {
+          audio.pause()
+        }
+        this.stopTicker()
+        this.stopMeter()
+      },
+
+      togglePlay() {
+        if (this.playing) {
+          this.pause()
+        } else {
+          this.play()
+        }
+      },
+
+      selectTrack(nextIndex, autoPlay) {
+        if (nextIndex < 0 || nextIndex >= this.tracks.length) {
+          return
+        }
+        this.pause()
+        this.loadTrack(nextIndex)
+        if (autoPlay !== false) {
+          this.play()
+        }
+        this.$nextTick(this.scrollActiveRow)
+      },
+
+      prev() {
+        this.selectTrack((this.index - 1 + this.tracks.length) % this.tracks.length, true)
+      },
+
+      next() {
+        this.selectTrack((this.index + 1) % this.tracks.length, true)
+      },
+
+      onEnded() {
+        this.selectTrack((this.index + 1) % this.tracks.length, true)
+      },
+
+      onAudioError() {
+        if (!this.track || !this.track.audioUrl) {
+          return
+        }
+        this.playing = false
+        this.stopTicker()
+        this.stopMeter()
+        this.showToast('《' + this.track.title + '》音频加载失败，请检查链接')
+      },
+
+      onLoadedMetadata() {
+        const audio = this.$refs.audio
+        if (!audio || !this.track.audioUrl) {
+          return
+        }
+        if (isFinite(audio.duration) && audio.duration > 0) {
+          this.duration = audio.duration
+        }
+      },
+
+      onSeek(event) {
+        const percent = Number(event.target.value) || 0
+        const target = (this.durationSeconds * percent) / 100
+        if (this.track.audioUrl) {
+          const audio = this.$refs.audio
+          if (audio) {
+            try {
+              audio.currentTime = target
+            } catch (e) {
+              // 元数据未就绪时忽略
+            }
+          }
+          this.currentTime = target
+        } else if (this.synth) {
+          // 合成曲重排代价较高，拖动时 120ms 节流，只实时更新时间码
+          const now = performance.now()
+          if (!this.playing || now - this.lastSynthSeek > 120) {
+            this.lastSynthSeek = now
+            this.synth.seek(target)
+          }
+          this.currentTime = target
+        }
+        this.updateLyric()
+      },
+
+      onVolume(event) {
+        const value = Number(event.target.value) || 0
+        this.volume = value
+        this.muted = value === 0
+        this.applyVolume()
+      },
+
+      toggleMute() {
+        this.muted = !this.muted
+        if (!this.muted && this.volume === 0) {
+          this.volume = 45
+        }
+        this.applyVolume()
+      },
+
+      applyVolume() {
+        const ratio = this.muted ? 0 : this.volume / 100
+        if (this.graph) {
+          const now = this.graph.ctx.currentTime
+          try {
+            this.graph.master.gain.setTargetAtTime(ratio * 0.75, now, 0.02)
+          } catch (e) {
+            this.graph.master.gain.value = ratio * 0.75
+          }
+          const audio = this.$refs.audio
+          if (audio) {
+            audio.volume = 1
+            audio.muted = false
+          }
+          return
+        }
+        const audio = this.$refs.audio
+        if (audio) {
+          audio.volume = ratio
+          audio.muted = this.muted
+        }
+      },
+
+      cycleEq() {
+        const current = EQ_KEYS.indexOf(this.eq)
+        this.eq = EQ_KEYS[(current + 1) % EQ_KEYS.length]
+        this.applyEq()
+      },
+
+      applyEq() {
+        if (!this.graph) {
+          return
+        }
+        const preset = EQ_PRESETS[this.eq] || EQ_PRESETS.crystal
+        const now = this.graph.ctx.currentTime
+        const smooth = (param, value) => {
+          try {
+            param.setTargetAtTime(value, now, 0.08)
+          } catch (e) {
+            param.value = value
+          }
+        }
+        smooth(this.graph.peak.frequency, preset.peak.f)
+        smooth(this.graph.peak.gain, preset.peak.g)
+        smooth(this.graph.peak.Q, preset.peak.q)
+        smooth(this.graph.shelf.frequency, preset.shelf.f)
+        smooth(this.graph.shelf.gain, preset.shelf.g)
+        smooth(this.graph.low.frequency, preset.low.f)
+        smooth(this.graph.low.Q, preset.low.q)
+      },
+
+      toggleLyrics() {
+        this.lyricsOn = !this.lyricsOn
+        if (this.lyricsOn) {
+          this.updateLyric()
+        }
+      },
+
+      openDeck() {
+        this.playlistOpen = false
+        this.mode = 'deck'
+      },
+
+      collapse() {
+        this.playlistOpen = false
+        this.mode = 'capsule'
+      },
+
+      collapseToPuck() {
+        this.playlistOpen = false
+        this.mode = 'puck'
+      },
+
+      expandCapsule() {
+        this.mode = 'capsule'
+      },
+
+      togglePlaylist() {
+        this.playlistOpen = !this.playlistOpen
+        if (this.playlistOpen) {
+          this.$nextTick(this.scrollActiveRow)
+        }
+      },
+
+      scrollActiveRow() {
+        const list = this.$refs.list
+        if (!list) {
+          return
+        }
+        const row = list.querySelector('.bgm-deck__row.is-active')
+        if (!row) {
+          return
+        }
+        const top = row.offsetTop - list.clientHeight / 2 + row.clientHeight / 2
+        list.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+      },
+
+      startTicker() {
+        this.stopTicker()
+        this.progressTimer = setInterval(this.syncProgress, 250)
+      },
+
+      stopTicker() {
+        if (this.progressTimer) {
+          clearInterval(this.progressTimer)
+          this.progressTimer = null
+        }
+      },
+
+      syncProgress() {
+        if (!this.playing) {
+          return
+        }
+        if (this.track.audioUrl) {
+          const audio = this.$refs.audio
+          if (audio) {
+            this.currentTime = audio.currentTime || 0
+            if (isFinite(audio.duration) && audio.duration > 0) {
+              this.duration = audio.duration
+            }
+          }
+        } else if (this.synth) {
+          this.currentTime = this.synth.getCurrentTime()
+          if (this.currentTime >= this.durationSeconds - 0.12) {
+            this.onEnded()
+            return
+          }
+        }
+        this.updateLyric()
+      },
+
+      startMeter() {
+        this.stopMeter()
+        const loop = () => {
+          this.meterRaf = requestAnimationFrame(loop)
+          this.sampleMeter()
+        }
+        loop()
+      },
+
+      stopMeter() {
+        if (this.meterRaf) {
+          cancelAnimationFrame(this.meterRaf)
+          this.meterRaf = null
+        }
+        this.levels = new Array(16).fill(0.16)
+        this.capsuleLevels = new Array(4).fill(0.22)
+      },
+
+      sampleMeter() {
+        if (!this.playing) {
+          return
+        }
+        const analyser = this.analyser
+        if (!analyser || !this.spectrumData) {
+          this.fakeMeter()
+          return
+        }
+        analyser.getByteFrequencyData(this.spectrumData)
+        const data = this.spectrumData
+        let signal = 0
+        for (let i = 0; i < 16; i += 1) {
+          signal += data[Math.floor((i / 16) * 20) + 1] || 0
+        }
+        if (signal === 0) {
+          this.fakeMeter()
+          return
+        }
+        const levels = new Array(16)
+        for (let i = 0; i < 16; i += 1) {
+          const value = data[Math.floor((i / 16) * 20) + 1] || 0
+          levels[i] = Math.min(1, Math.max(0.16, 1.18 * Math.pow(value / 255, 0.72) + 0.12))
+        }
+        const capsule = new Array(4)
+        for (let i = 0; i < 4; i += 1) {
+          const value = data[3 * i + 2] || 0
+          capsule[i] = Math.min(1, Math.max(0.22, 1.15 * Math.pow(value / 255, 0.7) + 0.18))
+        }
+        this.levels = levels
+        this.capsuleLevels = capsule
+      },
+
+      // 无信号时用正弦假波形，避免暂停/静音时 16 段完全不动
+      fakeMeter() {
+        const time = performance.now() / 1000
+        const levels = new Array(16)
+        for (let i = 0; i < 16; i += 1) {
+          const value = 0.42 + 0.34 * Math.sin(time * 1.6 + i * 0.55) + 0.16 * Math.cos(time * 2.6 - i * 0.3)
+          levels[i] = Math.min(1, Math.max(0.16, value))
+        }
+        const capsule = new Array(4)
+        for (let i = 0; i < 4; i += 1) {
+          const value = 0.4 + 0.32 * Math.sin(time * 2.2 + i * 0.8) + 0.18 * Math.cos(time * 3.1 - i * 0.4)
+          capsule[i] = Math.min(1, Math.max(0.22, value))
+        }
+        this.levels = levels
+        this.capsuleLevels = capsule
+      },
+
+      updateLyric() {
+        if (!this.lyricLines.length) {
+          this.lyricIndex = -1
+          return
+        }
+        let active = -1
+        for (let i = 0; i < this.lyricLines.length; i += 1) {
+          if (this.lyricLines[i].time <= this.currentTime + 0.15) {
+            active = i
+          } else {
+            break
+          }
+        }
+        this.lyricIndex = active
+      },
+
+      showToast(message) {
+        this.toast = message
+        clearTimeout(this.toastTimer)
+        this.toastTimer = setTimeout(() => {
+          this.toast = ''
+        }, 4200)
+      },
+
+      onKeydown(event) {
+        if (!event.altKey) {
+          return
+        }
+        const target = event.target
+        const tag = target && target.tagName ? target.tagName.toLowerCase() : ''
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable)) {
+          return
+        }
+        if (event.key === 'p' || event.key === 'P') {
+          event.preventDefault()
+          this.togglePlay()
+        } else if (event.key === 'ArrowLeft') {
+          event.preventDefault()
+          this.prev()
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault()
+          this.next()
+        }
+      }
+    }
+  }
+</script>
+
+<style scoped>
+  .bgm-dock {
+    --bgm-fg: #0c2340;
+    --bgm-fg-2: #35587c;
+    --bgm-muted: #5a7fa3;
+    --bgm-sub: rgba(3, 105, 161, .9);
+    --bgm-glass: rgba(255, 255, 255, .86);
+    --bgm-border: rgba(255, 255, 255, .70);
+    --bgm-deck-border: rgba(255, 255, 255, .75);
+    --bgm-shadow: 0 12px 28px -14px rgba(15, 23, 42, .22);
+    --bgm-shadow-play: 0 14px 34px -12px rgba(14, 165, 233, .42);
+    --bgm-deck-shadow: 0 24px 54px -18px rgba(14, 165, 233, .42);
+    --bgm-card-bg: rgba(255, 255, 255, .38);
+    --bgm-card-border: rgba(255, 255, 255, .55);
+    --bgm-ctrl-bg: rgba(255, 255, 255, .4);
+    --bgm-ctrl-border: rgba(255, 255, 255, .5);
+    --bgm-row-hover: rgba(255, 255, 255, .55);
+    --bgm-row-active-bg: rgba(14, 165, 233, .18);
+    --bgm-row-active-fg: #075985;
+    --bgm-chip-bg: rgba(14, 165, 233, .10);
+    --bgm-chip-border: rgba(56, 189, 248, .30);
+    --bgm-chip-fg: #0369a1;
+    --bgm-cd-fg: rgba(7, 89, 133, .9);
+    --bgm-spectrum: rgba(56, 189, 248, .35);
+    --bgm-divider: rgba(12, 74, 110, .10);
+    --bgm-cover-bg: linear-gradient(135deg, rgba(224, 242, 254, .7), rgba(255, 255, 255, .55), rgba(224, 231, 255, .55));
+    --bgm-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    position: fixed;
+    right: 12px;
+    bottom: 86px;
+    z-index: 40;
+    font-family: var(--font-sans);
+    color: var(--bgm-fg);
+    line-height: 1.4;
+  }
+
+  @media (min-width: 640px) {
+    .bgm-dock {
+      right: 24px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .bgm-dock {
+      bottom: 76px;
+    }
+  }
+
+  :global(html.dark) .bgm-dock {
+    --bgm-fg: #ecf7ff;
+    --bgm-fg-2: #b6d6f2;
+    --bgm-muted: #7da3c8;
+    --bgm-sub: rgba(103, 232, 249, .85);
+    --bgm-glass: rgba(10, 22, 46, .84);
+    --bgm-border: rgba(147, 215, 255, .20);
+    --bgm-deck-border: rgba(103, 232, 249, .22);
+    --bgm-shadow: 0 12px 28px -14px rgba(2, 8, 23, .7);
+    --bgm-shadow-play: 0 14px 36px -12px rgba(56, 189, 248, .38);
+    --bgm-deck-shadow: 0 24px 60px -16px rgba(2, 8, 23, .85);
+    --bgm-card-bg: rgba(15, 23, 42, .42);
+    --bgm-card-border: rgba(125, 211, 252, .12);
+    --bgm-ctrl-bg: rgba(15, 23, 42, .45);
+    --bgm-ctrl-border: rgba(125, 211, 252, .12);
+    --bgm-row-hover: rgba(147, 215, 255, .08);
+    --bgm-row-active-bg: rgba(34, 211, 238, .18);
+    --bgm-row-active-fg: #a5f3fc;
+    --bgm-chip-bg: rgba(34, 211, 238, .12);
+    --bgm-chip-border: rgba(103, 232, 249, .25);
+    --bgm-chip-fg: #a5f3fc;
+    --bgm-cd-fg: rgba(165, 243, 252, .9);
+    --bgm-spectrum: rgba(103, 232, 249, .25);
+    --bgm-divider: rgba(125, 211, 252, .14);
+    --bgm-cover-bg: linear-gradient(135deg, rgba(30, 41, 59, .8), rgba(15, 23, 42, .8), rgba(49, 46, 129, .7));
+  }
+
+  /* —— 胶囊 / 纯唱片 —— */
+  .bgm-capsule {
+    position: relative;
+    width: 193px;
+    height: 54px;
+    overflow: hidden;
+    border-radius: 16px;
+    border: 1px solid var(--bgm-border);
+    background: var(--bgm-glass);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    backdrop-filter: blur(12px) saturate(150%);
+    box-shadow: var(--bgm-shadow), inset 0 1px 0 rgba(255, 255, 255, .94);
+    transition: all .3s cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .bgm-capsule.is-playing {
+    border-color: rgba(56, 189, 248, .55);
+    box-shadow: var(--bgm-shadow-play), inset 0 1px 0 rgba(255, 255, 255, .94);
+  }
+
+  :global(html.dark) .bgm-capsule.is-playing {
+    border-color: rgba(103, 232, 249, .35);
+  }
+
+  .bgm-capsule.is-puck {
+    width: 78px;
+    border-radius: 9999px;
+  }
+
+  .bgm-capsule__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    padding: 6px;
+  }
+
+  .bgm-capsule.is-puck .bgm-capsule__row {
+    gap: 4px;
+    padding: 5px;
+  }
+
+  .bgm-dock__gloss {
+    pointer-events: none;
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(255, 255, 255, .9), transparent);
+    z-index: 2;
+  }
+
+  .bgm-disc {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: none;
+    cursor: pointer;
+  }
+
+  @media (min-width: 640px) {
+    .bgm-disc {
+      width: 40px;
+      height: 40px;
+    }
+  }
+
+  .bgm-disc__glow {
+    position: absolute;
+    inset: -4px;
+    border-radius: 9999px;
+    background: linear-gradient(to top right, rgba(56, 189, 248, .35), rgba(103, 232, 249, .25), rgba(129, 140, 248, .35));
+    filter: blur(5px);
+  }
+
+  .bgm-disc__art {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, .80);
+    background: #0f172a;
+    box-shadow: 0 4px 12px -3px rgba(14, 165, 233, .45);
+    outline: 1px solid rgba(56, 189, 248, .35);
+  }
+
+  .bgm-disc__art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .bgm-disc__art img.is-playing {
+    animation: bgmSpin 14s linear infinite;
+  }
+
+  .bgm-disc__sheen {
+    position: absolute;
+    inset: 0;
+    mix-blend-mode: screen;
+    pointer-events: none;
+    background: conic-gradient(from 35deg,
+      rgba(255, 255, 255, .34), transparent 22%,
+      rgba(125, 211, 252, .32) 48%, transparent 72%,
+      rgba(244, 114, 182, .22) 90%, rgba(255, 255, 255, .34));
+  }
+
+  .bgm-disc__ring {
+    position: absolute;
+    inset: 4px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, .30);
+  }
+
+  .bgm-disc__toggle {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .bgm-disc__toggle > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, .85);
+    background: rgba(255, 255, 255, .85);
+    color: #0284c7;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+    transition: transform .2s;
+  }
+
+  .bgm-disc:hover .bgm-disc__toggle > span {
+    transform: scale(1.25);
+  }
+
+  :global(html.dark) .bgm-disc__toggle > span {
+    border-color: rgba(103, 232, 249, .5);
+    background: rgba(15, 23, 42, .85);
+    color: #67e8f9;
+  }
+
+  .bgm-capsule__back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 22px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--bgm-muted);
+    cursor: pointer;
+  }
+
+  .bgm-capsule__back:hover {
+    background: rgba(14, 165, 233, .15);
+    color: var(--bgm-chip-fg);
+  }
+
+  .bgm-capsule__meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 116px;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .bgm-capsule__title {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -.01em;
+    color: var(--bgm-fg);
+  }
+
+  .bgm-capsule__sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    max-width: 100%;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--bgm-sub);
+  }
+
+  .bgm-eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 10px;
+    flex: 0 0 auto;
+  }
+
+  .bgm-eq i {
+    display: block;
+    width: 2px;
+    height: 100%;
+    border-radius: 9999px;
+    background: rgba(56, 189, 248, .55);
+    transform-origin: bottom;
+    will-change: transform;
+    transition: transform .06s linear;
+  }
+
+  .bgm-capsule.is-playing .bgm-eq i {
+    background: linear-gradient(to top, #0ea5e9, #22d3ee, #818cf8);
+  }
+
+  .bgm-capsule__time {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--bgm-mono);
+    font-size: 10px;
+  }
+
+  .bgm-capsule__up {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--bgm-muted);
+    cursor: pointer;
+  }
+
+  .bgm-capsule__up:hover {
+    background: rgba(14, 165, 233, .15);
+    color: var(--bgm-chip-fg);
+  }
+
+  .bgm-capsule__actions {
+    display: none;
+    align-items: center;
+    gap: 2px;
+    flex: 0 0 auto;
+    padding-left: 4px;
+    border-left: 1px solid var(--bgm-divider);
+  }
+
+  @media (min-width: 640px) {
+    .bgm-capsule__actions {
+      display: flex;
+    }
+
+    .bgm-capsule__up {
+      display: none;
+    }
+  }
+
+  .bgm-capsule__icon-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--bgm-muted);
+    cursor: pointer;
+    transition: background-color .15s, color .15s, transform .15s;
+  }
+
+  .bgm-capsule__icon-btn:hover {
+    background: rgba(14, 165, 233, .15);
+    color: var(--bgm-chip-fg);
+  }
+
+  .bgm-capsule__icon-btn:active {
+    transform: scale(.95);
+  }
+
+  .bgm-capsule__progress {
+    pointer-events: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: rgba(12, 74, 110, .08);
+  }
+
+  .bgm-capsule__progress > span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(to right, #38bdf8, #22d3ee, #818cf8);
+    transition: width .3s;
+  }
+
+  @media (max-width: 639px) {
+    .bgm-capsule {
+      width: auto;
+      min-width: 82px;
+      height: 50px;
+    }
+
+    .bgm-capsule__meta {
+      display: none;
+    }
+
+    .bgm-capsule.is-puck {
+      width: 78px;
+      height: 54px;
+    }
+  }
+
+  /* —— 展开面板 —— */
+  .bgm-deck {
+    position: relative;
+    width: 320px;
+    min-height: 254px;
+    overflow: hidden;
+    padding: 16px;
+    border-radius: 28px;
+    border: 1px solid var(--bgm-deck-border);
+    background: var(--bgm-glass);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    backdrop-filter: blur(12px) saturate(150%);
+    box-shadow: var(--bgm-deck-shadow), inset 0 1px 0 rgba(255, 255, 255, .94);
+    animation: bgmDeckEnter .28s cubic-bezier(.22, 1, .36, 1) both;
+    transform-origin: 100% 100%;
+    will-change: transform, opacity;
+  }
+
+  @media (min-width: 640px) {
+    .bgm-deck {
+      width: 356px;
+    }
+  }
+
+  .bgm-deck__gloss {
+    left: 24px;
+    right: 24px;
+  }
+
+  .bgm-deck__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .bgm-deck__head-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .bgm-deck__dot {
+    position: relative;
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: rgba(100, 116, 139, .45);
+  }
+
+  .bgm-deck__dot.is-live {
+    background: #0ea5e9;
+  }
+
+  .bgm-deck__dot.is-live::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: rgba(14, 165, 233, .55);
+    animation: bgmPing 1.4s cubic-bezier(0, 0, .2, 1) infinite;
+  }
+
+  .bgm-deck__cd {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-family: var(--bgm-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    color: var(--bgm-cd-fg);
+  }
+
+  .bgm-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    border: 1px solid var(--bgm-chip-border);
+    background: var(--bgm-chip-bg);
+    color: var(--bgm-chip-fg);
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color .15s;
+  }
+
+  .bgm-chip:hover {
+    background: rgba(14, 165, 233, .2);
+  }
+
+  .bgm-deck__tools {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+  }
+
+  .bgm-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--bgm-muted);
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .15s, color .15s;
+  }
+
+  .bgm-tool:hover,
+  .bgm-tool.is-active {
+    background: rgba(14, 165, 233, .15);
+    color: var(--bgm-chip-fg);
+  }
+
+  .bgm-tool--eq {
+    border: 1px solid var(--bgm-card-border);
+    background: var(--bgm-chip-bg);
+    color: var(--bgm-fg-2);
+  }
+
+  .bgm-tool--eq svg {
+    color: #0ea5e9;
+  }
+
+  .bgm-tool--word {
+    font-size: 11px;
+  }
+
+  .bgm-tool--icon {
+    width: 26px;
+    padding: 0;
+  }
+
+  .bgm-deck__now {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border-radius: 16px;
+    border: 1px solid var(--bgm-card-border);
+    background: var(--bgm-card-bg);
+  }
+
+  .bgm-deck__cover {
+    position: relative;
+    flex: 0 0 auto;
+    width: 64px;
+    height: 64px;
+    padding: 4px;
+    border-radius: 16px;
+    border: 1px solid var(--bgm-deck-border);
+    background: var(--bgm-cover-bg);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, .06);
+  }
+
+  .bgm-deck__disc {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, .8);
+    box-shadow: 0 6px 14px -6px rgba(14, 165, 233, .5);
+  }
+
+  .bgm-deck__disc img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .bgm-deck__disc.is-playing img {
+    animation: bgmSpin 14s linear infinite;
+  }
+
+  .bgm-deck__sheen {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background: conic-gradient(from 40deg,
+      rgba(255, 255, 255, .34), transparent 24%,
+      rgba(125, 211, 252, .32) 50%, transparent 74%,
+      rgba(244, 114, 182, .22) 92%, rgba(255, 255, 255, .34));
+  }
+
+  .bgm-deck__ring {
+    position: absolute;
+    inset: 5px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, .35);
+  }
+
+  .bgm-deck__hub {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 9999px;
+    border: 2px solid rgba(255, 255, 255, .95);
+    background: rgba(56, 189, 248, .9);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .1);
+  }
+
+  .bgm-deck__needle {
+    position: absolute;
+    right: -2px;
+    top: 4px;
+    width: 2px;
+    height: 28px;
+    border-radius: 9999px;
+    background: linear-gradient(to bottom, rgba(71, 85, 105, .8), rgba(14, 165, 233, .8), #67e8f9);
+    transform-origin: top center;
+    transform: rotate(-4deg);
+    transition: transform .5s cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .bgm-deck__disc.is-playing ~ .bgm-deck__needle {
+    transform: rotate(3deg) translateX(1px);
+  }
+
+  .bgm-deck__meta {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .bgm-deck__title {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    color: var(--bgm-fg);
+  }
+
+  .bgm-deck__artist {
+    margin: 2px 0 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--bgm-fg-2);
+  }
+
+  .bgm-deck__spectrum {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 20px;
+    margin-top: 10px;
+  }
+
+  .bgm-deck__spectrum i {
+    display: block;
+    flex: 1;
+    height: 100%;
+    border-radius: 9999px;
+    background: var(--bgm-spectrum);
+    transform-origin: bottom;
+    will-change: transform;
+    transition: transform .06s linear;
+  }
+
+  .bgm-deck__progress {
+    margin-top: 14px;
+  }
+
+  .bgm-deck__range {
+    display: block;
+    width: 100%;
+    height: 6px;
+    margin: 0;
+    accent-color: #0ea5e9;
+    cursor: pointer;
+  }
+
+  .bgm-deck__times {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-family: var(--bgm-mono);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    color: var(--bgm-muted);
+  }
+
+  .bgm-deck__controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .bgm-deck__transport {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .bgm-tbtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 12px;
+    border: 1px solid var(--bgm-ctrl-border);
+    background: var(--bgm-ctrl-bg);
+    color: var(--bgm-fg-2);
+    cursor: pointer;
+    transition: border-color .15s, background-color .15s, color .15s, transform .15s;
+  }
+
+  .bgm-tbtn:hover {
+    border-color: rgba(56, 189, 248, .6);
+    background: rgba(255, 255, 255, .75);
+    color: var(--bgm-chip-fg);
+  }
+
+  :global(html.dark) .bgm-tbtn:hover {
+    background: rgba(30, 41, 59, .75);
+  }
+
+  .bgm-tbtn:active {
+    transform: scale(.95);
+  }
+
+  .bgm-play {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #0ea5e9, #38bdf8 55%, #6366f1);
+    color: #fff;
+    box-shadow: 0 8px 20px -6px rgba(14, 165, 233, .65), inset 0 1px 0 rgba(255, 255, 255, .45);
+    cursor: pointer;
+    transition: filter .2s, transform .15s;
+  }
+
+  .bgm-play:hover {
+    filter: brightness(1.06);
+  }
+
+  .bgm-play:active {
+    transform: scale(.96);
+  }
+
+  .bgm-deck__volume {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 12px;
+    border: 1px solid var(--bgm-card-border);
+    background: var(--bgm-card-bg);
+  }
+
+  .bgm-vol-btn {
+    display: flex;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--bgm-fg-2);
+    cursor: pointer;
+  }
+
+  .bgm-vol-btn:hover {
+    color: var(--bgm-chip-fg);
+  }
+
+  .bgm-deck__volume input {
+    width: 64px;
+    height: 4px;
+    margin: 0;
+    accent-color: #0ea5e9;
+    cursor: pointer;
+  }
+
+  .bgm-deck__volume span {
+    width: 28px;
+    text-align: right;
+    font-family: var(--bgm-mono);
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--bgm-muted);
+  }
+
+  .bgm-deck__lyric {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 12px 0 0;
+    padding: 6px 10px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: rgba(14, 165, 233, .08);
+    color: var(--bgm-fg-2);
+    font-size: 11px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .bgm-deck__lyric span:first-child {
+    color: #0ea5e9;
+    font-weight: 700;
+  }
+
+  /* —— 歌单 + 定制滚动条 —— */
+  .bgm-deck__list {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 148px;
+    margin-top: 12px;
+    padding-top: 10px;
+    overflow-y: auto;
+    border-top: 1px solid var(--bgm-divider);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(56, 189, 248, .48) transparent;
+  }
+
+  .bgm-deck__list::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .bgm-deck__list::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .bgm-deck__list::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, #38bdf87a, #6366f15c);
+    background-clip: content-box;
+  }
+
+  .bgm-deck__list::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #0ea5e9c7, #6366f19e);
+    background-clip: content-box;
+  }
+
+  .bgm-deck__list::-webkit-scrollbar-button:single-button {
+    display: block;
+    height: 10px;
+    background: transparent;
+    border-radius: 9999px;
+  }
+
+  .bgm-deck__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--bgm-fg-2);
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color .15s, color .15s;
+  }
+
+  .bgm-deck__row:hover {
+    background: var(--bgm-row-hover);
+  }
+
+  .bgm-deck__row.is-active {
+    background: var(--bgm-row-active-bg);
+    color: var(--bgm-row-active-fg);
+    font-weight: 700;
+  }
+
+  .bgm-deck__row-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .bgm-deck__idx {
+    flex: 0 0 auto;
+    font-family: var(--bgm-mono);
+    font-size: 10px;
+    opacity: .6;
+  }
+
+  .bgm-deck__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bgm-deck__dur {
+    flex: 0 0 auto;
+    font-family: var(--bgm-mono);
+    font-size: 10px;
+    opacity: .7;
+  }
+
+  /* —— 错误提示 —— */
+  .bgm-toast {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    width: max-content;
+    max-width: 260px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(250, 204, 21, .5);
+    background: rgba(254, 249, 195, .96);
+    color: #854d0e;
+    font-size: 12px;
+    line-height: 1.5;
+    box-shadow: 0 12px 24px -12px rgba(15, 23, 42, .25);
+    animation: bgmToastIn .2s ease-out both;
+  }
+
+  @keyframes bgmSpin {
+    from {
+      transform: rotate(0);
+    }
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  @keyframes bgmDeckEnter {
+    0% {
+      opacity: 0;
+      transform: translateY(12px) scale(.95);
+    }
+    100% {
+      opacity: 1;
+      transform: translate(0) scale(1);
+    }
+  }
+
+  @keyframes bgmPing {
+    0% {
+      transform: scale(1);
+      opacity: .6;
+    }
+    75%, 100% {
+      transform: scale(2.2);
+      opacity: 0;
+    }
+  }
+
+  @keyframes bgmToastIn {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bgm-deck,
+    .bgm-disc__art img.is-playing,
+    .bgm-deck__disc.is-playing img,
+    .bgm-deck__dot.is-live::after,
+    .bgm-toast {
+      animation: none;
+    }
+
+    .bgm-capsule,
+    .bgm-deck__needle {
+      transition: none;
+    }
+  }
+</style>
