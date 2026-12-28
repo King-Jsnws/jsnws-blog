@@ -40,7 +40,7 @@ export const BGM_TRACKS = [
   {
     id: 'crystal-snowfall',
     title: '初雪微光',
-    artist: 'Vates 合成音',
+    artist: 'Vates',
     cover: makeCover('#e0f2fe', '#7dd3fc', '#4f46e5'),
     audioUrl: '',
     duration: '03:12',
@@ -65,7 +65,7 @@ export const BGM_TRACKS = [
   {
     id: 'aurora-lullaby',
     title: '极光摇篮',
-    artist: 'Vates 合成音',
+    artist: 'Vates',
     cover: makeCover('#c7d2fe', '#67e8f9', '#312e81'),
     audioUrl: '',
     duration: '03:00',
@@ -88,7 +88,7 @@ export const BGM_TRACKS = [
   {
     id: 'winter-window',
     title: '冬日窗棂',
-    artist: 'Vates 合成音',
+    artist: 'Vates',
     cover: makeCover('#fef3c7', '#7dd3fc', '#1d4ed8'),
     audioUrl: '',
     duration: '02:46',
@@ -111,7 +111,7 @@ export const BGM_TRACKS = [
   {
     id: 'stardust-letter',
     title: '星屑信笺',
-    artist: 'Vates 合成音',
+    artist: 'Vates',
     cover: makeCover('#fbcfe8', '#93c5fd', '#4338ca'),
     audioUrl: '',
     duration: '02:38',
@@ -134,7 +134,7 @@ export const BGM_TRACKS = [
   {
     id: 'snow-night-walk',
     title: '雪夜漫步',
-    artist: 'Vates 合成音',
+    artist: 'Vates',
     cover: makeCover('#bae6fd', '#a5b4fc', '#0f172a'),
     audioUrl: '',
     duration: '03:05',
@@ -152,6 +152,75 @@ export const BGM_TRACKS = [
       bpm: 92,
       scale: [0, 2, 3, 5, 7, 9, 10, 12],
       chords: [[0, 3, 7], [5, 8, 12], [7, 10, 14], [3, 7, 10]]
+    }
+  },
+  {
+    id: 'snowfield-echo',
+    title: '雪原回声',
+    artist: 'Vates',
+    cover: makeCover('#dbeafe', '#a7f3d0', '#0e7490'),
+    audioUrl: '',
+    duration: '03:18',
+    lyrics: [
+      '[00:00.00]喊一声 雪原回答',
+      '[00:16.00]声音滚过很远的山脊',
+      '[00:34.00]风把尾音吹散',
+      '[00:52.00]又轻轻送回来',
+      '[01:12.00]脚印被新雪覆盖',
+      '[01:34.00]回声也慢慢变轻',
+      '[01:58.00]只有呼吸还在数',
+      '[02:24.00]一步一步向前'
+    ].join('\n'),
+    synth: {
+      bpm: 64,
+      scale: [0, 2, 3, 7, 8, 12, 15],
+      chords: [[0, 3, 7], [8, 12, 15], [5, 8, 12], [3, 7, 10]]
+    }
+  },
+  {
+    id: 'ice-lake-reflection',
+    title: '冰湖倒影',
+    artist: 'Vates',
+    cover: makeCover('#ede9fe', '#fbcfe8', '#4c1d95'),
+    audioUrl: '',
+    duration: '02:52',
+    lyrics: [
+      '[00:00.00]湖面结了一层薄冰',
+      '[00:13.00]把天空折成两半',
+      '[00:28.00]一半是云 一半是光',
+      '[00:45.00]中间站着沉默的我',
+      '[01:04.00]石子落下 没有涟漪',
+      '[01:26.00]倒影却先晃了一下',
+      '[01:50.00]原来风一直住在',
+      '[02:14.00]看不见的深处'
+    ].join('\n'),
+    synth: {
+      bpm: 72,
+      scale: [0, 2, 4, 7, 9, 12, 14],
+      chords: [[0, 4, 9], [5, 9, 12], [7, 11, 16], [2, 7, 9]]
+    }
+  },
+  {
+    id: 'northland-dawn',
+    title: '北境晨光',
+    artist: 'Vates',
+    cover: makeCover('#e0f2fe', '#fde68a', '#0369a1'),
+    audioUrl: '',
+    duration: '03:34',
+    lyrics: [
+      '[00:00.00]天边裂开一道浅金',
+      '[00:15.00]雪线慢慢亮起来',
+      '[00:33.00]昨夜的风停了',
+      '[00:52.00]屋檐挂着细小的光',
+      '[01:14.00]第一班车驶过小镇',
+      '[01:38.00]面包店升起白雾',
+      '[02:04.00]我们把围巾系紧',
+      '[02:32.00]走进新的清晨'
+    ].join('\n'),
+    synth: {
+      bpm: 80,
+      scale: [0, 2, 4, 5, 7, 9, 11, 12],
+      chords: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]]
     }
   }
 ]

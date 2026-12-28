@@ -273,11 +273,6 @@ html.dark body .el-message--info .el-message__icon {
     color: #93c5fd;
 }
 
-/* 图标旋转 */
-.iconRotate {
-    animation: rotate 2s linear infinite;
-}
-
 /* 树洞留言 */
 .baberrage-item .baberrage-msg {
     padding-right: 5px;

@@ -8,6 +8,9 @@
            @ended="onEnded"
            @error="onAudioError"></audio>
 
+    <!-- 返回页面顶部：挂在播放器上方，随面板高度一起上移 -->
+    <BackToTop />
+
     <!-- 音频加载失败提示：4.2s 自动消失 -->
     <div v-if="toast" class="bgm-toast" role="status">{{ toast }}</div>
 
@@ -182,20 +185,31 @@
         <span>{{ currentLyric || '纯音乐 · 暂无歌词' }}</span>
       </p>
 
-      <!-- ⑤ 歌单列表 -->
-      <div v-show="playlistOpen" ref="list" class="bgm-deck__list">
-        <button v-for="(item, i) in tracks"
-                :key="item.id"
-                type="button"
-                class="bgm-deck__row"
-                :class="{ 'is-active': i === index }"
-                @click="selectTrack(i, true)">
-          <span class="bgm-deck__row-main">
-            <span class="bgm-deck__idx">{{ pad(i + 1) }}</span>
-            <span class="bgm-deck__name">{{ item.title }}</span>
-          </span>
-          <span class="bgm-deck__dur">{{ item.duration }}</span>
-        </button>
+      <!-- ⑤ 歌单列表 + 定制滚动条 -->
+      <div v-show="playlistOpen" class="bgm-deck__listbox">
+        <div ref="list" class="bgm-deck__list" @scroll="updateScrollbar">
+          <button v-for="(item, i) in tracks"
+                  :key="item.id"
+                  type="button"
+                  class="bgm-deck__row"
+                  :class="{ 'is-active': i === index }"
+                  @click="selectTrack(i, true)">
+            <span class="bgm-deck__row-main">
+              <span class="bgm-deck__idx">{{ pad(i + 1) }}</span>
+              <span class="bgm-deck__name">{{ item.title }}</span>
+            </span>
+            <span class="bgm-deck__dur">{{ item.duration }}</span>
+          </button>
+        </div>
+        <div v-if="scrollable" class="bgm-deck__scroll" aria-hidden="true">
+          <span class="bgm-deck__scroll-arrow is-up"></span>
+          <div class="bgm-deck__scroll-track" @click="onTrackClick">
+            <span class="bgm-deck__scroll-thumb"
+                  :style="{ height: thumbHeight + 'px', transform: 'translateY(' + thumbTop + 'px)' }"
+                  @pointerdown.prevent="startThumbDrag"></span>
+          </div>
+          <span class="bgm-deck__scroll-arrow is-down"></span>
+        </div>
       </div>
     </div>
 
@@ -253,7 +267,7 @@
                  :key="i"
                  :style="{ transform: 'scaleY(' + level + ')' }"></i>
             </span>
-            <span class="bgm-capsule__time">{{ currentText }} · {{ track.artist }}</span>
+            <span class="bgm-capsule__time">{{ currentText }}</span>
           </span>
         </button>
 
@@ -303,6 +317,7 @@
 <script>
   import { BGM_TRACKS, durationToSeconds } from '../../assets/data/bgmTracks'
   import { createBgmSynth } from '../../utils/bgmSynth'
+  import BackToTop from './BackToTop.vue'
 
   // 声场预设：单条链路上的三个 BiquadFilter 同步切换
   const EQ_PRESETS = {
@@ -358,6 +373,10 @@
   export default {
     name: 'FloatingMusicPlayer',
 
+    components: {
+      BackToTop
+    },
+
     data() {
       return {
         tracks: BGM_TRACKS,
@@ -376,6 +395,9 @@
         capsuleLevels: new Array(4).fill(0.22),
         lyricLines: [],
         lyricIndex: -1,
+        scrollable: false,
+        thumbHeight: 0,
+        thumbTop: 0,
         toast: '',
         toastTimer: null
       }
@@ -433,15 +455,18 @@
       this.meterRaf = null
       this.lastSynthSeek = 0
       this.onKeydown = this.onKeydown.bind(this)
+      this.onResize = this.updateScrollbar.bind(this)
       this.loadTrack(0)
     },
 
     mounted() {
       window.addEventListener('keydown', this.onKeydown)
+      window.addEventListener('resize', this.onResize)
     },
 
     beforeUnmount() {
       window.removeEventListener('keydown', this.onKeydown)
+      window.removeEventListener('resize', this.onResize)
       this.pause()
       clearTimeout(this.toastTimer)
       if (this.synth) {
@@ -630,15 +655,18 @@
         if (autoPlay !== false) {
           this.play()
         }
-        this.$nextTick(this.scrollActiveRow)
+        this.$nextTick(() => {
+          this.scrollActiveRow()
+          this.updateScrollbar()
+        })
       },
 
       prev() {
-        this.selectTrack((this.index - 1 + this.tracks.length) % this.tracks.length, true)
+        this.selectTrack((this.index - 1 + this.tracks.length) % this.tracks.length, this.playing)
       },
 
       next() {
-        this.selectTrack((this.index + 1) % this.tracks.length, true)
+        this.selectTrack((this.index + 1) % this.tracks.length, this.playing)
       },
 
       onEnded() {
@@ -785,8 +813,79 @@
       togglePlaylist() {
         this.playlistOpen = !this.playlistOpen
         if (this.playlistOpen) {
-          this.$nextTick(this.scrollActiveRow)
+          this.$nextTick(() => {
+            this.updateScrollbar()
+            this.scrollActiveRow()
+          })
         }
+      },
+
+      // 自定义滚动条：滑块高度/位置跟随列表滚动，原生滚动条隐藏
+      updateScrollbar() {
+        if (!this.playlistOpen) {
+          this.scrollable = false
+          return
+        }
+        const list = this.$refs.list
+        if (!list) {
+          return
+        }
+        const view = list.clientHeight
+        const content = list.scrollHeight
+        this.scrollable = content > view + 1
+        const trackH = Math.max(0, view - 16)
+        if (!this.scrollable || trackH <= 0) {
+          this.thumbHeight = 0
+          this.thumbTop = 0
+          return
+        }
+        const height = Math.max(26, Math.min(trackH, (view / content) * trackH))
+        const maxScroll = content - view
+        const maxTop = trackH - height
+        this.thumbHeight = height
+        this.thumbTop = maxScroll > 0 ? (list.scrollTop / maxScroll) * maxTop : 0
+      },
+
+      onTrackClick(event) {
+        if (event.target !== event.currentTarget) {
+          return
+        }
+        const list = this.$refs.list
+        if (!list) {
+          return
+        }
+        const rect = event.currentTarget.getBoundingClientRect()
+        const ratio = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height))
+        list.scrollTo({
+          top: ratio * (list.scrollHeight - list.clientHeight),
+          behavior: 'smooth'
+        })
+      },
+
+      startThumbDrag(event) {
+        const list = this.$refs.list
+        if (!list) {
+          return
+        }
+        const trackH = list.clientHeight - 16
+        const maxTop = trackH - this.thumbHeight
+        const maxScroll = list.scrollHeight - list.clientHeight
+        if (maxTop <= 0 || maxScroll <= 0) {
+          return
+        }
+        const startY = event.clientY
+        const startTop = this.thumbTop
+        const move = (moveEvent) => {
+          const top = Math.min(maxTop, Math.max(0, startTop + moveEvent.clientY - startY))
+          this.thumbTop = top
+          list.scrollTop = (top / maxTop) * maxScroll
+        }
+        const up = () => {
+          window.removeEventListener('pointermove', move)
+          window.removeEventListener('pointerup', up)
+        }
+        window.addEventListener('pointermove', move)
+        window.addEventListener('pointerup', up)
       },
 
       scrollActiveRow() {
@@ -1000,7 +1099,7 @@
     }
   }
 
-  :global(html.dark) .bgm-dock {
+  :global(html.dark .bgm-dock) {
     --bgm-fg: #ecf7ff;
     --bgm-fg-2: #b6d6f2;
     --bgm-muted: #7da3c8;
@@ -1047,7 +1146,7 @@
     box-shadow: var(--bgm-shadow-play), inset 0 1px 0 rgba(255, 255, 255, .94);
   }
 
-  :global(html.dark) .bgm-capsule.is-playing {
+  :global(html.dark .bgm-capsule.is-playing) {
     border-color: rgba(103, 232, 249, .35);
   }
 
@@ -1179,7 +1278,7 @@
     transform: scale(1.25);
   }
 
-  :global(html.dark) .bgm-disc__toggle > span {
+  :global(html.dark .bgm-disc__toggle > span) {
     border-color: rgba(103, 232, 249, .5);
     background: rgba(15, 23, 42, .85);
     color: #67e8f9;
@@ -1712,7 +1811,7 @@
     color: var(--bgm-chip-fg);
   }
 
-  :global(html.dark) .bgm-tbtn:hover {
+  :global(html.dark .bgm-tbtn:hover) {
     background: rgba(30, 41, 59, .75);
   }
 
@@ -1806,46 +1905,87 @@
   }
 
   /* —— 歌单 + 定制滚动条 —— */
-  .bgm-deck__list {
+  .bgm-deck__listbox {
     position: relative;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--bgm-divider);
+  }
+
+  .bgm-deck__list {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    max-height: 148px;
-    margin-top: 12px;
-    padding-top: 10px;
+    max-height: 149.5px;
+    padding-right: 12px;
     overflow-y: auto;
-    border-top: 1px solid var(--bgm-divider);
-    scrollbar-width: thin;
-    scrollbar-color: rgba(56, 189, 248, .48) transparent;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
   }
 
+  /* 隐藏原生滚动条，改用下方自绘的轨道 + 滑块 */
   .bgm-deck__list::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    display: none;
+    width: 0;
+    height: 0;
   }
 
-  .bgm-deck__list::-webkit-scrollbar-track {
-    background: transparent;
+  .bgm-deck__scroll {
+    position: absolute;
+    right: 0;
+    top: 11px;
+    bottom: 0;
+    z-index: 2;
+    width: 10px;
   }
 
-  .bgm-deck__list::-webkit-scrollbar-thumb {
-    border: 2px solid transparent;
+  .bgm-deck__scroll-arrow {
+    position: absolute;
+    left: 50%;
+    width: 0;
+    height: 0;
+    margin-left: -3px;
+    border-left: 3px solid transparent;
+    border-right: 3px solid transparent;
+  }
+
+  .bgm-deck__scroll-arrow.is-up {
+    top: 1px;
+    border-bottom: 4px solid rgba(56, 189, 248, .55);
+  }
+
+  .bgm-deck__scroll-arrow.is-down {
+    bottom: 1px;
+    border-top: 4px solid rgba(56, 189, 248, .55);
+  }
+
+  .bgm-deck__scroll-track {
+    position: absolute;
+    left: 3px;
+    top: 8px;
+    bottom: 8px;
+    width: 4px;
     border-radius: 9999px;
-    background: linear-gradient(180deg, #38bdf87a, #6366f15c);
-    background-clip: content-box;
+    background: rgba(56, 189, 248, .12);
+    cursor: pointer;
   }
 
-  .bgm-deck__list::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, #0ea5e9c7, #6366f19e);
-    background-clip: content-box;
-  }
-
-  .bgm-deck__list::-webkit-scrollbar-button:single-button {
+  .bgm-deck__scroll-thumb {
     display: block;
-    height: 10px;
-    background: transparent;
+    width: 100%;
     border-radius: 9999px;
+    background: linear-gradient(180deg, #38bdf8cc, #6366f1a6);
+    box-shadow: 0 1px 4px rgba(14, 165, 233, .25);
+    cursor: grab;
+  }
+
+  .bgm-deck__scroll-thumb:active {
+    cursor: grabbing;
+    background: linear-gradient(180deg, #0ea5e9e6, #6366f1c7);
+  }
+
+  :global(html.dark .bgm-deck__scroll-track) {
+    background: rgba(103, 232, 249, .14);
   }
 
   .bgm-deck__row {
@@ -1906,7 +2046,7 @@
   .bgm-toast {
     position: absolute;
     right: 0;
-    bottom: calc(100% + 8px);
+    bottom: calc(100% + 76px);
     width: max-content;
     max-width: 260px;
     padding: 8px 12px;
