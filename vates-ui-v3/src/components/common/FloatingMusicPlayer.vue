@@ -8,9 +8,6 @@
            @ended="onEnded"
            @error="onAudioError"></audio>
 
-    <!-- 返回页面顶部：挂在播放器上方，随面板高度一起上移 -->
-    <BackToTop />
-
     <!-- 音频加载失败提示：4.2s 自动消失 -->
     <div v-if="toast" class="bgm-toast" role="status">{{ toast }}</div>
 
@@ -318,7 +315,6 @@
   import { BGM_TRACKS, durationToSeconds } from '../../assets/data/bgmTracks'
   import { createBgmSynth } from '../../utils/bgmSynth'
   import { bgmState, registerBgmController, unregisterBgmController } from '../../utils/bgmShared'
-  import BackToTop from './BackToTop.vue'
 
   // 声场预设：单条链路上的三个 BiquadFilter 同步切换
   const EQ_PRESETS = {
@@ -376,10 +372,6 @@
 
   export default {
     name: 'FloatingMusicPlayer',
-
-    components: {
-      BackToTop
-    },
 
     data() {
       return {

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>/music music9 对照</title>
+<style>
+ body{margin:0;padding:28px;font:14px/1.7 -apple-system,"PingFang SC",sans-serif;background:#0b1a2e;color:#e6f3ff}
+ h1{font-size:20px;margin:0 0 6px}p.lead{margin:0 0 22px;color:#9fc0d8;font-size:13px}
+ section{margin-bottom:34px;background:#12263d;border-radius:18px;padding:16px}
+ h2{font-size:14px;margin:0 0 12px;color:#7dd3fc}
+ .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+ figure{margin:0}figcaption{font-size:12px;color:#9fc0d8;margin-bottom:6px}
+ img{width:100%;display:block;border-radius:12px;border:1px solid #1e3a56}
+ .single img{max-width:420px}
+ ul{font-size:13px;color:#c8dff0;margin:0;padding-left:18px}
+ code{color:#7dd3fc}
+ table{border-collapse:collapse;font-size:13px;width:100%}
+ td,th{border:1px solid #24425f;padding:6px 10px;text-align:left}
+ th{color:#7dd3fc;font-weight:600}
+</style></head><body>
+<h1>/music music9 对照</h1>
+<p class="lead">music8 的收尾项：返回顶部按钮从播放器 dock 里挪出，作为 HomeLayout 中与播放器同级的独立固定元素。</p>
+
+<section><h2>改动</h2><ul>
+<li><code>FloatingMusicPlayer.vue</code> 移除 <code>&lt;BackToTop /&gt;</code> 及引用；<code>HomeLayout.vue</code> 在 <code>&lt;FloatingMusicPlayer /&gt;</code> 之后同级挂载 <code>&lt;BackToTop /&gt;</code>。</li>
+<li><code>BackToTop.vue</code>：<code>position:absolute; bottom:calc(100% + 12px)</code> → <code>position:fixed; right:24px; bottom:152px</code>（≥1024 为 142px，即胶囊 54 + 12），≤639 为 <code>right:12px; bottom:74px</code>（胶囊高 50 + 12）。</li>
+<li>新增非 scoped 规则：<code>@media (max-width:720px){ body.music-page-active .bgm-top{right:12px;bottom:76px} }</code>，播放器被隐藏时按钮自己留在右下。</li>
+<li><code>z-index:39</code>（播放器为 40）：展开播放器面板时按钮被面板盖住，不会浮在面板上。</li>
+</ul></section>
+
+<section><h2>实测（CDP 量 DOM）</h2><table>
+<tr><th>场景</th><th>播放器</th><th>返回顶部</th><th>与胶囊间距</th></tr>
+<tr><td>1440 · 首页</td><td>胶囊 right24 / bottom76</td><td>right24 / bottom142</td><td>12px（在正上方）</td></tr>
+<tr><td>375 · 首页</td><td>胶囊 right12 / bottom12</td><td>right12 / bottom74</td><td>12px</td></tr>
+<tr><td>375 · /music</td><td>display:none</td><td>right12 / bottom76</td><td>—（独立保留）</td></tr>
+<tr><td>375 · /music 是否压传输条</td><td colspan="3">否（DOM 矩形不相交）</td></tr>
+</table>
+</section>
+
+<section><h2>375 · /music：播放器隐藏，返回顶部保留</h2><div class="grid">
+<figure><figcaption>375×900 首屏：无浮窗胶囊，传输条完整</figcaption><img src="music9-mobile-375.png"></figure>
+<figure><figcaption>375×667 滚到底：返回顶部在右下（right 12 / bottom 76）</figcaption><img src="music9-backtop-375-music.png"></figure>
+</div></section>
+
+<section><h2>桌面：仍在胶囊正上方 12px</h2><div class="grid">
+<figure><figcaption>1440 首页（滚动后）：按钮在胶囊上方</figcaption><img src="music9-backtop-1440-home.png"></figure>
+<figure><figcaption>375 首页：同样 12px 间距</figcaption><img src="music9-backtop-375-home.png"></figure>
+</div></section>
+
+<section class="single"><h2>/music 桌面整页（无回归）</h2>
+<figure><figcaption>1440 · music9</figcaption><img src="music9-desktop-1440.png"></figure>
+</section>
+</body></html>

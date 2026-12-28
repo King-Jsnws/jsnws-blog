@@ -105,10 +105,12 @@
 
 <style scoped>
   .bgm-top {
-    position: absolute;
-    right: 0;
-    bottom: calc(100% + 12px);
-    z-index: 1;
+    position: fixed;
+    right: 24px;
+    /* 桌面：胶囊（高 54）+ 12px，落在悬浮播放器上方 */
+    bottom: 152px;
+    /* 低于播放器层级：展开面板时被面板盖住，不会浮在面板上 */
+    z-index: 39;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -127,6 +129,20 @@
     transform: translateY(16px) scale(.75);
     pointer-events: none;
     transition: opacity .3s, transform .3s cubic-bezier(.22, 1, .36, 1), border-color .3s;
+  }
+
+  /* 窄屏：播放器贴在底部 12px、胶囊高 50 → 74px 正好在它上方 */
+  @media (max-width: 639px) {
+    .bgm-top {
+      right: 12px;
+      bottom: 74px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .bgm-top {
+      bottom: 142px;
+    }
   }
 
   .bgm-top.is-visible {
@@ -176,6 +192,16 @@
     .bgm-top__arrow,
     .bgm-top__ring circle:last-child {
       transition: none;
+    }
+  }
+</style>
+
+<style>
+  /* 非 scoped：/music 窄屏隐藏悬浮播放器后，返回顶部自己留在右下（不压传输条） */
+  @media (max-width: 720px) {
+    body.music-page-active .bgm-top {
+      right: 12px;
+      bottom: 76px;
     }
   }
 </style>

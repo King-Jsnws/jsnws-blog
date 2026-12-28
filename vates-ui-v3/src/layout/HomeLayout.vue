@@ -149,6 +149,9 @@
     <!-- 全站悬浮 BGM 播放器：挂在 router-view 之外，切页不重建、不断音 -->
     <FloatingMusicPlayer />
 
+    <!-- 返回顶部：独立于播放器，窄屏 /music 隐藏播放器时仍然保留 -->
+    <BackToTop />
+
     <!-- 图片预览 -->
     <div id="outerImg">
       <div id="innerImg" style="position:absolute">
@@ -266,6 +269,7 @@
   import { applyDocumentMeta } from '../utils/pageMeta'
   import NavDropdown from '../components/common/NavDropdown.vue'
   import FloatingMusicPlayer from '../components/common/FloatingMusicPlayer.vue'
+  import BackToTop from '../components/common/BackToTop.vue'
   import BilibiliSolidIcon from '../components/common/BilibiliSolidIcon'
   import { DeviceSolidIcon } from '../components/common/DeviceSolidIcon'
   import { ArrowRight, InfoFilled, List, SwitchButton, User } from '@element-plus/icons-vue'
@@ -765,7 +769,8 @@
     name: 'HomeLayout',
     components: {
       NavDropdown,
-      FloatingMusicPlayer
+      FloatingMusicPlayer,
+      BackToTop
     },
     data() {
       return {
