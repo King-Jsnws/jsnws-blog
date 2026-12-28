@@ -472,8 +472,9 @@
     font-size: 13px;
     line-height: 1.7;
     font-weight: 500;
-    color: var(--mp-muted);
-    opacity: 0.65;
+    /* 非当前行：浅色玻璃卡片上要能看清，取 #8fa3b8 中灰蓝，不再叠 opacity */
+    color: #8fa3b8;
+    opacity: 1;
     transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
       opacity 0.5s ease, color 0.5s ease, font-size 0.5s ease;
   }
@@ -481,7 +482,7 @@
   .lyric-line.is-active {
     font-size: 17px;
     font-weight: 600;
-    color: var(--mp-text);
+    color: var(--mp-accent);
     opacity: 1;
     transform: scale(1.03);
     transform-origin: left center;
@@ -805,7 +806,14 @@
 
   @media (max-width: 720px) {
     .music-page {
-      padding: 92px 12px 110px;
+      /* 底部多留一段：375px 下右下角悬浮胶囊会压住尾部说明文字 */
+      padding: 92px 12px 168px;
+    }
+
+    .music-foot {
+      padding-right: 0;
+      padding-bottom: 8px;
+      text-align: center;
     }
 
     .music-hero h1 {

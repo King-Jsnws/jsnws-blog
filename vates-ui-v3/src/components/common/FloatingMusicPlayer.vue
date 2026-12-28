@@ -777,11 +777,42 @@
         this.loadTrack(nextIndex)
         if (autoPlay !== false) {
           this.play()
+        } else {
+          // 暂停态切歌：立即换源并只预载元数据，时长和进度条马上有值，但不自动播放
+          this.primeAudio()
         }
         this.$nextTick(() => {
           this.scrollActiveRow()
           this.updateScrollbar()
         })
+      },
+
+      /**
+       * 暂停状态下的换源：只把 <audio> 切到新曲目并预载 metadata，
+       * 不调用 play()，保持暂停；元数据到达后由 onLoadedMetadata 更新时长。
+       */
+      primeAudio() {
+        const audio = this.$refs.audio
+        const track = this.track
+        if (!audio) {
+          return
+        }
+        if (this.synth && this.synth.playing) {
+          this.synth.pause()
+        }
+        if (!track || !track.audioUrl) {
+          // 合成曲没有 audio 源，清掉旧 src，避免继续显示上一首的时长
+          if (audio.getAttribute('src')) {
+            audio.removeAttribute('src')
+            audio.load()
+          }
+          return
+        }
+        if (audio.getAttribute('src') !== track.audioUrl) {
+          audio.preload = 'metadata'
+          audio.src = track.audioUrl
+          audio.load()
+        }
       },
 
       prev() {
