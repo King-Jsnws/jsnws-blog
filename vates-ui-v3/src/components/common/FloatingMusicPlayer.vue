@@ -1253,6 +1253,14 @@
     }
   }
 
+  /* 窄屏：胶囊贴到底部，避免遮挡 /music 传输条的播放键与进度；桌面不变 */
+  @media (max-width: 639px) {
+    .bgm-dock {
+      right: 12px;
+      bottom: 12px;
+    }
+  }
+
   :global(html.dark .bgm-dock) {
     --bgm-fg: #ecf7ff;
     --bgm-fg-2: #b6d6f2;

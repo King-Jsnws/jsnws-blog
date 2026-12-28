@@ -687,14 +687,15 @@
   /* ===== 主卡 ===== */
   .mv-card {
     padding: 32px;
-    border: 1px solid rgba(186, 230, 253, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.45);
     border-radius: 35px;
-    background: rgba(255, 255, 255, 0.62);
+    /* 更亮的冰玻璃：上白下淡冰蓝，避免整体发灰 */
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(232, 244, 255, 0.72));
     box-shadow: 0 34px 90px -32px rgba(34, 211, 238, 0.62),
       0 12px 36px -22px rgba(14, 165, 233, 0.4),
       inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    backdrop-filter: blur(18px) saturate(150%);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
     color: #0f172a;
   }
 
@@ -837,7 +838,7 @@
   .mv-disc-no {
     font-size: 9px;
     font-weight: 700;
-    color: #94a3b8;
+    color: #64748b;
     letter-spacing: 0.08em;
   }
 
@@ -846,7 +847,7 @@
     text-orientation: mixed;
     font-size: 8px;
     letter-spacing: 0.16em;
-    color: #94a3b8;
+    color: #64748b;
     max-height: 190px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -942,6 +943,8 @@
 
   .mv-disc-state {
     position: absolute;
+    /* 压在封面与黑胶之上，固定在白框内右下角 */
+    z-index: 3;
     right: 18px;
     bottom: 18px;
     display: inline-flex;
@@ -985,7 +988,7 @@
   .mv-track-album {
     margin: 6px 0 0;
     font-size: 11.5px;
-    color: #94a3b8;
+    color: #64748b;
   }
 
   /* 歌词：行高 38、17px，非当前行 rgba(51,65,85,.55) */
@@ -1181,7 +1184,7 @@
 
   .mv-now-artist {
     font-size: 11px;
-    color: #94a3b8;
+    color: #64748b;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1355,9 +1358,9 @@
 
   .mv-panel {
     padding: 18px;
-    border: 1px solid rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(56, 189, 248, 0.28);
     border-radius: 26px;
-    background: rgba(255, 255, 255, 0.58);
+    background: rgba(255, 255, 255, 0.82);
     box-shadow: 0 18px 44px -28px rgba(14, 116, 144, 0.42);
     backdrop-filter: blur(14px) saturate(140%);
     -webkit-backdrop-filter: blur(14px) saturate(140%);
@@ -1429,7 +1432,7 @@
     border: 1px solid rgba(255, 255, 255, 0.9);
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.72);
-    color: #94a3b8;
+    color: #64748b;
   }
 
   .mv-search input {
@@ -1474,7 +1477,7 @@
   .mv-row-idx {
     font-size: 11px;
     font-variant-numeric: tabular-nums;
-    color: #94a3b8;
+    color: #64748b;
   }
 
   .mv-row-cover {
@@ -1509,7 +1512,7 @@
 
   .mv-row-artist {
     font-size: 11px;
-    color: #94a3b8;
+    color: #64748b;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1523,14 +1526,14 @@
     font-size: 11px;
     font-variant-numeric: tabular-nums;
     text-align: right;
-    color: #94a3b8;
+    color: #64748b;
   }
 
   .mv-row--empty {
     display: block;
     padding: 16px 10px 20px;
     font-size: 12px;
-    color: #94a3b8;
+    color: #64748b;
     cursor: default;
   }
 
@@ -1651,7 +1654,7 @@
 
   .mv-shelf-card--empty {
     font-size: 12px;
-    color: #94a3b8;
+    color: #64748b;
     cursor: default;
   }
 
@@ -1659,7 +1662,7 @@
     margin: 16px 0 0;
     font-size: 11.5px;
     text-align: center;
-    color: rgba(51, 65, 85, 0.72);
+    color: rgba(226, 240, 255, 0.78);
   }
 
   /* ===== 响应式 ===== */
@@ -1723,6 +1726,15 @@
       width: 200px;
       height: 200px;
       border-radius: 22px;
+    }
+
+    /* 窄屏小卡：胶囊收小一点，保证「PAUSED」整词落在白框内不被裁 */
+    .mv-disc-state {
+      right: 14px;
+      bottom: 14px;
+      padding: 3px 8px;
+      font-size: 8.5px;
+      letter-spacing: 0.08em;
     }
 
     .mv-disc-art {

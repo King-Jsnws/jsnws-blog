@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>/music music7 对比</title>
+<style>
+ body{margin:0;padding:28px;font:14px/1.7 -apple-system,"PingFang SC",sans-serif;background:#0b1a2e;color:#e6f3ff}
+ h1{font-size:20px;margin:0 0 6px}p.lead{margin:0 0 22px;color:#9fc0d8;font-size:13px}
+ section{margin-bottom:34px;background:#12263d;border-radius:18px;padding:16px}
+ h2{font-size:14px;margin:0 0 12px;color:#7dd3fc}
+ .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+ figure{margin:0}figcaption{font-size:12px;color:#9fc0d8;margin-bottom:6px}
+ img{width:100%;display:block;border-radius:12px;border:1px solid #1e3a56}
+ .single img{max-width:420px}
+ ul{font-size:13px;color:#c8dff0;margin:0;padding-left:18px}
+</style></head><body>
+<h1>/music music7 对照</h1>
+<p class="lead">左为 music6（上一版），右为 music7（本版）；底部附参考站原图。生产构建 + 假 API，两首站内真实曲目，测试音频 04:04 用于验证预载时长。</p>
+
+<section><h2>本版改动</h2><ul>
+<li>主卡改为更亮冰玻璃：<code>linear-gradient(180deg, rgba(255,255,255,.86), rgba(232,244,255,.72))</code> + <code>blur(18px) saturate(160%)</code>，描边 <code>rgba(56,189,248,.45)</code></li>
+<li>文字色阶：主 <code>#0f172a</code> / 次 <code>#475569</code> / 弱化 <code>#64748b</code>（「专辑 · 站内收藏」、歌单歌手、时长、碟架说明一并加深）</li>
+<li>下方两张卡提亮到 <code>rgba(255,255,255,.82)</code>；页面底部说明改 <code>rgba(226,240,255,.78)</code></li>
+<li>PAUSED 胶囊 <code>z-index:3</code>，白框四边完整、黑胶只从右侧探出、胶囊固定在白框内右下角（375 不再露出「USED」）</li>
+<li>窄屏悬浮胶囊 <code>right:12px; bottom:12px</code>，不再压住传输条播放键与进度；桌面维持原定位</li>
+</ul></section>
+
+<section><h2>整页（1440）</h2><div class="grid">
+<figure><figcaption>music6（改前）</figcaption><img src="music6-desktop-before.png"></figure>
+<figure><figcaption>music7（改后）</figcaption><img src="music7-desktop-1440.png"></figure>
+</div></section>
+
+<section><h2>主卡细节</h2><div class="grid">
+<figure><figcaption>music6（改前）</figcaption><img src="music6-desktop-before.png"></figure>
+<figure><figcaption>music7（改后）</figcaption><img src="music7-desktop-1440.png"></figure>
+</div></section>
+
+<section><h2>375 窄屏</h2><div class="grid">
+<figure><figcaption>music6（胶囊压住播放区）</figcaption><img src="music6-375-before.png"></figure>
+<figure><figcaption>music7（胶囊下移到底部）</figcaption><img src="music7-mobile-375.png"></figure>
+</div></section>
+
+<section><h2>细节：唱片卡（白框 / 黑胶 / PAUSED 胶囊）</h2><div class="grid">
+<figure><figcaption>桌面 1440 · 白框四边完整、黑胶仅右侧探出、胶囊压在右下角</figcaption><img src="music7-disc-detail.png"></figure>
+<figure><figcaption>375 · PAUSED 完整显示（不再出现「USED」）</figcaption><img src="music7-375-disc-detail.png"></figure>
+</div></section>
+
+<section class="single"><h2>细节：375 悬浮胶囊</h2>
+<figure><figcaption>胶囊已下移到视口底部（right 12 / bottom 12），播放键、进度条、时间全部露出</figcaption><img src="music7-375-dock.png"></figure>
+</section>
+
+<section><h2>参考站原图</h2><div class="grid">
+<figure><figcaption>参考站 · 整页</figcaption><img src="ref-full.png"></figure>
+<figure><figcaption>参考站 · 主卡</figcaption><img src="ref-card.png"></figure>
+</div></section>
+</body></html>
