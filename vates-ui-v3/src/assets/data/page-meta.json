@@ -29,6 +29,10 @@
       "title": "关系图",
       "description": "文章与分类标签的关系图，直观查看内容结构。"
     },
+    "/music": {
+      "title": "音乐",
+      "description": "站内收藏的音乐，页面大播放器与右下角悬浮播放器共用同一个音源。"
+    },
     "/jotting": {
       "title": "随笔",
       "description": "短句、随记与生活片段。"

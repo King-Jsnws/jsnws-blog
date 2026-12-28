@@ -78,6 +78,12 @@ const routes = [
         component: () => import('../views/GraphView.vue')
       },
       {
+        // 音乐页：页面级大播放器，与右下角悬浮播放器共用同一个音源
+        path: '/music',
+        name: 'music',
+        component: () => import('../views/MusicView.vue')
+      },
+      {
         // 文章短路径：/article/{slug}；旧的 /article/{数字id} 由 ArticleView 兼容跳转
         path: '/article/:slug',
         name: 'article',

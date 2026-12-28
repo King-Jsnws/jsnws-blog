@@ -64,6 +64,17 @@
                              :active="dynamicActive"></NavDropdown>
               </li>
 
+              <!-- 音乐：站内音乐页（页面级大播放器） -->
+              <li v-else-if="navKey === 'music'" class="nav-pill-cell" @click="$router.push({path: '/music'})">
+                <div class="nav-pill" :class="{ 'is-active': $route.path === '/music' }">
+                  <svg class="nav-music-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="6" cy="18" r="3" fill="currentColor"/>
+                    <circle cx="18" cy="16" r="3" fill="currentColor"/>
+                  </svg> <span>音乐</span>
+                </div>
+              </li>
+
               <!-- 关于：关于我 / 打赏 / 站点统计 -->
               <li v-else-if="navKey === 'about'" class="article-menu-cell">
                 <NavDropdown label="关于"
@@ -184,6 +195,17 @@
                            :trigger-icon="icons.dynamic"
                            :items="dynamicMenuItems"
                            :active="dynamicActive"></NavDropdown>
+            </li>
+
+            <!-- 音乐：站内音乐页（抽屉内为直链） -->
+            <li v-else-if="navKey === 'music'" class="nav-pill-cell" @click="smallMenu({path: '/music'})">
+              <div class="nav-pill" :class="{ 'is-active': $route.path === '/music' }">
+                <svg class="nav-music-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="6" cy="18" r="3" fill="currentColor"/>
+                  <circle cx="18" cy="16" r="3" fill="currentColor"/>
+                </svg> <span>音乐</span>
+              </div>
             </li>
 
             <!-- 关于：关于我 / 打赏 / 站点统计 -->
@@ -867,6 +889,7 @@
           {key: "article", title: "文章"},
           {key: "social", title: "社交"},
           {key: "dynamic", title: "我的"},
+          {key: "music", title: "音乐"},
           {key: "about", title: "关于"}
         ];
         const config = {};
@@ -1365,6 +1388,13 @@
 </script>
 
 <style scoped>
+
+  /* 「音乐」导航项的图标：项目只引了精简版 Font Awesome，这里用内联 SVG 保持同样尺寸 */
+  .nav-music-icon {
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.13em;
+  }
 
   .toolbar-content {
     width: 100%;

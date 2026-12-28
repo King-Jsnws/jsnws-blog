@@ -317,6 +317,7 @@
 <script>
   import { BGM_TRACKS, durationToSeconds } from '../../assets/data/bgmTracks'
   import { createBgmSynth } from '../../utils/bgmSynth'
+  import { bgmState, registerBgmController, unregisterBgmController } from '../../utils/bgmShared'
   import BackToTop from './BackToTop.vue'
 
   // 声场预设：单条链路上的三个 BiquadFilter 同步切换
@@ -458,6 +459,7 @@
       this.progressTimer = null
       this.meterRaf = null
       this.lastSynthSeek = 0
+      this.stopSharedWatch = null
       this.onKeydown = this.onKeydown.bind(this)
       this.onResize = this.updateScrollbar.bind(this)
       this.loadTrack(0)
@@ -468,11 +470,25 @@
     mounted() {
       window.addEventListener('keydown', this.onKeydown)
       window.addEventListener('resize', this.onResize)
+      // 注册为全站唯一的播放控制器：音乐页 /music 通过它驱动同一个 audio
+      registerBgmController(this)
+      this.stopSharedWatch = this.$watch(
+        () => [this.tracks, this.index, this.playing, this.currentTime, this.duration,
+          this.volume, this.muted, this.lyricLines, this.lyricIndex],
+        () => this.syncSharedState(),
+        { deep: true }
+      )
+      this.syncSharedState()
     },
 
     beforeUnmount() {
       window.removeEventListener('keydown', this.onKeydown)
       window.removeEventListener('resize', this.onResize)
+      if (this.stopSharedWatch) {
+        this.stopSharedWatch()
+        this.stopSharedWatch = null
+      }
+      unregisterBgmController(this)
       this.pause()
       clearTimeout(this.toastTimer)
       if (this.synth) {
@@ -488,6 +504,36 @@
     methods: {
       pad(value) {
         return String(value).padStart(2, '0')
+      },
+
+      /** 把内部播放状态同步到全局镜像，供 /music 页只读渲染 */
+      syncSharedState() {
+        bgmState.ready = true
+        bgmState.tracks = this.tracks
+        bgmState.index = this.index
+        bgmState.track = this.track
+        bgmState.playing = this.playing
+        bgmState.currentTime = this.currentTime
+        bgmState.duration = this.durationSeconds
+        bgmState.volume = this.volume
+        bgmState.muted = this.muted
+        bgmState.lyricLines = this.lyricLines
+        bgmState.lyricIndex = this.lyricIndex
+      },
+
+      /** 音乐页进度条：按百分比跳转，内部复用同一个 seek 逻辑 */
+      seekPercent(percent) {
+        this.onSeek({ target: { value: percent } })
+      },
+
+      /** 音乐页音量条：设置音量后沿用同一个 applyVolume */
+      setVolumeValue(value) {
+        const next = Number(value)
+        if (!Number.isFinite(next)) {
+          return
+        }
+        this.volume = Math.min(100, Math.max(0, next))
+        this.applyVolume()
       },
 
       formatTime(seconds) {
