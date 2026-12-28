@@ -89,10 +89,13 @@
       update() {
         const doc = document.documentElement
         const scrollTop = window.scrollY || doc.scrollTop || document.body.scrollTop || 0
+        // 每次滚动 / resize / 路由切换都重新取可滚动距离
         const max = Math.max(1, (doc.scrollHeight || 0) - window.innerHeight)
         this.progress = Math.min(1, Math.max(0, scrollTop / max))
-        // 与参考站一致：滚过一屏多一点才出现，回到顶部附近自动隐藏
-        this.visible = scrollTop > window.innerHeight + 30
+        // 默认滚过一屏多一点出现；页面可滚动距离不足一屏时按 60% 折算，保证按钮能出现
+        const threshold = Math.min(window.innerHeight + 30, max * 0.6)
+        // 滚到底（距底 ≤2px）始终显示
+        this.visible = scrollTop > threshold || max - scrollTop <= 2
       },
 
       scrollToTop() {
