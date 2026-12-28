@@ -267,7 +267,7 @@
                  :key="i"
                  :style="{ transform: 'scaleY(' + level + ')' }"></i>
             </span>
-            <span class="bgm-capsule__time">{{ currentText }}</span>
+            <span class="bgm-capsule__time">冬日 BGM</span>
           </span>
         </button>
 

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>/music 改版对比 · 参考站 vs 新实现</title>
+<style>
+  body{margin:0;padding:28px;font:14px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#eef6fc;color:#0f172a}
+  h1{font-size:20px;margin:0 0 6px}
+  p.lead{margin:0 0 22px;color:#64748b;font-size:13px}
+  section{margin-bottom:34px;background:#fff;border-radius:18px;padding:16px;box-shadow:0 16px 40px -30px rgba(14,116,144,.5)}
+  h2{font-size:14px;margin:0 0 12px;color:#0369a1}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  figure{margin:0}
+  figcaption{font-size:12px;color:#64748b;margin-bottom:6px}
+  img{width:100%;display:block;border-radius:12px;border:1px solid #e2e8f0}
+  .single img{max-width:420px}
+  code{background:#e0f2fe;padding:1px 5px;border-radius:5px;font-size:12px}
+</style>
+</head>
+<body>
+  <h1>/music 整块冰蓝玻璃卡改版对比</h1>
+  <p class="lead">左为参考站截图，右为本次实现（生产构建 + 假 API，曲目来自站内 /webInfo/listMusic 的两首真实数据）。</p>
+
+  <section>
+    <h2>整页（桌面 1440）</h2>
+    <div class="grid">
+      <figure><figcaption>参考站 · 13-page-full-light.png</figcaption><img src="ref-full.png" alt="参考站整页"></figure>
+      <figure><figcaption>新实现 · music5-desktop.png</figcaption><img src="music5-desktop.png" alt="新实现桌面"></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>主卡细节</h2>
+    <div class="grid">
+      <figure><figcaption>参考站 · 09-page-player-card.png</figcaption><img src="ref-card.png" alt="参考站主卡"></figure>
+      <figure><figcaption>新实现 · 同一区域</figcaption><img src="music5-desktop.png" alt="新实现主卡"></figure>
+    </div>
+  </section>
+
+  <section class="single">
+    <h2>移动端 375</h2>
+    <figure><figcaption>新实现 · music5-375.png（单列、封面 200、传输条换行、底部留出浮窗避让）</figcaption><img src="music5-375.png" alt="新实现 375"></figure>
+  </section>
+</body>
+</html>
