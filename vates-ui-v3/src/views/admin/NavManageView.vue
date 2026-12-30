@@ -42,6 +42,8 @@
 </template>
 
 <script>
+  import { mergeNavConfig } from "../../utils/navOrder";
+
   // 前台导航项元数据：key 与 HomeLayout 中的渲染分支一一对应
   const NAV_META = [
     {key: "home", title: "主页", desc: "点击进入首页 /"},
@@ -88,22 +90,20 @@
                 saved = [];
               }
             }
-            const map = {};
-            saved.forEach((item, index) => {
-              if (item && item.key) {
-                map[item.key] = {visible: item.visible !== false, order: index};
-              }
+            const merged = mergeNavConfig(NAV_META.map((item) => item.key), saved);
+            const metaMap = {};
+            NAV_META.forEach((item) => {
+              metaMap[item.key] = item;
             });
-            this.navList = NAV_META.map((item, index) => {
-              const config = map[item.key];
+            this.navList = merged.keys.map((key) => {
+              const item = metaMap[key];
               return {
-                key: item.key,
+                key: key,
                 title: item.title,
                 desc: item.desc,
-                visible: config ? config.visible : true,
-                order: config ? config.order : NAV_META.length + index
-              }
-            }).sort((a, b) => a.order - b.order);
+                visible: merged.visible[key] !== false
+              };
+            });
           })
           .catch((error) => {
             this.$message({

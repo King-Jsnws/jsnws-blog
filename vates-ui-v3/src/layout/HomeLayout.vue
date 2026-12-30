@@ -287,6 +287,7 @@
   import { fetchWebInfo } from '../utils/siteInfo'
   import { afterFirstPaint } from '../utils/afterPaint'
   import { applyDocumentMeta } from '../utils/pageMeta'
+  import { mergeNavConfig } from '../utils/navOrder'
   import NavDropdown from '../components/common/NavDropdown.vue'
   import FloatingMusicPlayer from '../components/common/FloatingMusicPlayer.vue'
   import BackToTop from '../components/common/BackToTop.vue'
@@ -907,7 +908,8 @@
       pageOpenInstant() {
         return pageOpenState.instant
       },
-      // 导航项：默认展示全部并保持原有顺序，后台「导航管理」可调整显示与顺序
+      // 导航项：默认顺序为骨架，叠加后台「导航管理」保存的显隐与顺序；
+      // 保存配置里缺失的新键（如后加的音乐、茶室）按默认位置插入，不再追加到末尾
       navItems() {
         const meta = [
           {key: "home", title: "主页"},
@@ -918,31 +920,30 @@
           {key: "dynamic", title: "我的"},
           {key: "about", title: "关于"}
         ];
-        const config = {};
+        let saved = [];
         const raw = this.$store.state.sysConfig.navConfig;
         if (!this.$common.isEmpty(raw)) {
           try {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed)) {
-              parsed.forEach((item, index) => {
-                if (item && item.key) {
-                  config[item.key] = {visible: item.visible !== false, order: index};
-                }
-              });
+              saved = parsed;
             }
           } catch (e) {
             // 配置格式异常时回落到默认导航，不影响前台展示
           }
         }
-        return meta.map((item) => {
-          const saved = config[item.key];
+        const merged = mergeNavConfig(meta.map((item) => item.key), saved);
+        const titleMap = {};
+        meta.forEach((item) => {
+          titleMap[item.key] = item.title;
+        });
+        return merged.keys.map((key) => {
           return {
-            key: item.key,
-            title: item.title,
-            visible: saved ? saved.visible : true,
-            order: saved ? saved.order : meta.length
+            key: key,
+            title: titleMap[key] || key,
+            visible: merged.visible[key] !== false
           };
-        }).sort((a, b) => a.order - b.order);
+        });
       },
       visibleNavKeys() {
         return this.navItems.filter((item) => item.visible).map((item) => item.key);
@@ -1541,7 +1542,8 @@
 
   .scroll-menu li {
     list-style: none;
-    margin: 0 12px;
+    margin: 0 9px;
+    flex: 0 0 auto;
     font-size: var(--text-md);
     line-height: var(--leading-md);
     height: 60px;
@@ -1578,20 +1580,24 @@
     display: flex;
     align-items: center;
     height: 60px;
+    flex: 0 0 auto;
   }
 
   .small-menu .nav-pill-cell {
     padding: 3px 0;
     line-height: normal;
+    flex: 0 0 auto;
   }
 
   /* 导航项统一规格：透明底 + 12px 圆角 + 14px 横向内边距，文字跟随主题；悬停/激活用主题色透明底区分 */
   .nav-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
     height: 36px;
-    padding: 0 14px;
+    padding: 0 12px;
+    flex-shrink: 0;
+    white-space: nowrap;
     border-radius: var(--radius-md);
     background: transparent;
     color: var(--fontColor);
@@ -1606,6 +1612,14 @@
   /* 茶室：整页跳转的直链，沿用胶囊样式，去掉下划线 */
   .nav-chat-link {
     text-decoration: none;
+  }
+
+  /* 茶室图标：固定 14px，不参与收缩，保证 1440 与 390 抽屉都单行 */
+  .nav-chat-icon {
+    width: 14px;
+    height: 14px;
+    display: block;
+    flex: 0 0 14px;
   }
 
   .nav-pill i,
