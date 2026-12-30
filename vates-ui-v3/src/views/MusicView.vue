@@ -329,17 +329,27 @@
       </div>
 
       <p class="mv-foot">播放、切歌、进度与音量都会实时同步到右下角悬浮播放器。</p>
+
+      <!-- 站点页脚：复用前台统一的 MyFooter，仅局部改成本页夜色玻璃配色 -->
+      <div class="mv-footer">
+        <MyFooter></MyFooter>
+      </div>
     </div>
   </div>
 </template>
 
 <script>
   import { bgmController, bgmState } from '../utils/bgmShared'
+  import MyFooter from '../components/common/MyFooter.vue'
 
   const LIKE_KEY = 'vates-music-likes'
 
   export default {
     name: 'MusicView',
+
+    components: {
+      MyFooter
+    },
 
     data() {
       return {
@@ -1695,6 +1705,36 @@
     font-size: 11.5px;
     text-align: center;
     color: rgba(226, 240, 255, 0.78);
+  }
+
+  /* 站点页脚：复用 MyFooter，但把它的主题变量在本页改成夜色玻璃配色（自定义属性可穿透 scoped） */
+  .mv-footer {
+    margin: 26px -16px 0;
+    padding: 4px 16px 0;
+    --footerSurface: transparent;
+    --favoriteBg: transparent;
+    --cardBg: rgba(255, 255, 255, 0.10);
+    --fontColor: #e6f3ff;
+    --maxGreyFont: rgba(226, 240, 255, 0.78);
+    --textBlue: #7dd3fc;
+    --borderColor: rgba(226, 240, 255, 0.22);
+    --borderHoverColor: rgba(226, 240, 255, 0.32);
+    --themeBackground: rgba(255, 255, 255, 0.10);
+  }
+
+  .mv-footer :deep(.myFooter-wrap) {
+    background: transparent;
+  }
+
+  .mv-footer :deep(.myFooter) {
+    background: transparent;
+    color: rgba(226, 240, 255, 0.82);
+  }
+
+  /* 页脚内的浅色分隔线、阴影在深色底上不可见，改成冷白细线 */
+  .mv-footer :deep(.footer-divider),
+  .mv-footer :deep(.footer-meta) {
+    color: rgba(226, 240, 255, 0.72);
   }
 
   /* ===== 响应式 ===== */

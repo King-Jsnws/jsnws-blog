@@ -803,6 +803,9 @@
         grayNow: Date.now(),
         toolbarDrawer: false,
         mobile: false,
+        // ?login=1 触发的登录框与登录后要回跳的站内地址
+        loginDialogVisible: false,
+        loginRedirect: '',
         // 仅用于驱动导航栏的显示/隐藏，与已移除的右侧工具条无关
         scrollTop: 0,
         // 头部是否压在背景图（首页大图 / 诗句横幅 / 登录封面）上：是则加暗色蒙层并改用白字
@@ -822,6 +825,8 @@
     mounted() {
       window.addEventListener('scroll', this.onScrollPage)
       this.$nextTick(() => this.updateHeaderOnImage())
+      // 支持 /?login=1&redirect=/chat/ 直接弹登录框
+      this.maybeShowLoginDialog()
       // 记录首次进入的页面访问（首帧后由 created 里的 afterFirstPaint 触发）
       // 定时刷新当前时间，使灰度在设定时间点自动生效
       this.grayTimer = setInterval(() => {
@@ -838,6 +843,10 @@
       document.documentElement.classList.remove('avatar-glow')
     },
     watch: {
+      // ?login=1 在 SPA 内跳转时也要生效
+      '$route.query.login'() {
+        this.maybeShowLoginDialog()
+      },
       // 前台路由切换时上报一次访问（站点统计的页面排行、设备与来源依赖该数据）
       '$route.path'() {
         this.reportVisit()
@@ -1082,6 +1091,58 @@
       }
     },
     methods: {
+      /** 只接受站内绝对路径的 redirect，挡住 //evil.com 这类协议相对地址 */
+      safeRedirectPath(value) {
+        const raw = String(value || '').trim()
+        if (!raw || raw.charAt(0) !== '/' || raw.slice(0, 2) === '//') {
+          return ''
+        }
+        try {
+          const url = new URL(raw, window.location.origin)
+          if (url.origin !== window.location.origin) {
+            return ''
+          }
+          return url.pathname + url.search + url.hash
+        } catch (e) {
+          return ''
+        }
+      },
+
+      /** /?login=1[&redirect=站内路径]：已有登录态直接回跳，否则弹登录框 */
+      maybeShowLoginDialog() {
+        const query = this.$route.query || {}
+        if (String(query.login) !== '1') {
+          return
+        }
+        const redirect = this.safeRedirectPath(query.redirect)
+        if (!this.$common.isEmpty(this.$store.state.currentUser)) {
+          if (redirect) {
+            window.location.replace(redirect)
+          } else {
+            this.stripLoginQuery()
+          }
+          return
+        }
+        this.loginRedirect = redirect
+        this.loginDialogVisible = true
+      },
+
+      /** 去掉 query 里的 login/redirect，避免关闭弹窗后刷新又弹 */
+      stripLoginQuery() {
+        const query = Object.assign({}, this.$route.query)
+        delete query.login
+        delete query.redirect
+        this.$router.replace({path: this.$route.path, query: query}).catch(() => {})
+      },
+
+      onLoginSuccess() {
+        if (this.loginRedirect) {
+          window.location.replace(this.loginRedirect)
+          return
+        }
+        this.stripLoginQuery()
+      },
+
       smallMenu(data) {
         this.$router.push(data)
         this.toolbarDrawer = false
