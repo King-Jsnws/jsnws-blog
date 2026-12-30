@@ -1,6 +1,8 @@
 package com.vates.server.controller;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.vates.server.common.Result;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,7 +12,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.client.ResponseErrorHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,7 +29,8 @@ import javax.servlet.http.HttpServletRequest;
  * 聊天室管理代理：后台只调用 vates-server，聊天服务的管理密钥仅在服务端使用，不下发前端。
  *
  * <p>请求转发到 {@code ${vates.chat.base-url}/api/chat/admin/**}，并附管理密钥请求头；
- * query 与请求体原样透传，聊天服务的响应体也原样返回。
+ * query 与请求体原样透传，聊天服务的响应体也原样返回；唯一改写是聊天服务的成功码 0
+ * 归一为博客约定的 code=200（见 {@link #normalizeChatBody(String)}）。
  * 密钥未配置或聊天服务不可用时返回统一结果 {@code {code:500,message:...}}，不影响应用启动。
  *
  * <p>鉴权走 {@code AuthRules}：{@code /webInfo/chatAdmin} 及子路径登记为管理员接口，
@@ -56,6 +61,17 @@ public class ChatAdminController extends BaseController {
         factory.setConnectTimeout(5000);
         factory.setReadTimeout(15000);
         this.restTemplate = new RestTemplate(factory);
+        // 4xx/5xx 不抛异常：错误码与状态码由聊天服务决定，原样透传给前端
+        this.restTemplate.setErrorHandler(new ResponseErrorHandler() {
+            @Override
+            public boolean hasError(ClientHttpResponse response) {
+                return false;
+            }
+
+            @Override
+            public void handleError(ClientHttpResponse response) {
+            }
+        });
     }
 
     /** 概览统计 */
@@ -157,11 +173,37 @@ public class ChatAdminController extends BaseController {
             MediaType contentType = response.getHeaders().getContentType();
             return ResponseEntity.status(response.getStatusCode())
                     .contentType(contentType == null ? MediaType.APPLICATION_JSON : contentType)
-                    .body(response.getBody());
+                    .body(normalizeChatBody(response.getBody()));
         } catch (RestClientException e) {
             // 连接失败、超时、聊天服务返回非法响应都归为不可用，避免把内部地址暴露给前端
             log.warn("聊天服务调用失败：{} {} - {}", method, url, e.getMessage());
             return json(Result.error("聊天服务不可用"));
+        }
+    }
+
+    /**
+     * 聊天服务成功码是 0，博客前端拦截器按 code=200 判成功。
+     * 这里只把 code=0 改写为统一成功结构，其余（非 0 错误码、非 JSON、缺 code 字段）原样返回，
+     * HTTP 状态码与 data 结构保持不变。
+     */
+    private String normalizeChatBody(String body) {
+        if (body == null || body.isEmpty()) {
+            return body;
+        }
+        try {
+            JsonNode node = objectMapper.readTree(body);
+            if (node == null || !node.isObject() || !node.has("code") || !node.get("code").isNumber()
+                    || node.get("code").asInt() != 0) {
+                return body;
+            }
+            ObjectNode normalized = objectMapper.createObjectNode();
+            normalized.put("code", 200);
+            normalized.put("message", "操作成功");
+            normalized.set("data", node.get("data"));
+            return objectMapper.writeValueAsString(normalized);
+        } catch (Exception e) {
+            // 不是合法 JSON（例如流式或文件下载响应）就不要改写，按原样透传
+            return body;
         }
     }
 

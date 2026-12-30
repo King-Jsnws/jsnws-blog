@@ -46,7 +46,7 @@ class ChatAdminControllerTest {
             recorded.add(exchange.getRequestMethod() + " " + exchange.getRequestURI()
                     + " token=" + exchange.getRequestHeaders().getFirst("X-Chat-Admin-Token")
                     + " body=" + body);
-            byte[] payload = "{\"code\":200,\"message\":\"ok\",\"data\":{\"from\":\"chat\"}}"
+            byte[] payload = "{\"code\":0,\"message\":\"ok\",\"data\":{\"from\":\"chat\"}}"
                     .getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, payload.length);
@@ -69,24 +69,92 @@ class ChatAdminControllerTest {
     }
 
     @Test
-    @DisplayName("GET 转发到 /api/chat/admin/**，带管理密钥并原样带上 query")
+    @DisplayName("GET 转发到 /api/chat/admin/**，带管理密钥并原样带上 query；聊天服务 code=0 归一为 200")
     void getForwardsTokenAndQuery() throws Exception {
         String response = mockMvc.perform(get("/webInfo/chatAdmin/room/delete?id=7"))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         JsonNode node = objectMapper.readTree(response);
         assertEquals(200, node.get("code").asInt());
+        assertEquals("操作成功", node.get("message").asText());
         assertEquals("chat", node.get("data").get("from").asText());
         assertEquals("GET /api/chat/admin/room/delete?id=7 token=" + TOKEN + " body=", recorded.get(0));
     }
 
     @Test
-    @DisplayName("POST 原样透传请求体，响应体原样返回")
+    @DisplayName("非 0 错误码原样透传，HTTP 状态也保持不变")
+    void nonZeroCodePassesThrough() throws Exception {
+        HttpServer failing = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        failing.createContext("/", exchange -> {
+            byte[] payload = "{\"code\":1001,\"message\":\"房间不存在\",\"data\":null}"
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(400, payload.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(payload);
+            }
+        });
+        failing.start();
+        try {
+            ChatAdminController controller = new ChatAdminController(objectMapper);
+            ReflectionTestUtils.setField(controller, "chatBaseUrl",
+                    "http://127.0.0.1:" + failing.getAddress().getPort());
+            ReflectionTestUtils.setField(controller, "chatAdminToken", TOKEN);
+            MockMvc local = MockMvcBuilders.standaloneSetup(controller).build();
+
+            String response = local.perform(get("/webInfo/chatAdmin/rooms"))
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+            JsonNode node = objectMapper.readTree(response);
+            assertEquals(1001, node.get("code").asInt());
+            assertEquals("房间不存在", node.get("message").asText());
+            assertEquals(400, local.perform(get("/webInfo/chatAdmin/rooms"))
+                    .andReturn().getResponse().getStatus());
+        } finally {
+            failing.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("聊天服务直接返回 code=200 时 message 不被改写")
+    void alreadyNormalizedBodyIsKept() throws Exception {
+        HttpServer ok = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        ok.createContext("/", exchange -> {
+            byte[] payload = "{\"code\":200,\"message\":\"已有结构\",\"data\":[1,2]}"
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, payload.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(payload);
+            }
+        });
+        ok.start();
+        try {
+            ChatAdminController controller = new ChatAdminController(objectMapper);
+            ReflectionTestUtils.setField(controller, "chatBaseUrl",
+                    "http://127.0.0.1:" + ok.getAddress().getPort());
+            ReflectionTestUtils.setField(controller, "chatAdminToken", TOKEN);
+            MockMvc local = MockMvcBuilders.standaloneSetup(controller).build();
+
+            String response = local.perform(get("/webInfo/chatAdmin/stats"))
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+            JsonNode node = objectMapper.readTree(response);
+            assertEquals(200, node.get("code").asInt());
+            assertEquals("已有结构", node.get("message").asText());
+            assertEquals(2, node.get("data").size());
+        } finally {
+            ok.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("POST 原样透传请求体，响应体 data 结构保持不变")
     void postForwardsBody() throws Exception {
         String response = mockMvc.perform(post("/webInfo/chatAdmin/room/save")
                         .contentType("application/json")
                         .content("{\"name\":\"大厅\",\"sort\":1}"))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertEquals("chat", objectMapper.readTree(response).get("data").get("from").asText());
+        JsonNode node = objectMapper.readTree(response);
+        assertEquals(200, node.get("code").asInt());
+        assertEquals("chat", node.get("data").get("from").asText());
         assertEquals("POST /api/chat/admin/room/save token=" + TOKEN + " body={\"name\":\"大厅\",\"sort\":1}",
                 recorded.get(0));
     }
