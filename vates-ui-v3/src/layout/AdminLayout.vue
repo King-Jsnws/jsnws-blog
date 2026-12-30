@@ -29,6 +29,7 @@
   // Sidebar 与 Element Plus 内置组件重名，重命名后注册
   import AppSidebar from "../components/admin/Sidebar.vue";
   import { fetchWebInfo } from "../utils/siteInfo";
+  import { resolveNavEntry } from "../assets/data/admin-nav";
   import { resolveSiteName, resolveSiteTabTitle } from "../utils/siteBrand";
   import { getCurrentInstance } from "vue";
   import {
@@ -142,32 +143,7 @@
     UserFilled
   };
 
-  // 顶栏面包屑标题
-  const PAGE_TITLES = {
-    "/welcome": "仪表盘",
-    "/main": "数据统计",
-    "/postList": "文章管理",
-    "/postEdit": "文章编辑",
-    "/sortList": "分类管理",
-    "/resourceList": "资源管理",
-    "/animeList": "哔哩哔哩",
-    "/musicList": "音乐管理",
-    "/deviceList": "我的设备",
-    "/friendList": "友链管理",
-    "/sponsorList": "赞助记录",
-    "/photoList": "相片管理",
-    "/interaction": "互动管理",
-    "/commentList": "互动管理",
-    "/treeHoleList": "互动管理",
-    "/barrageList": "互动管理",
-    "/labelList": "分类管理",
-    "/userList": "用户管理",
-    "/webEdit": "网站设置",
-    "/configList": "配置管理",
-    "/navManage": "导航管理",
-    "/emailConfig": "邮箱配置"
-  };
-
+  // 顶栏面包屑标题与侧栏菜单同源：统一读 src/assets/data/admin-nav.js
   export default {
     name: "AdminLayout",
     components: {
@@ -189,7 +165,9 @@
       },
 
       pageTitle() {
-        return PAGE_TITLES[this.$route.path] || this.siteName + " 后台管理";
+        // 菜单与面包屑共用 admin-nav.js，新增后台页面只维护这一处
+        const entry = resolveNavEntry(this.$route.path);
+        return entry ? entry.item.title : this.siteName + " 后台管理";
       },
 
       // 浏览器标题与前台同源：标签页标题 → 站点名称

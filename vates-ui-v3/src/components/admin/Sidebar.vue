@@ -39,8 +39,8 @@
 </template>
 
 <script>
-  import { markRaw } from "vue";
-  import BilibiliSolidIcon from "../common/BilibiliSolidIcon";
+  // 菜单数据与顶栏面包屑共用 src/assets/data/admin-nav.js 这一份配置
+  import { ADMIN_NAV_GROUPS } from "../../assets/data/admin-nav";
   import {
     resolveSiteHomeUrl,
     resolveSiteInitial,
@@ -64,119 +64,7 @@
         // LOGO 图片加载失败时回退首字母，避免出现空白块
         logoError: false,
         // roles：可访问该菜单的角色等级（1 主理人 2 管理员 3 作者 4 普通用户 5 AI 站长）
-        groups: [{
-          title: "概览",
-          items: [{
-            icon: "DataBoard",
-            path: "/welcome",
-            title: "仪表盘",
-            roles: [1, 2, 3, 5]
-          }, {
-            icon: "Histogram",
-            path: "/main",
-            title: "数据统计",
-            roles: [1]
-          }]
-        }, {
-          title: "内容",
-          items: [{
-            icon: "Tickets",
-            path: "/postList",
-            title: "文章管理",
-            roles: [1, 2, 3, 5]
-          }, {
-            icon: "Document",
-            path: "/changelogList",
-            title: "更新日志",
-            roles: [1]
-          }, {
-            // 分类与标签同页，入口角色取原两页并集
-            icon: "Collection",
-            path: "/sortList",
-            title: "分类管理",
-            roles: [1, 2, 3, 5]
-          }, {
-            icon: "Paperclip",
-            path: "/resourceList",
-            title: "资源管理",
-            roles: [1, 2, 5]
-          }]
-        }, {
-          title: "互动",
-          items: [{
-            icon: "Notebook",
-            path: "/aboutPage",
-            title: "关于页",
-            roles: [1, 2]
-          }, {
-            icon: "ChatDotRound",
-            path: "/interaction",
-            title: "互动管理",
-            roles: [1, 2, 5]
-          }, {
-            icon: "Connection",
-            path: "/friendList",
-            title: "友链管理",
-            roles: [1, 2]
-          }, {
-            icon: "CreditCard",
-            path: "/sponsorList",
-            title: "赞助记录",
-            roles: [1, 2]
-          }, {
-            icon: "Monitor",
-            path: "/deviceList",
-            title: "我的设备",
-            roles: [1, 2, 5]
-          }]
-        }, {
-          title: "娱乐",
-          items: [{
-            // 小电视图标与前台导航「哔哩哔哩」共用同一组件
-            icon: markRaw(BilibiliSolidIcon),
-            path: "/animeList",
-            title: "哔哩哔哩",
-            roles: [1, 2, 5]
-          }, {
-            icon: "Headset",
-            path: "/musicList",
-            title: "音乐管理",
-            roles: [1, 2, 5]
-          }, {
-            icon: "Picture",
-            path: "/photoList",
-            title: "相片管理",
-            roles: [1, 2, 5]
-          }]
-        }, {
-          title: "系统",
-          items: [{
-            icon: "User",
-            path: "/userList",
-            title: "用户管理",
-            roles: [1]
-          }, {
-            icon: "Setting",
-            path: "/webEdit",
-            title: "网站设置",
-            roles: [1]
-          }, {
-            icon: "Message",
-            path: "/emailConfig",
-            title: "邮箱配置",
-            roles: [1]
-          }, {
-            icon: "Operation",
-            path: "/configList",
-            title: "配置管理",
-            roles: [1]
-          }, {
-            icon: "Menu",
-            path: "/navManage",
-            title: "导航管理",
-            roles: [1]
-          }]
-        }]
+        groups: ADMIN_NAV_GROUPS
       }
     },
 

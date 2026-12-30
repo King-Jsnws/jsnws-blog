@@ -229,6 +229,12 @@ const routes = [
         component: () => import('../views/admin/InteractionManageView.vue')
       },
       {
+        // 聊天室管理：房间 / 消息 / 成员同页维护，接口走 /webInfo/chatAdmin/**
+        path: '/admin/chat',
+        name: 'chatAdmin',
+        component: () => import('../views/admin/ChatAdminView.vue')
+      },
+      {
         // 留言墙管理已并入互动管理，旧地址保留并跳到留言墙分区
         path: '/wallList',
         name: 'wallList',
@@ -329,6 +335,7 @@ const ADMIN_ROLE_PATHS = {
   '/sortList': [1, 2, 3, 5],
   '/resourceList': [1, 2, 5],
   '/interaction': [1, 2, 5],
+  '/admin/chat': [1, 2, 5],
   '/commentList': [1, 2, 5],
   '/treeHoleList': [1, 2, 5],
   '/barrageList': [1, 2, 5],
