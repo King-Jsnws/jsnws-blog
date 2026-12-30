@@ -122,6 +122,10 @@ export default {
         }
         option.onProgress(progressEvent);
       };
+      // 大文件（音频最大 200MB）上传允许调用方覆盖超时，0 表示不限制
+      if (typeof option.timeout === "number") {
+        config.timeout = option.timeout;
+      }
     }
 
     return new Promise((resolve, reject) => {
