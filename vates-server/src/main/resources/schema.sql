@@ -78,12 +78,24 @@ CREATE TABLE IF NOT EXISTS music (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL COMMENT '歌曲名称',
     artist VARCHAR(100) DEFAULT NULL COMMENT '歌手',
+    album VARCHAR(100) DEFAULT NULL COMMENT '专辑',
     cover VARCHAR(500) DEFAULT NULL COMMENT '封面图',
     url VARCHAR(500) NOT NULL COMMENT '音频地址',
     lyrics TEXT COMMENT '歌词，每行一句，可带 [mm:ss] 时间标签',
     sort INT DEFAULT 0 COMMENT '排序，越小越靠前',
-    create_time DATETIME DEFAULT CURRENT_TIMESTAMP
+    duration INT DEFAULT NULL COMMENT '时长（秒）',
+    playlist_id INT DEFAULT NULL COMMENT '所属歌单 id，NULL 表示未归类',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_music_playlist (playlist_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='音乐';
+
+-- 歌单（独立实体，歌曲通过 music.playlist_id 归属）
+CREATE TABLE IF NOT EXISTS music_playlist (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(60) NOT NULL COMMENT '歌单名称',
+    sort INT DEFAULT 0 COMMENT '排序，越小越靠前',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='歌单';
 
 -- 我的设备（后台手工配置，前台只读展示）
 CREATE TABLE IF NOT EXISTS device (
