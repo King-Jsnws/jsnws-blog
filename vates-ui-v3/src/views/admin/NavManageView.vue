@@ -47,6 +47,8 @@
     {key: "home", title: "主页", desc: "点击进入首页 /"},
     {key: "article", title: "文章", desc: "下拉：文章列表 / 图谱 / 归档"},
     {key: "social", title: "社交", desc: "下拉：友链 / 朋友圈 / 留言"},
+    {key: "music", title: "音乐", desc: "点击进入站内音乐页 /music"},
+    {key: "chat", title: "茶室", desc: "独立页面 /chat/（整页跳转）"},
     {key: "dynamic", title: "我的", desc: "下拉：随笔 / 相册 / 哔哩哔哩 / 我的设备"},
     {key: "about", title: "关于", desc: "下拉：关于我 / 打赏 / 站点统计"}
   ]

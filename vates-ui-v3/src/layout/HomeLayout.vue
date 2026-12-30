@@ -75,6 +75,16 @@
                 </div>
               </li>
 
+              <!-- 茶室：独立页面，整页跳转（不走 vue-router，不参与当前项高亮） -->
+              <li v-else-if="navKey === 'chat'" class="nav-pill-cell">
+                <a class="nav-pill nav-chat-link" href="/chat/">
+                  <svg class="nav-chat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M4 5.5h16v10H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M8 9.5h8M8 12.5h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                  </svg> <span>茶室</span>
+                </a>
+              </li>
+
               <!-- 关于：关于我 / 打赏 / 站点统计 -->
               <li v-else-if="navKey === 'about'" class="article-menu-cell">
                 <NavDropdown label="关于"
@@ -209,6 +219,16 @@
                   <circle cx="18" cy="16" r="3" fill="currentColor"/>
                 </svg> <span>音乐</span>
               </div>
+            </li>
+
+            <!-- 茶室：独立页面，整页跳转（抽屉内同为直链，不走 vue-router） -->
+            <li v-else-if="navKey === 'chat'" class="nav-pill-cell">
+              <a class="nav-pill nav-chat-link" href="/chat/">
+                <svg class="nav-chat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M4 5.5h16v10H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M8 9.5h8M8 12.5h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                </svg> <span>茶室</span>
+              </a>
             </li>
 
             <!-- 关于：关于我 / 打赏 / 站点统计 -->
@@ -894,6 +914,7 @@
           {key: "article", title: "文章"},
           {key: "social", title: "社交"},
           {key: "music", title: "音乐"},
+          {key: "chat", title: "茶室"},
           {key: "dynamic", title: "我的"},
           {key: "about", title: "关于"}
         ];
@@ -1580,6 +1601,11 @@
     line-height: var(--leading-sm);
     cursor: pointer;
     transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  /* 茶室：整页跳转的直链，沿用胶囊样式，去掉下划线 */
+  .nav-chat-link {
+    text-decoration: none;
   }
 
   .nav-pill i,
