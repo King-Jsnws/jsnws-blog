@@ -84,6 +84,7 @@ public final class AuthRules {
             "/webInfo/listAnime",
             "/webInfo/getAnimeSyncStatus",
             "/webInfo/listMusic",
+            "/webInfo/listPlaylists",
             "/webInfo/listDevice",
             // 前台公开配置（仅 config_type=2）
             "/sysConfig/listSysConfig",
@@ -118,9 +119,16 @@ public final class AuthRules {
             "/webInfo/updateAnime",
             "/webInfo/deleteAnime",
             // 娱乐-音乐
+            "/webInfo/admin/listMusic",
             "/webInfo/saveMusic",
             "/webInfo/updateMusic",
             "/webInfo/deleteMusic",
+            "/webInfo/sortMusic",
+            // 娱乐-歌单
+            "/webInfo/savePlaylist",
+            "/webInfo/updatePlaylist",
+            "/webInfo/deletePlaylist",
+            "/webInfo/sortPlaylist",
             // 我的设备（后台手工配置，前台公开只读）
             "/webInfo/listAdminDevice",
             "/webInfo/saveDevice",
@@ -233,9 +241,16 @@ public final class AuthRules {
             "/webInfo/saveAnime",
             "/webInfo/updateAnime",
             "/webInfo/deleteAnime",
+            "/webInfo/admin/listMusic",
             "/webInfo/saveMusic",
             "/webInfo/updateMusic",
             "/webInfo/deleteMusic",
+            "/webInfo/sortMusic",
+            // 歌单管理（music）
+            "/webInfo/savePlaylist",
+            "/webInfo/updatePlaylist",
+            "/webInfo/deletePlaylist",
+            "/webInfo/sortPlaylist",
             // 我的设备（后台手工配置）
             "/webInfo/listAdminDevice",
             "/webInfo/saveDevice",
