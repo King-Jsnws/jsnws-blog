@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import javax.servlet.http.HttpServletRequest;
 
@@ -20,6 +21,13 @@ public class GlobalExceptionHandler {
     public Result<Void> handleApiException(ApiException e, HttpServletRequest request) {
         log.warn("业务异常：{} {} - {}", request.getMethod(), request.getRequestURI(), e.getMessage());
         return Result.error(e.getMessage());
+    }
+
+    /** 上传超过 multipart 上限：给出可读提示，避免落到通用异常 */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public Result<Void> handleMaxUploadSize(MaxUploadSizeExceededException e, HttpServletRequest request) {
+        log.warn("上传文件超过大小限制：{} {}", request.getMethod(), request.getRequestURI());
+        return Result.error("文件大小超出限制，单个文件不能超过 200MB！");
     }
 
     @ExceptionHandler(Exception.class)

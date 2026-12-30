@@ -94,6 +94,7 @@ public class AuthInterceptor implements HandlerInterceptor {
             "/webInfo/listAnime",
             "/webInfo/getAnimeSyncStatus",
             "/webInfo/listMusic",
+            "/webInfo/listPlaylists",
             "/webInfo/listDevice",
             // 前台公开配置（仅 config_type=2）
             "/sysConfig/listSysConfig",
@@ -129,9 +130,16 @@ public class AuthInterceptor implements HandlerInterceptor {
             "/webInfo/updateAnime",
             "/webInfo/deleteAnime",
             // 娱乐-音乐
+            "/webInfo/admin/listMusic",
             "/webInfo/saveMusic",
             "/webInfo/updateMusic",
             "/webInfo/deleteMusic",
+            "/webInfo/sortMusic",
+            // 娱乐-歌单
+            "/webInfo/savePlaylist",
+            "/webInfo/updatePlaylist",
+            "/webInfo/deletePlaylist",
+            "/webInfo/sortPlaylist",
             // 我的设备（后台手工配置，前台公开只读）
             "/webInfo/listAdminDevice",
             "/webInfo/saveDevice",
@@ -226,7 +234,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         }
         // 先规范化路径：去除矩阵参数（;jsessionid=...）、尾斜杠、重复斜杠，并解析 . 与 ..
         String path = normalizePath(request.getRequestURI().substring(request.getContextPath().length()));
-        if (path.startsWith("/resource/file/") || "/error".equals(path)) {
+        if (path.startsWith("/resource/file/") || path.startsWith("/media/music/") || "/error".equals(path)) {
             return true;
         }
 

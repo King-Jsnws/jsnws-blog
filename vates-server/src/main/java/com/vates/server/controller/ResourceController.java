@@ -67,8 +67,9 @@ public class ResourceController extends BaseController {
     @Value("${vates.media-music-dir:./media/music}")
     private String mediaMusicDir;
 
-    /** 音乐文件对外访问地址前缀（nginx 静态映射） */
-    private static final String MEDIA_MUSIC_URL_PREFIX = "/media/music/";
+    /** 音乐文件对外访问地址前缀（nginx 映射 /media/music/，后端也做同路径映射便于本地访问） */
+    @Value("${vates.media-music-url-prefix:http://localhost:8081/media/music}")
+    private String mediaMusicUrlPrefix;
 
     public ResourceController(ResourceMapper resourceMapper, SysConfigMapper sysConfigMapper,
                               WebInfoMapper webInfoMapper) {
@@ -84,6 +85,16 @@ public class ResourceController extends BaseController {
             "mp3", "m4a", "wav", "ogg", "flac", "aac"));
     private static final java.util.Set<String> VIDEO_EXT = new java.util.HashSet<>(java.util.Arrays.asList(
             "mp4", "webm", "mov", "m4v"));
+
+    /** 音乐管理专用上传类型与限制 */
+    private static final String TYPE_MUSIC_URL = "musicUrl";
+    private static final String TYPE_MUSIC_COVER = "musicCover";
+    private static final java.util.Set<String> MUSIC_URL_EXT = new java.util.HashSet<>(java.util.Arrays.asList(
+            "mp3", "flac", "wav", "m4a", "aac", "ogg"));
+    private static final java.util.Set<String> MUSIC_COVER_EXT = new java.util.HashSet<>(java.util.Arrays.asList(
+            "jpg", "jpeg", "png", "webp"));
+    private static final long MUSIC_URL_MAX_BYTES = 200L * 1024 * 1024;
+    private static final long MUSIC_COVER_MAX_BYTES = 10L * 1024 * 1024;
 
     /**
      * 本地上传（multipart：file, type, originalName）
@@ -103,6 +114,20 @@ public class ResourceController extends BaseController {
             ext = original.substring(original.lastIndexOf('.') + 1).toLowerCase();
         }
         String mime = file.getContentType() == null ? "" : file.getContentType().toLowerCase();
+
+        // 音乐管理专用上传：音频落 media/music；封面走 musicCover 目录，沿用本地上传目录与资源登记逻辑
+        if (TYPE_MUSIC_URL.equals(type)) {
+            return Result.ok(saveMusicFile(file, ext, mime, original, register, storeType));
+        }
+        if (TYPE_MUSIC_COVER.equals(type)) {
+            if (!MUSIC_COVER_EXT.contains(ext)) {
+                throw new ApiException("音乐封面仅支持 jpg、jpeg、png、webp 格式！");
+            }
+            if (file.getSize() > MUSIC_COVER_MAX_BYTES) {
+                throw new ApiException("音乐封面不能超过 10MB！");
+            }
+        }
+
         boolean allowed;
         if (IMAGE_EXT.contains(ext)) {
             allowed = mime.startsWith("image/") && !mime.contains("svg");
@@ -338,7 +363,7 @@ public class ResourceController extends BaseController {
                 continue;
             }
             ResourceInfo resource = new ResourceInfo();
-            resource.setPath(MEDIA_MUSIC_URL_PREFIX + file.getName());
+            resource.setPath(mediaMusicUrlBase() + "/" + file.getName());
             resource.setName(key);
             resource.setOriginalName(file.getName());
             resource.setSize(file.length());
@@ -575,6 +600,64 @@ public class ResourceController extends BaseController {
         if (file.isFile() && file.exists() && !file.delete()) {
             log.warn("删除音乐文件失败：{}", file.getPath());
         }
+    }
+
+    /** 音乐音频上传：仅允许 mp3/flac/wav/m4a/aac/ogg，单文件不超过 200MB，落 media/music */
+    private String saveMusicFile(MultipartFile file, String ext, String mime, String original,
+                                 boolean register, String storeType) throws IOException {
+        if (!MUSIC_URL_EXT.contains(ext)) {
+            throw new ApiException("音乐文件仅支持 mp3、flac、wav、m4a、aac、ogg 格式！");
+        }
+        boolean mimeOk = mime.isEmpty() || mime.startsWith("audio/") || "application/octet-stream".equals(mime);
+        if (!mimeOk) {
+            throw new ApiException("音乐文件类型不正确！");
+        }
+        if (file.getSize() > MUSIC_URL_MAX_BYTES) {
+            throw new ApiException("音乐文件不能超过 200MB！");
+        }
+        File dir = ensureUploadDir(mediaMusicDir);
+        String fileName = UUID.randomUUID().toString().replace("-", "") + "." + ext;
+        file.transferTo(new File(dir, fileName));
+        String url = mediaMusicUrlBase() + "/" + fileName;
+        if (register) {
+            registerMediaFile(url, TYPE_MUSIC_URL + "/" + fileName, original, file.getSize(), mime,
+                    TYPE_MUSIC_URL, storeType);
+        }
+        return url;
+    }
+
+    /** 确保目录存在（上传目录由配置指定，缺失时自动创建） */
+    private File ensureUploadDir(String path) {
+        File dir = new File(path).getAbsoluteFile();
+        if (!dir.exists() && !dir.mkdirs() && !dir.exists()) {
+            throw new ApiException("上传目录创建失败，请检查服务器权限！");
+        }
+        return dir;
+    }
+
+    /** 音乐访问前缀：去掉末尾斜杠，避免出现双斜杠 */
+    private String mediaMusicUrlBase() {
+        String prefix = mediaMusicUrlPrefix == null ? "" : mediaMusicUrlPrefix.trim();
+        while (prefix.endsWith("/")) {
+            prefix = prefix.substring(0, prefix.length() - 1);
+        }
+        return prefix;
+    }
+
+    /** 登记音乐文件资源记录（仅在 register=true 时调用） */
+    private void registerMediaFile(String url, String name, String original, long size, String mime,
+                                   String folder, String storeType) {
+        ResourceInfo resource = new ResourceInfo();
+        resource.setPath(url);
+        resource.setName(name);
+        resource.setOriginalName(original);
+        resource.setSize(size);
+        resource.setMimeType(mime);
+        resource.setType(folder);
+        resource.setStoreType(storeType);
+        resource.setStatus(true);
+        resource.setCreateTime(new Date());
+        resourceMapper.insert(resource);
     }
 
     private String strVal(Object value) {

@@ -21,8 +21,9 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
   servlet:
     multipart:
-      max-file-size: 100MB
-      max-request-size: 200MB
+      # 单文件上限 200MB（musicCover 在 ResourceController 内单独限制 10MB）
+      max-file-size: 200MB
+      max-request-size: 210MB
   jackson:
     # 前端 getDateDiff 需要 "yyyy-MM-dd HH:mm" 格式的字符串
     date-format: yyyy-MM-dd HH:mm
@@ -42,6 +43,8 @@ vates:
   upload-url-prefix: http://localhost:8081/resource/file
   # 音乐文件存放目录（音乐管理上传/存放位置），线上由 nginx 以 /media/music/ 暴露
   media-music-dir: ./media/music
+  # 音乐文件对外访问前缀（后端同时把 /media/music/** 映射到音乐目录，本地可直接访问）
+  media-music-url-prefix: ${VATES_MEDIA_MUSIC_URL_PREFIX:http://localhost:8081/media/music}
   # 登录密码 AES 密钥（与前端 utils/constant.js 中 cryptojs_key 一致，不要修改）
   crypto-key: sarasarasarasara
   # 登录 token 签名密钥：必须通过环境变量 VATES_TOKEN_SECRET 显式配置（缺失或等于历史默认值将拒绝启动）

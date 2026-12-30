@@ -26,6 +26,10 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Value("${vates.upload-base-dir}")
     private String uploadBaseDir;
 
+    /** 音乐文件目录（线上由 nginx 暴露 /media/music/，后端也做同路径映射便于本地访问） */
+    @Value("${vates.media-music-dir:./media/music}")
+    private String mediaMusicDir;
+
     public WebMvcConfig(AuthInterceptor authInterceptor) {
         this.authInterceptor = authInterceptor;
     }
@@ -60,5 +64,13 @@ public class WebMvcConfig implements WebMvcConfigurer {
         }
         String location = "file:" + base.getAbsolutePath().replace("\\", "/") + "/";
         registry.addResourceHandler("/resource/file/**").addResourceLocations(location);
+
+        // 音乐目录：与 nginx 的 /media/music/ 保持一致，后端直接托管时也能播放/预览
+        File musicBase = new File(mediaMusicDir);
+        if (!musicBase.exists()) {
+            musicBase.mkdirs();
+        }
+        String musicLocation = "file:" + musicBase.getAbsolutePath().replace("\\", "/") + "/";
+        registry.addResourceHandler("/media/music/**").addResourceLocations(musicLocation);
     }
 }
