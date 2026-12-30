@@ -893,8 +893,8 @@
           {key: "home", title: "主页"},
           {key: "article", title: "文章"},
           {key: "social", title: "社交"},
-          {key: "dynamic", title: "我的"},
           {key: "music", title: "音乐"},
+          {key: "dynamic", title: "我的"},
           {key: "about", title: "关于"}
         ];
         const config = {};
