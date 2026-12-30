@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -104,6 +105,30 @@ public class UserController extends BaseController {
         }
         Map<String, Object> data = safeUser(user);
         data.put("accessToken", tokenUtil.create(user.getId(), user.getPassword()));
+        return Result.ok(data);
+    }
+
+    /**
+     * 当前登录用户的精简信息：供聊天服务转发校验身份使用。
+     * 只返回 id/nickname/username/avatar/userType，不含密码、邮箱、手机号等敏感字段；
+     * token 由拦截器统一解析并写入 request 属性，这里只读 userId。
+     */
+    @GetMapping("/me")
+    public Result<Map<String, Object>> me() {
+        Long userId = currentUserId();
+        if (userId == null) {
+            return Result.tokenInvalid("登录已失效");
+        }
+        SysUser user = userMapper.selectById(userId);
+        if (user == null || Boolean.FALSE.equals(user.getUserStatus())) {
+            return Result.tokenInvalid("登录已失效");
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("id", user.getId());
+        data.put("nickname", user.getNickname());
+        data.put("username", user.getUsername());
+        data.put("avatar", user.getAvatar());
+        data.put("userType", user.getUserType());
         return Result.ok(data);
     }
 

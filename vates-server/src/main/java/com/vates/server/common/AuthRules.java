@@ -272,6 +272,8 @@ public final class AuthRules {
             // 操作自己的账号：只按 token 取当前用户，不接受 userId
             "/user/updateUserInfo",
             "/user/updateSecretInfo",
+            // 读取自己的精简资料（聊天服务校验身份用）
+            "/user/me",
             // 站点基本信息（settings）：status 字段由 WebInfoSiteService 单独锁定
             "/webInfo/updateWebInfo");
 
