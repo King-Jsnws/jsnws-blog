@@ -152,7 +152,14 @@ public final class AuthRules {
             // 爱情小屋后台管理
             "/family/listFamily",
             "/family/deleteFamily",
-            "/family/changeLoveStatus");
+            "/family/changeLoveStatus",
+            // 聊天室管理代理（子路径见 ADMIN_PREFIXES）
+            "/webInfo/chatAdmin");
+
+    /** 2 级管理员可调用的接口前缀：前缀下所有子路径一并放行 */
+    private static final Set<String> ADMIN_PREFIXES = unmodifiable(
+            // 聊天室管理代理：/webInfo/chatAdmin/**，具体接口由 ChatAdminController 转发
+            "/webInfo/chatAdmin/");
 
     /** 仅主理人可调用的站点配置 / 分类 / 标签接口 */
     private static final Set<String> BOSS_PATHS = unmodifiable(
@@ -292,7 +299,18 @@ public final class AuthRules {
     }
 
     public static boolean isAdminPath(String path) {
-        return path != null && ADMIN_PATHS.contains(path);
+        if (path == null) {
+            return false;
+        }
+        if (ADMIN_PATHS.contains(path)) {
+            return true;
+        }
+        for (String prefix : ADMIN_PREFIXES) {
+            if (path.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean isAuthorPath(String path) {
