@@ -162,6 +162,9 @@
     <!-- 返回顶部：独立于播放器，窄屏 /music 隐藏播放器时仍然保留 -->
     <BackToTop />
 
+    <!-- ?login=1&redirect=/chat/ 触发的登录框：登录成功后整页跳回站内 redirect -->
+    <LoginDialog v-model="loginDialogVisible" @success="onLoginSuccess" />
+
     <!-- 图片预览 -->
     <div id="outerImg">
       <div id="innerImg" style="position:absolute">
@@ -288,6 +291,7 @@
   import { afterFirstPaint } from '../utils/afterPaint'
   import { applyDocumentMeta } from '../utils/pageMeta'
   import { mergeNavConfig } from '../utils/navOrder'
+  import LoginDialog from '../components/common/LoginDialog.vue'
   import NavDropdown from '../components/common/NavDropdown.vue'
   import FloatingMusicPlayer from '../components/common/FloatingMusicPlayer.vue'
   import BackToTop from '../components/common/BackToTop.vue'
@@ -791,7 +795,8 @@
     components: {
       NavDropdown,
       FloatingMusicPlayer,
-      BackToTop
+      BackToTop,
+      LoginDialog
     },
     data() {
       return {
