@@ -257,6 +257,12 @@ const routes = [
         redirect: { path: '/interaction', query: { tab: 'barrage' } }
       },
       {
+        // 聊天室管理：独立后台页
+        path: '/admin/chat',
+        name: 'chatAdmin',
+        component: () => import('../views/admin/ChatAdminView.vue')
+      },
+      {
         path: '/resourceList',
         name: 'resourceList',
         component: () => import('../views/admin/ResourceListView.vue')
@@ -339,6 +345,7 @@ const ADMIN_ROLE_PATHS = {
   '/commentList': [1, 2, 5],
   '/treeHoleList': [1, 2, 5],
   '/barrageList': [1, 2, 5],
+  '/admin/chat': [1, 2, 5],
   '/friendList': [1, 2],
   '/sponsorList': [1, 2],
   '/changelogList': [1],
