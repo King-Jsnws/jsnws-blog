@@ -806,6 +806,8 @@
         // ?login=1 触发的登录框与登录后要回跳的站内地址
         loginDialogVisible: false,
         loginRedirect: '',
+        // 登录成功准备整页回跳时置位：此时不再清理 query，避免打断跳转
+        loginRedirecting: false,
         // 仅用于驱动导航栏的显示/隐藏，与已移除的右侧工具条无关
         scrollTop: 0,
         // 头部是否压在背景图（首页大图 / 诗句横幅 / 登录封面）上：是则加暗色蒙层并改用白字
@@ -843,6 +845,12 @@
       document.documentElement.classList.remove('avatar-glow')
     },
     watch: {
+      // 关闭/取消登录框后清掉 login、redirect，避免刷新再次弹出（不触发整页刷新）
+      loginDialogVisible(value) {
+        if (!value && !this.loginRedirecting) {
+          this.stripLoginQuery()
+        }
+      },
       // ?login=1 在 SPA 内跳转时也要生效
       '$route.query.login'() {
         this.maybeShowLoginDialog()
@@ -1137,6 +1145,7 @@
 
       onLoginSuccess() {
         if (this.loginRedirect) {
+          this.loginRedirecting = true
           window.location.replace(this.loginRedirect)
           return
         }

@@ -1709,8 +1709,11 @@
 
   /* 站点页脚：复用 MyFooter，但把它的主题变量在本页改成夜色玻璃配色（自定义属性可穿透 scoped） */
   .mv-footer {
-    margin: 26px -16px 0;
-    padding: 4px 16px 0;
+    margin: 26px 0 0;
+    padding: 4px 0 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: hidden;
     --footerSurface: transparent;
     --favoriteBg: transparent;
     --cardBg: rgba(255, 255, 255, 0.10);
@@ -1724,11 +1727,15 @@
 
   .mv-footer :deep(.myFooter-wrap) {
     background: transparent;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .mv-footer :deep(.myFooter) {
     background: transparent;
     color: rgba(226, 240, 255, 0.82);
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   /* 页脚内的浅色分隔线、阴影在深色底上不可见，改成冷白细线 */
