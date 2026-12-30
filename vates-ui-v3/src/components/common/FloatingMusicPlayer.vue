@@ -36,16 +36,17 @@
         </div>
         <div class="bgm-deck__tools">
           <button type="button"
-                  class="bgm-tool bgm-tool--eq"
-                  :title="'切换声场预设（当前：' + eqLabel + '）'"
-                  aria-label="切换声场预设"
-                  @click="cycleEq">
+                  class="bgm-tool bgm-tool--pl"
+                  :class="{ 'is-loading': playlistLoading }"
+                  :title="'切换歌单（当前：' + playlistLabel + '）'"
+                  aria-label="切换歌单"
+                  @click="switchPlaylist">
             <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor"
-                 stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <path d="M4 6h6M14 6h6M4 12h10M18 12h2M4 18h3M11 18h9"></path>
-              <path d="M10 4v4M14 10v4M7 16v4"></path>
+                 stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="12" r="2.6"></circle>
             </svg>
-            <span>{{ eqLabel }}</span>
+            <span>{{ playlistLabel }}</span>
           </button>
           <button type="button"
                   class="bgm-tool bgm-tool--word"
@@ -337,7 +338,6 @@
       low: { f: 2400, q: 1.1 }
     }
   }
-  const EQ_KEYS = Object.keys(EQ_PRESETS)
 
   // 站内曲目没填封面时沿用兜底歌单的抽象封面，避免 CD 盘面出现破图
   const DEFAULT_COVER = (BGM_TRACKS[0] && BGM_TRACKS[0].cover) || ''
@@ -378,6 +378,10 @@
         // 初始为本地合成曲兜底；挂载后优先换成站内音乐列表（/webInfo/listMusic）
         tracks: BGM_TRACKS,
         index: 0,
+        // 站内歌单（/webInfo/listPlaylists）；为空时退回全量曲目
+        playlists: [],
+        playlistIndex: -1,
+        playlistLoading: false,
         // capsule | puck | deck
         mode: 'capsule',
         playlistOpen: false,
@@ -429,8 +433,13 @@
         return this.formatTime(this.durationSeconds)
       },
 
-      eqLabel() {
-        return (EQ_PRESETS[this.eq] || EQ_PRESETS.crystal).label
+      // 当前歌单（没有歌单时为空，胶囊显示「全部曲目」）
+      currentPlaylist() {
+        return this.playlists[this.playlistIndex] || null
+      },
+
+      playlistLabel() {
+        return (this.currentPlaylist && this.currentPlaylist.name) || '全部曲目'
       },
 
       currentLyric() {
@@ -456,7 +465,7 @@
       this.onResize = this.updateScrollbar.bind(this)
       this.loadTrack(0)
       // 先用合成曲保证开箱可播，再异步换成站内音乐（失败或为空时保持合成曲）
-      this.loadSiteTracks()
+      this.bootTracks()
     },
 
     mounted() {
@@ -551,24 +560,92 @@
       },
 
       /**
-       * 站内音乐优先：/webInfo/listMusic 是公开接口（后端白名单，无需 token），
-       * 返回 music 表的全部曲目（按 sort、id 升序）。
-       * 站内没有曲目或请求失败时保持 BGM_TRACKS 合成曲，播放器不会变成空壳。
+       * 站内音乐优先：/webInfo/listMusic 是公开接口（后端白名单，无需 token）。
+       * 带 playlistId 时只取该歌单曲目，不带则取全部曲目。
+       * 无歌单、接口失败或该歌单为空时保持当前队列（初始为合成曲），播放器不会变成空壳。
        */
-      loadSiteTracks() {
-        this.$http.get('/webInfo/listMusic')
+      loadSiteTracks(playlistId) {
+        const params = {}
+        if (playlistId !== undefined && playlistId !== null) {
+          params.playlistId = playlistId
+        }
+        this.$http.get('/webInfo/listMusic', params)
           .then((res) => {
             const list = this.mapSiteTracks(res && res.data)
-            // 用户已经在播合成曲时先不打断，保持当前曲目
-            if (!list.length || this.playing) {
+            if (!list.length) {
               return
             }
-            this.tracks = list
-            this.loadTrack(0)
+            this.applyQueue(list)
           })
           .catch(() => {
             // 接口异常（离线 / 维护模式）继续用本地合成曲
           })
+      },
+
+      /** 启动：先取歌单列表，再取第一个歌单的曲目；没有歌单时退回全量曲目 */
+      bootTracks() {
+        this.$http.get('/webInfo/listPlaylists')
+          .then((res) => {
+            const list = this.mapPlaylists(res && res.data)
+            if (!list.length) {
+              this.loadSiteTracks()
+              return
+            }
+            this.playlists = list
+            this.playlistIndex = 0
+            this.loadSiteTracks(list[0].id)
+          })
+          .catch(() => {
+            this.loadSiteTracks()
+          })
+      },
+
+      /** 歌单字段归一：id / name / sort / count，按 sort、id 升序 */
+      mapPlaylists(rows) {
+        if (!Array.isArray(rows)) {
+          return []
+        }
+        return rows
+          .filter(row => row && row.id !== null && row.id !== undefined)
+          .map(row => ({
+            id: row.id,
+            name: String(row.name || '').trim() || '未命名歌单',
+            sort: Number(row.sort) || 0,
+            count: Number(row.count) || 0
+          }))
+          .sort((a, b) => a.sort - b.sort || Number(a.id) - Number(b.id))
+      },
+
+      /** 胶囊点击：切到下一个歌单（末尾回到第一个），并把该歌单曲目换成当前队列 */
+      switchPlaylist() {
+        if (this.playlistLoading || this.playlists.length < 2) {
+          return
+        }
+        const next = (this.playlistIndex + 1) % this.playlists.length
+        const target = this.playlists[next]
+        this.playlistLoading = true
+        this.$http.get('/webInfo/listMusic', { playlistId: target.id })
+          .then((res) => {
+            const list = this.mapSiteTracks(res && res.data)
+            this.playlistLoading = false
+            if (!list.length) {
+              this.showToast('《' + target.name + '》暂无曲目，已保持当前歌单')
+              return
+            }
+            this.playlistIndex = next
+            this.applyQueue(list)
+          })
+          .catch(() => {
+            this.playlistLoading = false
+            this.showToast('歌单切换失败，请稍后重试')
+          })
+      },
+
+      /** 换队列：复用同一个 <audio>，播放中则从新歌单第一首接着播 */
+      applyQueue(list) {
+        const wasPlaying = this.playing
+        this.tracks = list
+        this.selectTrack(0, wasPlaying)
       },
 
       /**
@@ -900,12 +977,6 @@
           audio.volume = ratio
           audio.muted = this.muted
         }
-      },
-
-      cycleEq() {
-        const current = EQ_KEYS.indexOf(this.eq)
-        this.eq = EQ_KEYS[(current + 1) % EQ_KEYS.length]
-        this.applyEq()
       },
 
       applyEq() {
@@ -1752,14 +1823,28 @@
     color: var(--bgm-chip-fg);
   }
 
-  .bgm-tool--eq {
+  .bgm-tool--pl {
     border: 1px solid var(--bgm-card-border);
     background: var(--bgm-chip-bg);
     color: var(--bgm-fg-2);
   }
 
-  .bgm-tool--eq svg {
+  .bgm-tool--pl svg {
     color: #0ea5e9;
+    flex: 0 0 auto;
+  }
+
+  /* 歌单名可能较长：超出省略，避免把卡头工具区挤开 */
+  .bgm-tool--pl span {
+    max-width: 72px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bgm-tool--pl.is-loading {
+    opacity: .55;
+    pointer-events: none;
   }
 
   .bgm-tool--word {
