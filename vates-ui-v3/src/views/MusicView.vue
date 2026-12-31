@@ -1907,7 +1907,7 @@
   .mv-footer {
     margin: 26px 0 0;
     /* 页脚文字是浅色：只在页脚自身铺一条很淡的局部渐变，不再依赖整页压暗 */
-    padding: 14px 18px 8px;
+    padding: 14px 0 8px;
     border-radius: 22px;
     background: linear-gradient(180deg, rgba(6, 18, 38, 0.26), rgba(6, 18, 38, 0.44));
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
@@ -1933,6 +1933,13 @@
     background: transparent;
     max-width: 100%;
     box-sizing: border-box;
+  }
+
+  /* .mv-wrap 已提供 min(92vw,1792px) + 16px 内边距，页脚舞台不再二次缩进，
+     卡片左右边缘与 .mv-card 严格对齐 */
+  .mv-footer :deep(.sf-stage) {
+    max-width: none;
+    padding: 0;
   }
 
   .mv-footer :deep(.site-footer) {
@@ -2003,6 +2010,11 @@
     .mv-wrap {
       /* 窄屏导航胶囊左右各 16px，这里与它对齐（容器变量在窄屏为 8px，会错开 8px） */
       padding: 0 16px;
+    }
+
+    /* 390 下页脚贴满 322（358 减去左右各 18），与既有内边距一致 */
+    .mv-footer {
+      padding: 14px 18px 8px;
     }
 
     .mv-card {

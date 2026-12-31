@@ -452,11 +452,13 @@
         return this.formatTime(this.currentTime)
       },
 
-      // 胶囊副行：EQ +「歌手 · 当前/总时长」，播放走秒、暂停停在当前位置
+      // 胶囊副行只显示「歌名 / 歌手」：暂停显示歌名，播放显示歌手，任何状态都不出现时间
       capsuleSubText() {
-        const artist = (this.track && this.track.artist) || ''
-        const clock = `${this.currentText}/${this.durationText}`
-        return artist ? `${artist} · ${clock}` : clock
+        const track = this.track || {}
+        if (this.playing) {
+          return track.artist || track.title || ''
+        }
+        return track.title || ''
       },
 
       durationText() {
@@ -1480,10 +1482,10 @@
   /* —— 胶囊 / 纯唱片 —— */
   .bgm-capsule {
     position: relative;
-    /* 宽度按内容自适应：副行是「歌手 · 当前/总时长」，长度随歌名/歌手变化，不做截断；
-       puck 收起态由 .is-puck 固定为 78px，窄屏由下方媒体查询固定为 82px */
-    width: max-content;
-    min-width: 178px;
+    /* 尺寸定死（makicat）：暂停 193×54、播放 223×54（切换 +30 走过渡）；
+       puck 收起态 78×54，≤639 固定 82×50 */
+    width: 193px;
+    min-width: 193px;
     max-width: min(320px, calc(100vw - 48px));
     height: 54px;
     overflow: hidden;
@@ -1501,6 +1503,8 @@
   }
 
   .bgm-capsule.is-playing {
+    width: 223px;
+    min-width: 223px;
     border-color: rgba(56, 189, 248, .55);
     box-shadow: var(--bgm-shadow-play);
   }
@@ -1683,8 +1687,8 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    /* 文字列由内容决定宽度（不设 max-width，避免「…」截断） */
-    flex: 0 0 auto;
+    /* 宽度定死后文字列参与收缩，超长用省略号而不是撑开胶囊 */
+    flex: 1 1 auto;
     min-width: 0;
     padding: 0;
     border: 0;
@@ -1740,8 +1744,11 @@
     background: linear-gradient(to top, #0ea5e9, #22d3ee, #818cf8);
   }
 
-  /* 副行文案「歌手 · 当前/总时长」：不省略，宽度由内容撑开 */
+  /* 副行文案（歌名 / 歌手）：胶囊宽度定死后按可用宽度省略 */
   .bgm-capsule__tag {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 10px;
     font-variant-numeric: tabular-nums;

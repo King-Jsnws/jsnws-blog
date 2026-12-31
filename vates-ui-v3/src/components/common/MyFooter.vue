@@ -1,15 +1,6 @@
 <template>
   <div class="myFooter-wrap" v-show="showFooter" :class="{ 'is-dock-safe': dockSafe }">
     <div class="sf-stage">
-      <!-- 角色条（对应 rainzt 的 friends 条）：宽 94%（上限 816），底边压进卡片 19.27px -->
-      <div class="pets-bar" aria-hidden="true">
-        <div class="pets-row">
-          <span v-for="(pet, i) in petAvatars" :key="i" class="pets-item" :style="{ '--jitter': pet.jitter }">
-            <img :src="pet.src" alt="" loading="lazy">
-          </span>
-        </div>
-      </div>
-
       <!-- 页脚卡片：18px 圆角 + 1px 描边 + 两道极淡径向渐变 -->
       <footer class="site-footer">
         <!-- intro：容器 <840 单栏（1440/1024），≥840 两栏（1920） -->
@@ -276,13 +267,7 @@
         const path = this.$route ? this.$route.path : ''
         return path !== '/music'
       },
-      // 角色条占位：rainzt 的 friends 角色图先用站点头像顶替，等有素材逐张换
-      petAvatars() {
-        const webInfo = this.$store.state.webInfo || {}
-        const src = !this.$common.isEmpty(webInfo.avatar) ? webInfo.avatar : '/images/default-avatar.jpg'
-        const jitter = [0, 5, 2, 7, 3, 6]
-        return jitter.map((offset) => ({ src, jitter: offset + 'px' }))
-      },
+      // 角色条已移除（全宽页脚不再压图），站点信息只用于版权主体
       // 是否配置了任一备案号：都没有时不渲染备案行
       hasRecord() {
         const cfg = this.$store.state.sysConfig || {}
@@ -396,12 +381,15 @@
     background: var(--footerSurface, var(--favoriteBg));
   }
 
-  /* ===== 舞台：容器查询的容器，断点按卡片宽（cqi）算，不按视口 ===== */
+  /* ===== 舞台：容器查询的容器，宽度与导航 / 主面板同一套页面外壳公式 ===== */
   .sf-stage {
     container-type: inline-size;
-    /* 卡片宽：1440 视口 700.8，1920 视口 944（59rem 上限），随视口线性放大 */
-    width: min(100%, 944px, calc(700.8px + max(0px, (100vw - 1440px) * 0.5067)));
+    box-sizing: border-box;
+    /* 与 .mv-card 同源：min(92vw,1792px) 居中 + 页面内边距，1440 → 73.6 / 1024 → 16 / 1920 → 92.8 */
+    width: 100%;
+    max-width: var(--ui-page-width);
     margin: 0 auto;
+    padding: 0 var(--ui-page-gutter);
     --sf-ink: var(--fontColor);
     --sf-muted: var(--maxGreyFont);
     --sf-accent: var(--textBlue);
@@ -412,47 +400,6 @@
     text-align: center;
   }
 
-  /* ===== 角色条：1440 → 658.7×118.9，底边压进卡片 19.27（=2.75cqi） ===== */
-  .pets-bar {
-    position: relative;
-    z-index: 3;
-    width: min(94%, 816px);
-    aspect-ratio: 2172 / 392;
-    margin: 0 auto max(-24px, -2.75cqi);
-    pointer-events: none;
-  }
-
-  .pets-row {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: clamp(2px, .8cqi, 6px);
-  }
-
-  .pets-item {
-    display: block;
-    width: clamp(30px, 14.5cqi, 131px);
-    height: clamp(30px, 14.5cqi, 131px);
-    margin-bottom: var(--jitter, 0);
-    border-radius: 50%;
-    overflow: hidden;
-    background: var(--footerCard, var(--cardBg));
-    box-shadow: 0 0 0 2px var(--footerCard, rgba(255, 255, 255, .92)),
-                0 6px 14px -8px rgba(15, 23, 42, .35);
-  }
-
-  .pets-item img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 14%;
-  }
-
   /* ===== 卡片本体：18px 圆角 + 1px 描边 + 两道 9%/7% 径向渐变 ===== */
   .site-footer {
     position: relative;
@@ -460,10 +407,8 @@
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    /* 段落间距按参考站固定值，剩余空间由 intro 吸收，避免底部被撑空 */
+    /* 高度按内容自然排；块间留白沿用参考站的固定值 */
     justify-content: flex-start;
-    /* 卡片高按参考站 368.47（宽 700.8）；角色条 118.88 压 -19.27 后总高约 490 */
-    min-height: 368.47px;
     padding: 22.4px var(--sf-gutter) 16px;
     border: 1px solid var(--footerBorder, var(--cardBorder, rgba(13, 17, 21, .10)));
     border-radius: 18px;
@@ -474,17 +419,14 @@
     transition: border-color .22s, background-color .15s;
   }
 
-  /* ===== intro：默认单栏；容器 ≥840 才是两栏（1920 形态） ===== */
+  /* ===== intro：全宽后仍按单栏块序堆叠；容器 ≥1400 才走两栏 ===== */
   .sf-intro {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    /* 靠上排：签名贴卡片顶部，与参考站节奏一致；多余高度落在 activity 下方 */
     align-content: start;
     gap: 4.8px;
     width: 100%;
-    /* 卡片高度按参考站固定，intro 吃掉多出来的空间 */
-    flex: 1 1 auto;
   }
 
   .sf-identity,
@@ -496,7 +438,7 @@
     width: 100%;
   }
 
-  @container (min-width: 840px) {
+  @container (min-width: 1400px) {
     .sf-intro {
       grid-template-columns: 1fr 1fr;
     }
@@ -508,11 +450,6 @@
     .sf-activity {
       padding-left: var(--sf-gutter);
       border-left: 1px solid var(--sf-rule);
-    }
-
-    /* 两栏形态的卡片高按参考站 265.91 */
-    .site-footer {
-      min-height: 265.91px;
     }
   }
 
@@ -796,8 +733,6 @@
   /* ===== ≤610 / ≤410 两档 ===== */
   @container (max-width: 610px) {
     .site-footer {
-      /* 窄屏卡片高按参考站 344.58（宽度跟随容器） */
-      min-height: 344.58px;
       padding-block: 16.8px 11.9px;
     }
 
