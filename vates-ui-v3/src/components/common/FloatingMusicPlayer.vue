@@ -218,22 +218,11 @@
          data-testid="bgm-capsule-dock">
       <span class="bgm-dock__gloss" aria-hidden="true"></span>
       <div class="bgm-capsule__row">
-        <button v-if="mode === 'puck'"
-                type="button"
-                class="bgm-capsule__back"
-                title="展开为胶囊"
-                aria-label="展开为胶囊"
-                @click="expandCapsule">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m15 18-6-6 6-6"></path>
-          </svg>
-        </button>
         <button type="button"
                 class="bgm-disc"
-                :aria-label="playing ? '暂停' : '播放'"
-                :title="playing ? '暂停（Alt+P）' : '播放（Alt+P）'"
-                @click="togglePlay">
+                :aria-label="mode === 'puck' ? '展开为胶囊' : (playing ? '暂停' : '播放')"
+                :title="mode === 'puck' ? '展开为胶囊' : (playing ? '暂停（Alt+P）' : '播放（Alt+P）')"
+                @click="onDiscClick">
           <span v-if="playing" class="bgm-disc__glow" aria-hidden="true"></span>
           <span class="bgm-disc__art">
             <img :src="track.cover" :alt="track.title" :class="{ 'is-playing': playing }">
@@ -417,12 +406,9 @@
         return this.formatTime(this.currentTime)
       },
 
-      // 胶囊副行：未播放只显示歌手；播放中显示「当前时间 · 歌手」（时间沿用 currentText）
+      // 胶囊副行：始终「时间 · 歌手」，未播放时时间为 00:00，不留占位符
       capsuleSubText() {
         const artist = (this.track && this.track.artist) || ''
-        if (!this.playing) {
-          return artist
-        }
         return artist ? this.currentText + ' · ' + artist : this.currentText
       },
 
@@ -1004,6 +990,15 @@
         this.mode = 'deck'
       },
 
+      // 收起态下点唱片即展开为胶囊，其余状态点唱片仍是播放 / 暂停
+      onDiscClick() {
+        if (this.mode === 'puck') {
+          this.expandCapsule()
+          return
+        }
+        this.togglePlay()
+      },
+
       collapse() {
         this.playlistOpen = false
         this.mode = 'capsule'
@@ -1370,7 +1365,9 @@
 
   .bgm-capsule.is-puck {
     width: 78px;
+    height: 54px;
     min-width: 78px;
+    padding: 0;
     border-radius: 9999px;
   }
 
@@ -1383,8 +1380,14 @@
   }
 
   .bgm-capsule.is-puck .bgm-capsule__row {
-    gap: 4px;
-    padding: 5px;
+    gap: 0;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .bgm-capsule.is-puck .bgm-disc {
+    width: 40px;
+    height: 40px;
   }
 
   .bgm-dock__gloss {
@@ -1503,34 +1506,14 @@
     color: #67e8f9;
   }
 
-  .bgm-capsule__back {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    width: 22px;
-    height: 26px;
-    padding: 0;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-    color: var(--bgm-muted);
-    cursor: pointer;
-  }
-
-  .bgm-capsule__back:hover {
-    background: rgba(14, 165, 233, .15);
-    color: var(--bgm-chip-fg);
-  }
-
   .bgm-capsule__meta {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    /* 按内容自适应：标题 / 副行有多宽就占多宽，长文本才触发省略号 */
+    /* 按内容自适应：吃掉胶囊剩余宽度，长文本才触发省略号 */
     flex: 1 1 auto;
     min-width: 0;
-    max-width: 186px;
+    max-width: none;
     padding: 0;
     border: 0;
     background: none;
@@ -1656,11 +1639,6 @@
       height: 50px;
     }
 
-    /* 窄屏文案区上限略收，仍能完整放下「00:02 · 10 字以内歌手名」 */
-    .bgm-capsule__meta {
-      max-width: 144px;
-    }
-
     /* 窄屏保留歌手 / 时间副行（收起成纯唱片时再隐藏），否则手机上完全看不到曲目信息 */
     .bgm-capsule__meta {
       display: flex;
@@ -1676,10 +1654,11 @@
       display: none;
     }
 
+    /* 收起态固定 78×50 正圆，与播放状态无关 */
     .bgm-capsule.is-puck {
       width: 78px;
       min-width: 78px;
-      height: 54px;
+      height: 50px;
     }
 
     .bgm-capsule.is-puck .bgm-capsule__meta {
