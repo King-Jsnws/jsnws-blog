@@ -761,9 +761,11 @@
   .mv-wrap {
     position: relative;
     z-index: 1;
-    max-width: 1136px;
+    /* 与顶部导航胶囊同一容器公式：min(92vw,1792px) 居中 + 16px 内边距，左右边缘对齐 */
+    width: 100%;
+    max-width: var(--ui-page-width);
     margin: 0 auto;
-    padding: 0 16px;
+    padding: 0 var(--ui-page-gutter);
   }
 
   /* ===== 主卡 ===== */
@@ -1836,7 +1838,8 @@
     }
 
     .mv-wrap {
-      padding: 0 12px;
+      /* 窄屏导航胶囊左右各 16px，这里与它对齐（容器变量在窄屏为 8px，会错开 8px） */
+      padding: 0 16px;
     }
 
     .mv-card {
