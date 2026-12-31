@@ -32,7 +32,7 @@
               </span>
               <span class="sn-brand__text">
                 <span class="sn-brand__title">{{ siteName }}</span>
-                <span class="sn-brand__sub">VATES // 导航</span>
+                <span class="sn-brand__sub">jsnws.com</span>
               </span>
             </a>
           </div>
@@ -283,7 +283,7 @@
           </span>
           <span class="sn-drawer__names">
             <span class="sn-drawer__name">{{ siteName }}</span>
-            <span class="sn-drawer__tag">VATES // 站点索引</span>
+            <span class="sn-drawer__tag">jsnws.com</span>
           </span>
           <button ref="drawerCloseRef" type="button" class="sn-drawer__close" aria-label="关闭导航" @click="closeDrawer">
             <span class="sn-icon" v-html="icons.x"></span>
