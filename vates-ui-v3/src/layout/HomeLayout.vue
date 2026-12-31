@@ -54,7 +54,6 @@
                  @focus="movePill(cellOf(item.key))">
                 <span class="sn-icon" v-html="icons[item.icon]"></span>
                 <span class="sn-item__label">{{ item.label }}</span>
-                <span v-if="item.key === 'chat'" class="sn-item__live" aria-hidden="true"></span>
                 <span v-if="navActiveKey === item.key" class="sn-item__marker" aria-hidden="true"></span>
               </a>
 
@@ -1962,16 +1961,6 @@
     margin-left: -6px;
     border-radius: 999px;
     background: linear-gradient(90deg, #38bdf8, #22d3ee, #f472b6);
-  }
-
-  /* 茶室：独立应用常驻「在线」小点，与当前项短横区分 */
-  .sn-item__live {
-    width: 5px;
-    height: 5px;
-    margin-left: 1px;
-    border-radius: 50%;
-    background: #22d3ee;
-    box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.18);
   }
 
   @media (hover: hover) {
