@@ -1,5 +1,5 @@
 <template>
-  <div class="myFooter-wrap" v-show="showFooter">
+  <div class="myFooter-wrap" v-show="showFooter" :class="{ 'is-dock-safe': dockSafe }">
     <!-- 顶部角色条（对应 rainzt 页脚的 friends 角色条）：先用站点头像占位，行底压进卡片上沿 -->
     <div class="pets-bar" aria-hidden="true">
       <div class="pets-row">
@@ -252,6 +252,11 @@
       currentYear() {
         return new Date().getFullYear()
       },
+      // 窄屏底部 Dock 是固定浮层，会给页脚补 76px 下留白；/music 自己已有 150px，避免叠加
+      dockSafe() {
+        const path = this.$route ? this.$route.path : ''
+        return path !== '/music'
+      },
       // 角色条占位：rainzt 的 friends 角色图先用站点头像顶替，等有素材逐张换
       petAvatars() {
         const webInfo = this.$store.state.webInfo || {}
@@ -417,6 +422,14 @@
     object-fit: cover;
     object-position: 50% 12%;
     display: block;
+  }
+
+  /* 窄屏（<1024）底部 Dock 为固定浮层（52px + 8px 底距 ≈ 60），给页脚补 76px 下留白，
+     版权/备案可滚到 Dock 之上；桌面无 Dock，不加留白。/music 自带 150px，由 dockSafe 排除 */
+  @media (max-width: 1023px) {
+    .myFooter-wrap.is-dock-safe {
+      padding-bottom: 76px;
+    }
   }
 
   /* ===== 页脚卡片（对齐 rainzt：18px 圆角 + 1px 描边 + 两道极淡径向渐变） ===== */
