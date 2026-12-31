@@ -116,7 +116,7 @@
 
           <!-- ③ 右栏：四格统计 + 运行时长 -->
           <div class="sf-activity">
-            <!-- 访问统计：在线 / 今日访客 / 今日访问 / 本站访客 -->
+            <!-- 访问统计：在线 / 今日访客 / 今日访问 / 累计访问（数据仍为 ip_history_count） -->
             <dl class="sf-traffic">
               <div class="sf-traffic-cell">
                 <dt class="sf-cell-label stat-online" title="点击查看在线列表" @click="openOnline">
@@ -133,7 +133,7 @@
                 <dd class="sf-cell-value">{{ displayStat(historyInfo.page_view_today) }}</dd>
               </div>
               <div class="sf-traffic-cell">
-                <dt class="sf-cell-label">本站访客</dt>
+                <dt class="sf-cell-label">累计访问</dt>
                 <dd class="sf-cell-value">{{ displayStat(historyInfo.ip_history_count) }}</dd>
               </div>
             </dl>
