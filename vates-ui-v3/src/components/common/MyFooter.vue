@@ -1,11 +1,17 @@
 <template>
   <div class="myFooter-wrap" v-show="showFooter" :class="{ 'is-dock-safe': dockSafe }">
     <div class="sf-stage">
+      <!-- 吉祥物条：原版动物图（单张 /images/pets-line.webp，660×80），底部越线压到卡片上沿；
+           <768px 按原版隐藏 -->
+      <div class="pets-bar" aria-hidden="true">
+        <img class="pets-img" src="/images/pets-line.webp" alt="动物" width="660" height="80">
+      </div>
+
       <!-- 页脚卡片：18px 圆角 + 1px 描边 + 两道极淡径向渐变 -->
       <footer class="site-footer">
-        <!-- intro：容器 <840 单栏（1440/1024），≥840 两栏（1920） -->
+        <!-- intro：≤900 单列堆叠；≥901 三栏（左 签名/诗句/导航/社交 - 中 最近更新 - 右 统计/运行时长） -->
         <div class="sf-intro">
-          <!-- ① 签名 + 5 个图标导航 -->
+          <!-- ① 左栏：签名 + 诗句 + 5 个图标导航 + 社交图标 -->
           <div class="sf-identity">
             <router-link class="sf-sign" to="/" :aria-label="siteOwner">
               <span class="sf-sign-name">{{ siteOwner }}</span>
@@ -23,6 +29,9 @@
                 <path d="M140 8q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7Z" fill="currentColor" opacity=".45"/>
               </svg>
             </router-link>
+
+            <!-- 诗句：站点配置里的「页脚」那句话，未配置时整行不渲染（不留空行） -->
+            <p v-if="footerLine" class="sf-poem">{{ footerLine }}</p>
 
             <nav class="sf-nav" aria-label="页脚导航">
               <router-link class="sf-link" to="/" title="返回博客首页">
@@ -74,23 +83,39 @@
                 <span>关于</span>
               </router-link>
             </nav>
+
+            <!-- 社交图标：取站点配置里已填写的 GitHub / Bilibili / 邮箱，逐个渲染 -->
+            <div v-if="socialLinks.length" class="sf-social">
+              <a v-for="item in socialLinks"
+                 :key="item.key"
+                 class="sf-social-link"
+                 :href="item.href"
+                 :title="item.label"
+                 :aria-label="item.label"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 v-html="item.icon"></a>
+            </div>
           </div>
 
-          <!-- ② 运行时长 + 行星，③ 四格统计 -->
-          <div class="sf-activity">
-            <!-- 运行时长 + 行星：起点取站点信息里的 createTime，按秒实时更新 -->
-            <div v-if="hasSiteStart" class="sf-runtime">
-              <span class="sf-planet">
-                <FooterOrbit></FooterOrbit>
-              </span>
-              <time>本站已运行
-                <strong>{{ uptime.days }}</strong> 天
-                <strong>{{ uptime.hours }}</strong> 小时
-                <strong>{{ uptime.minutes }}</strong> 分
-                <strong>{{ uptime.seconds }}</strong> 秒
-              </time>
-            </div>
+          <!-- ② 中栏：最近更新 4 条（文章列表接口，点击进详情） -->
+          <div class="sf-recent">
+            <h3 class="sf-col-title">最近更新</h3>
+            <ul v-if="recentArticles.length" class="sf-recent-list">
+              <li v-for="item in recentArticles" :key="item.id || item.slug" class="sf-recent-li">
+                <router-link class="sf-recent-item"
+                             :to="'/article/' + encodeURIComponent(item.slug || item.id)"
+                             :title="item.articleTitle">
+                  <span class="sf-recent-title">{{ item.articleTitle }}</span>
+                  <time v-if="articleDate(item)" class="sf-recent-date">{{ articleDate(item) }}</time>
+                </router-link>
+              </li>
+            </ul>
+            <p v-else class="sf-recent-empty">暂无更新</p>
+          </div>
 
+          <!-- ③ 右栏：四格统计 + 运行时长 -->
+          <div class="sf-activity">
             <!-- 访问统计：在线 / 今日访客 / 今日访问 / 本站访客 -->
             <dl class="sf-traffic">
               <div class="sf-traffic-cell">
@@ -112,6 +137,19 @@
                 <dd class="sf-cell-value">{{ displayStat(historyInfo.ip_history_count) }}</dd>
               </div>
             </dl>
+
+            <!-- 运行时长 + 行星：起点取站点信息里的 createTime，按秒实时更新 -->
+            <div v-if="hasSiteStart" class="sf-runtime">
+              <span class="sf-planet">
+                <FooterOrbit></FooterOrbit>
+              </span>
+              <time>本站已运行
+                <strong>{{ uptime.days }}</strong> 天
+                <strong>{{ uptime.hours }}</strong> 小时
+                <strong>{{ uptime.minutes }}</strong> 分
+                <strong>{{ uptime.seconds }}</strong> 秒
+              </time>
+            </div>
           </div>
         </div>
 
@@ -219,6 +257,11 @@
   import { sharedGet } from "../../utils/sharedGet";
   import { afterFirstPaint } from "../../utils/afterPaint";
 
+  // 社交图标：内联 SVG（16px 视窗，跟随 currentColor）
+  const ICON_GITHUB = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.6-3.9-1.6-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11 11 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5z"/></svg>'
+  const ICON_BILIBILI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3.4"/><path d="M7.5 3.5 10 7M16.5 3.5 14 7"/><path d="M8.6 12v2.2M15.4 12v2.2"/></svg>'
+  const ICON_MAIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.6" y="5" width="18.8" height="14" rx="2.6"/><path d="m3.4 7.2 8.6 6 8.6-6"/></svg>'
+
   export default {
     components: {
       FooterOrbit
@@ -243,10 +286,34 @@
         onlineCount: 0,
         onlineList: [],
         onlineVisible: false,
-        onlineTimer: null
+        onlineTimer: null,
+        // 最近更新：文章列表接口取最新 4 条（只取轻量字段，不带正文）
+        recentArticles: []
       }
     },
     computed: {
+      // 诗句：站点配置里的「页脚」那句话；未配置时返回空串，模板整行不渲染（不留空行）
+      footerLine() {
+        const webInfo = this.$store.state.webInfo || {}
+        return this.$common.isEmpty(webInfo.footer) ? '' : String(webInfo.footer).trim()
+      },
+      // 社交图标：只渲染站点配置里已填写、且是合法地址的项
+      socialLinks() {
+        const info = this.$store.state.webInfo || {}
+        const list = []
+        const github = this.absoluteUrl(info.github)
+        if (github) {
+          list.push({ key: 'github', label: 'GitHub', href: github, icon: ICON_GITHUB })
+        }
+        const bilibili = this.absoluteUrl(info.bilibili)
+        if (bilibili) {
+          list.push({ key: 'bilibili', label: '哔哩哔哩', href: bilibili, icon: ICON_BILIBILI })
+        }
+        if (!this.$common.isEmpty(info.email)) {
+          list.push({ key: 'email', label: '邮箱', href: 'mailto:' + String(info.email).trim(), icon: ICON_MAIL })
+        }
+        return list
+      },
       // 版权主体：优先站点名称，缺失时用站长名称
       siteOwner() {
         const webInfo = this.$store.state.webInfo || {}
@@ -306,6 +373,7 @@
       // 页脚的访客汇总不在首屏：首帧后再取，与站点信息卡共用同一份请求
       afterFirstPaint(() => {
         this.getHistoryInfo()
+        this.getRecentArticles()
       })
       // 在线心跳：首次立即登记，之后每分钟一次；服务端 3 分钟未心跳自动过期
       this.heartbeat()
@@ -341,6 +409,38 @@
       },
       displayStat(value) {
         return this.$common.isEmpty(value) ? '—' : Number(value).toLocaleString('en-US')
+      },
+      // 只接受 http(s) 绝对地址，避免把用户名当链接渲染出来
+      absoluteUrl(value) {
+        if (this.$common.isEmpty(value)) {
+          return ''
+        }
+        const url = String(value).trim()
+        return /^https?:\/\//i.test(url) ? url : ''
+      },
+      // 最近更新的日期：接口返回 "2026-12-20 10:00:00"，只取日期部分
+      articleDate(item) {
+        const raw = item && (item.createTime || item.updateTime)
+        if (this.$common.isEmpty(raw)) {
+          return ''
+        }
+        return String(raw).slice(0, 10)
+      },
+      // 最近更新：与文章页同一个公开列表接口（brief 版不返回正文），只要前 4 条
+      getRecentArticles() {
+        this.$http.post('/article/listArticleBrief', {
+          current: 1,
+          size: 4,
+          total: 0,
+          searchKey: '',
+          sortId: null,
+          labelId: null
+        }).then((res) => {
+          const data = res && res.data
+          const records = data && Array.isArray(data.records) ? data.records : []
+          this.recentArticles = records.slice(0, 4)
+        }).catch(() => {
+        })
       },
       // 在线心跳：只更新人数，失败静默（不打扰访客）
       heartbeat() {
@@ -419,38 +519,200 @@
     transition: border-color .22s, background-color .15s;
   }
 
-  /* ===== intro：全宽后仍按单栏块序堆叠；容器 ≥1400 才走两栏 ===== */
+  /* ===== 吉祥物条：原版动物图（单张 660×80），底部越线压到卡片上沿 ===== */
+  .pets-bar {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    width: 660px;
+    max-width: 100%;
+    height: 80px;
+    margin: 0 auto;
+    overflow: visible;
+    background: transparent;
+    pointer-events: none;
+  }
+
+  /* 整组下移 25px：动物爪尖越线 8~13.5px，阴影落进卡片 */
+  .pets-img {
+    position: relative;
+    top: 25px;
+    z-index: 2;
+    flex: none;
+    display: block;
+    width: 660px;
+    height: auto;
+    max-width: 100%;
+  }
+
+  @media (max-width: 768px) {
+    .pets-bar {
+      display: none;
+    }
+  }
+
+  /* ===== intro：≤900 单列堆叠；≥901 三栏，内容铺满卡片 100% 宽度 ===== */
   .sf-intro {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
+    justify-items: stretch;
     align-content: start;
-    gap: 4.8px;
+    gap: 14px;
     width: 100%;
   }
 
   .sf-identity,
-  .sf-activity {
+  .sf-activity,
+  .sf-recent {
     display: grid;
     justify-items: center;
-    align-content: center;
+    align-content: start;
     gap: 4.8px;
     width: 100%;
+    min-width: 0;
   }
 
-  @container (min-width: 1400px) {
+  /* 左 1.05 : 中 1.25 : 右 .95 —— 1440/1024 三栏，1920 同比例变宽 */
+  @container (min-width: 901px) {
     .sf-intro {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) minmax(0, .95fr);
+      align-items: start;
+      gap: clamp(20px, 3.2cqi, 46px);
+      text-align: left;
     }
 
-    .sf-identity {
-      padding-right: var(--sf-gutter);
+    .sf-identity,
+    .sf-activity,
+    .sf-recent {
+      justify-items: start;
     }
 
+    .sf-nav,
+    .sf-runtime {
+      justify-content: flex-start;
+    }
+
+    .sf-traffic {
+      width: 100%;
+    }
+
+    .sf-recent,
     .sf-activity {
-      padding-left: var(--sf-gutter);
+      padding-left: clamp(18px, 2.6cqi, 40px);
       border-left: 1px solid var(--sf-rule);
     }
+  }
+
+  /* ===== 诗句：签名正下方一行，14px / 行高 22.4 ===== */
+  .sf-poem {
+    margin: 0;
+    max-width: 100%;
+    font-size: 14px;
+    line-height: 22.4px;
+    color: var(--sf-muted);
+    text-wrap: pretty;
+  }
+
+  /* ===== 社交图标 ===== */
+  .sf-social {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .sf-social-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--sf-rule);
+    border-radius: 9px;
+    color: var(--sf-muted);
+    text-decoration: none;
+    transition: color .15s cubic-bezier(.4, 0, .2, 1), border-color .15s cubic-bezier(.4, 0, .2, 1);
+  }
+
+  .sf-social-link:hover,
+  .sf-social-link:focus-visible {
+    color: var(--sf-accent);
+    border-color: var(--sf-accent);
+  }
+
+  .sf-social-link :deep(svg) {
+    width: 15px;
+    height: 15px;
+  }
+
+  /* ===== 最近更新 ===== */
+  .sf-col-title {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    line-height: 18px;
+    color: var(--sf-muted);
+  }
+
+  .sf-recent-list {
+    display: grid;
+    gap: 1px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    /* 列表按行对齐（标题左 / 日期右），不跟随卡片的居中对齐 */
+    text-align: left;
+  }
+
+  .sf-recent-li {
+    min-width: 0;
+  }
+
+  .sf-recent-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 27px;
+    padding: 3px 0;
+    font-size: max(.8rem, 12.5px);
+    line-height: 20px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .sf-recent-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color .15s cubic-bezier(.4, 0, .2, 1);
+  }
+
+  .sf-recent-item:hover .sf-recent-title,
+  .sf-recent-item:focus-visible .sf-recent-title {
+    color: var(--sf-accent);
+  }
+
+  .sf-recent-date {
+    flex: none;
+    font-size: 11.5px;
+    color: var(--sf-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sf-recent-empty {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 20px;
+    color: var(--sf-muted);
   }
 
   /* ===== 签名：30.4 渐变字 + 手写 SVG 装饰 ===== */
