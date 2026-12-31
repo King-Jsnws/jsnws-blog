@@ -1543,17 +1543,20 @@
     transform: translateY(-1px) scale(1.03);
   }
 
-  /* 16 段竖线均衡器 */
+  /* 16 段竖线均衡器：flex:1 吃掉控制行剩余宽度（参考站规格：频谱拉伸填满，不留空白） */
   .mv-eq {
     display: flex;
     align-items: center;
     gap: 3px;
+    flex: 1 1 auto;
+    min-width: 48px;
     height: 26px;
     margin-left: 4px;
   }
 
   .mv-eq i {
-    width: 3px;
+    flex: 1 1 0;
+    min-width: 3px;
     height: 100%;
     border-radius: 2px;
     background: linear-gradient(180deg, #22d3ee, #f472b6);
@@ -1580,7 +1583,8 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-left: auto;
+    /* 频谱已用 flex:1 占满中段，音量条固定在行尾 10px */
+    margin-left: 10px;
     padding: 3px 10px 3px 6px;
     border: 1px solid rgba(255, 255, 255, 0.9);
     border-radius: 999px;

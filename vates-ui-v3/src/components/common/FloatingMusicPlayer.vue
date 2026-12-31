@@ -221,19 +221,6 @@
          :aria-busy="loading ? 'true' : undefined">
       <span class="bgm-dock__gloss" aria-hidden="true"></span>
       <div class="bgm-capsule__row">
-        <!-- 迷你态：左侧还原箭头（20×28），点箭头回胶囊，点封面仍是播放 / 暂停 -->
-        <button v-if="mode === 'puck'"
-                type="button"
-                class="bgm-capsule__back"
-                title="展开为胶囊"
-                aria-label="展开为胶囊"
-                @click.stop="expandCapsule">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m15 18-6-6 6-6"></path>
-          </svg>
-        </button>
-
         <button type="button"
                 class="bgm-disc"
                 :aria-label="mode === 'puck' ? '展开为胶囊' : (loading ? '正在加载音频' : (playing ? '暂停' : '播放'))"
@@ -270,7 +257,7 @@
                 @click="openDeck">
           <span class="bgm-capsule__title">{{ track.title }}</span>
           <span class="bgm-capsule__sub">
-            <!-- 副行固定「EQ + 文案」：暂停时 EQ 静止 0.25，播放时逐帧；不再显示 00:00 时间 -->
+            <!-- 副行恒定「EQ + 歌手」：暂停也显示歌手，时间挪到右侧小号等宽字 -->
             <span class="bgm-eq" aria-hidden="true">
               <i v-for="(level, i) in capsuleLevels"
                  :key="i"
@@ -281,16 +268,8 @@
         </button>
 
         <div v-if="mode !== 'puck'" class="bgm-capsule__actions">
-          <button type="button"
-                  class="bgm-capsule__icon-btn bgm-capsule__expand"
-                  title="展开歌单与声谱面板"
-                  aria-label="展开播放器面板"
-                  @click="openDeck">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m18 15-6-6-6 6"></path>
-            </svg>
-          </button>
+          <!-- 当前 / 总时长：小号等宽字，紧贴右侧按钮；播放逐秒走，暂停停住 -->
+          <span class="bgm-capsule__time">{{ currentText }}/{{ durationText }}</span>
           <button type="button"
                   class="bgm-capsule__icon-btn bgm-capsule__collapse"
                   title="缩短隐藏文字，仅保留小唱片"
@@ -302,6 +281,19 @@
             </svg>
           </button>
         </div>
+
+        <!-- 收起态：展开箭头收进胶囊内部右缘（垂直居中），点它或点封面都能展开 -->
+        <button v-if="mode === 'puck'"
+                type="button"
+                class="bgm-capsule__puck-expand"
+                title="展开为胶囊"
+                aria-label="展开为胶囊"
+                @click.stop="expandCapsule">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6"></path>
+          </svg>
+        </button>
       </div>
 
       <div v-if="playing" class="bgm-capsule__progress" aria-hidden="true">
@@ -452,13 +444,10 @@
         return this.formatTime(this.currentTime)
       },
 
-      // 胶囊副行只显示「歌名 / 歌手」：暂停显示歌名，播放显示歌手，任何状态都不出现时间
+      // 胶囊副行恒定「歌手」：暂停也显示歌手（时间已挪到右侧小号等宽字）
       capsuleSubText() {
         const track = this.track || {}
-        if (this.playing) {
-          return track.artist || track.title || ''
-        }
-        return track.title || ''
+        return track.artist || track.title || ''
       },
 
       durationText() {
@@ -1536,8 +1525,9 @@
 
   .bgm-capsule.is-puck .bgm-capsule__row {
     gap: 4px;
-    padding: 6px;
-    justify-content: center;
+    /* 右侧留出 22px 给内部展开箭头 */
+    padding: 6px 24px 6px 8px;
+    justify-content: flex-start;
   }
 
   .bgm-capsule.is-puck .bgm-disc {
@@ -1545,14 +1535,17 @@
     height: 40px;
   }
 
-  /* 迷你态左侧还原箭头：20×28，图标 14 */
-  .bgm-capsule__back {
+  /* 收起态展开箭头：收进胶囊内部右缘，垂直居中（不再有伸出外侧的悬空按钮） */
+  .bgm-capsule__puck-expand {
+    position: absolute;
+    right: 3px;
+    top: 50%;
+    transform: translateY(-50%);
     display: flex;
     align-items: center;
     justify-content: center;
-    flex: 0 0 auto;
-    width: 20px;
-    height: 28px;
+    width: 22px;
+    height: 30px;
     padding: 0;
     border: 0;
     border-radius: 8px;
@@ -1562,7 +1555,7 @@
     transition: background-color .15s, color .15s;
   }
 
-  .bgm-capsule__back:hover {
+  .bgm-capsule__puck-expand:hover {
     background: rgba(14, 165, 233, .15);
     color: var(--bgm-chip-fg);
   }
@@ -1744,14 +1737,30 @@
     background: linear-gradient(to top, #0ea5e9, #22d3ee, #818cf8);
   }
 
-  /* 副行文案（歌名 / 歌手）：胶囊宽度定死后按可用宽度省略 */
+  /* 副行文案（恒定为歌手）：胶囊宽度定死后按可用宽度省略，先省略歌手名 */
   .bgm-capsule__tag {
+    flex: 0 1 auto;
+    min-width: 0;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 10px;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* 当前 / 总时长：小号等宽字，紧贴右侧收起按钮 */
+  .bgm-capsule__time {
+    flex: 0 0 auto;
+    margin-right: 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -.02em;
+    color: var(--bgm-sub);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .bgm-capsule__actions {
