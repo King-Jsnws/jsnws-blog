@@ -1,7 +1,16 @@
 <template>
   <div class="mv-page">
-    <!-- 背景：站点默认风景底图 + 冰蓝渐变，只作用于本页；入场沿用全站 hero-fade（仅渐显，不位移） -->
-    <div class="mv-bg my-animation-hero-fade" aria-hidden="true"></div>
+    <!-- 背景：与全站一致的随机背景（后台指定图 / 资源管理「随机背景」/ 本地默认图），入场沿用 hero-fade -->
+    <div class="mv-bg my-animation-hero-fade" aria-hidden="true">
+      <img class="mv-bg__img"
+           :class="{ 'is-ready': backgroundReady }"
+           :src="pageBackground"
+           alt=""
+           decoding="async"
+           fetchpriority="high"
+           @load="backgroundReady = true"
+           @error="onBackgroundError">
+    </div>
 
     <!-- 内容入场沿用全站 slide-bottom（1s / ease-out / translateY 20%→0 + 渐显），与其它前台页同一套 -->
     <div class="mv-wrap my-animation-slide-bottom">
@@ -341,6 +350,7 @@
 
 <script>
   import { bgmController, bgmState } from '../utils/bgmShared'
+  import { DEFAULT_BACKGROUND, pickSiteBackground } from '../utils/siteBackground'
   import MyFooter from '../components/common/MyFooter.vue'
 
   const LIKE_KEY = 'vates-music-likes'
@@ -363,8 +373,16 @@
         preloadedId: '',
         // 播放过才知道真实时长（接口无 duration 字段），按曲目 id 缓存
         durationCache: {},
-        likes: this.readLikes()
+        likes: this.readLikes(),
+        // 随机背景：规则与全站一致（后台指定图 > 资源管理「随机背景」> 本地默认图）
+        pageBackground: '',
+        backgroundReady: false,
+        backgroundFallbackUsed: false
       }
+    },
+
+    created() {
+      this.pageBackground = pickSiteBackground(this.$store.state.webInfo || {}, DEFAULT_BACKGROUND)
     },
 
     mounted() {
@@ -511,6 +529,16 @@
     },
 
     methods: {
+      /** 随机背景加载失败：退回站点默认背景，只兜底一次，避免死循环 */
+      onBackgroundError() {
+        if (this.backgroundFallbackUsed || this.pageBackground === DEFAULT_BACKGROUND) {
+          return
+        }
+        this.backgroundFallbackUsed = true
+        this.backgroundReady = false
+        this.pageBackground = DEFAULT_BACKGROUND
+      },
+
       pad(value) {
         return String(value).padStart(2, '0')
       },
@@ -688,17 +716,34 @@
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    /* 夜色底图：由 public/images/login-bg.webp 预先模糊压暗后导出（运行时不再做 blur，避免大图滤镜拖慢合成） */
-    background: url("/images/music-night-bg.webp") center / cover no-repeat #0a1a33;
+    overflow: hidden;
+    /* 底色先铺深蓝，随机背景图加载完成前不会闪白 */
+    background: #0a1a33;
+  }
+
+  .mv-bg__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+
+  .mv-bg__img.is-ready {
+    opacity: 1;
   }
 
   .mv-bg::after {
     content: "";
     position: absolute;
     inset: 0;
+    z-index: 1;
+    /* 随机背景可能是明亮照片，这里压深一档（底部再深一点，保证页脚浅色文字可读） */
     background:
-      linear-gradient(180deg, rgba(8, 25, 60, 0.55), rgba(12, 40, 80, 0.35)),
-      radial-gradient(125% 105% at 50% 42%, rgba(4, 14, 34, 0) 42%, rgba(4, 14, 34, 0.55) 100%);
+      linear-gradient(180deg, rgba(8, 25, 60, 0.72), rgba(11, 34, 70, 0.58) 52%, rgba(6, 20, 44, 0.80)),
+      radial-gradient(125% 105% at 50% 42%, rgba(4, 14, 34, 0.12) 42%, rgba(4, 14, 34, 0.62) 100%);
   }
 
   :global(html.dark) .mv-bg {
