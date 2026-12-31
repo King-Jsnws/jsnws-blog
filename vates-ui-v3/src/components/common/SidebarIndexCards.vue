@@ -7,7 +7,13 @@
              data-id="categories"
              :style="{ animationDelay: '200ms', '--collapsedHeight': '7.5rem' }">
       <div class="widget-title">
-        <span class="widget-name">分类</span>
+        <span class="widget-name">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.2l2 2.4h8.8A1.5 1.5 0 0 1 21 9.9v8.6a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/>
+          </svg>
+          <span>分类</span>
+        </span>
       </div>
       <div ref="categoriesWrapper"
            class="collapse-wrapper"
@@ -60,7 +66,14 @@
              data-id="tags"
              :style="{ animationDelay: '250ms', '--collapsedHeight': '7.5rem' }">
       <div class="widget-title">
-        <span class="widget-name">标签</span>
+        <span class="widget-name">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.6 13.3 13.3 20.6a2 2 0 0 1-2.8 0l-7.1-7.1a2 2 0 0 1-.6-1.5l.3-6a2 2 0 0 1 1.9-1.9l6-.3a2 2 0 0 1 1.5.6l7.1 7.1a2 2 0 0 1 0 2.8z"/>
+            <circle cx="8.2" cy="8.2" r="1.4"/>
+          </svg>
+          <span>标签</span>
+        </span>
       </div>
       <div class="collapse-wrapper">
         <div class="tag-chip-row">
@@ -231,28 +244,29 @@
     }
   }
 
-  /* 标题：18px/700，左缩进 32px、上 16px、下 8px；竖条 4×16、圆角 6px、距卡左 16px */
+  /* 标题：18px/700，上 16px、下 8px、左右 16px；标题前为 18×18 线性图标 */
   .widget-title {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin: 16px 16px 8px 32px;
+    margin: 16px 16px 8px;
     font-size: var(--text-lg);
     font-weight: 700;
     line-height: var(--leading-lg);
     color: var(--fontColor);
   }
 
-  .widget-title::before {
-    content: "";
-    position: absolute;
-    top: 5.5px;
-    left: -16px;
-    width: 4px;
-    height: 16px;
-    border-radius: var(--radius-sm);
-    background: var(--ui-accent);
+  .widget-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .widget-name svg {
+    flex: 0 0 auto;
+    color: #8bb9e6;
   }
 
   /* 列表容器：左右 16px，折叠高度 7.5rem（三行），超出隐藏 */

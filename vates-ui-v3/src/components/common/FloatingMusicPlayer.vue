@@ -1,5 +1,8 @@
 <template>
-  <div class="bgm-dock" data-testid="bgm-floating-dock">
+  <div class="bgm-dock"
+       :class="{ 'is-dodging': dodging }"
+       :style="dockRight !== null ? { right: dockRight + 'px' } : null"
+       data-testid="bgm-floating-dock">
     <!-- 全站唯一的音频节点：只创建一次，三态切换只替换它后面的兄弟节点 -->
     <audio ref="audio"
            crossorigin="anonymous"
@@ -130,10 +133,15 @@
           </button>
           <button type="button"
                   class="bgm-play"
-                  :aria-label="playing ? '暂停' : '播放'"
-                  :title="playing ? '暂停（Alt+P）' : '播放（Alt+P）'"
+                  :aria-label="loading ? '正在加载音频' : (playing ? '暂停' : '播放')"
+                  :title="loading ? '正在加载音频…' : (playing ? '暂停（Alt+P）' : '播放（Alt+P）')"
+                  :aria-busy="loading ? 'true' : undefined"
                   @click="togglePlay">
-            <svg v-if="playing" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <svg v-if="loading" class="bgm-spin" viewBox="0 0 24 24" width="16" height="16" fill="none"
+                 stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+              <path d="M12 3.2a8.8 8.8 0 1 0 8.8 8.8"></path>
+            </svg>
+            <svg v-else-if="playing" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
               <rect x="6" y="4" width="4" height="16" rx="1"></rect>
               <rect x="14" y="4" width="4" height="16" rx="1"></rect>
             </svg>
@@ -215,13 +223,27 @@
     <div v-show="mode !== 'deck'"
          class="bgm-capsule"
          :class="{ 'is-playing': playing, 'is-puck': mode === 'puck' }"
-         data-testid="bgm-capsule-dock">
+         data-testid="bgm-capsule-dock"
+         :aria-busy="loading ? 'true' : undefined">
       <span class="bgm-dock__gloss" aria-hidden="true"></span>
       <div class="bgm-capsule__row">
+        <!-- 迷你态：左侧还原箭头（20×28），点箭头回胶囊，点封面仍是播放 / 暂停 -->
+        <button v-if="mode === 'puck'"
+                type="button"
+                class="bgm-capsule__back"
+                title="展开为胶囊"
+                aria-label="展开为胶囊"
+                @click.stop="expandCapsule">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"></path>
+          </svg>
+        </button>
+
         <button type="button"
                 class="bgm-disc"
-                :aria-label="mode === 'puck' ? '展开为胶囊' : (playing ? '暂停' : '播放')"
-                :title="mode === 'puck' ? '展开为胶囊' : (playing ? '暂停（Alt+P）' : '播放（Alt+P）')"
+                :aria-label="mode === 'puck' ? '展开为胶囊' : (loading ? '正在加载音频' : (playing ? '暂停' : '播放'))"
+                :title="mode === 'puck' ? '展开为胶囊' : (loading ? '正在加载音频…' : (playing ? '暂停（Alt+P）' : '播放（Alt+P）'))"
                 @click="onDiscClick">
           <span v-if="playing" class="bgm-disc__glow" aria-hidden="true"></span>
           <span class="bgm-disc__art">
@@ -230,12 +252,17 @@
             <span class="bgm-disc__ring" aria-hidden="true"></span>
           </span>
           <span class="bgm-disc__toggle" aria-hidden="true">
-            <span>
-              <svg v-if="playing" viewBox="0 0 24 24" width="8" height="8" fill="currentColor">
+            <span :class="{ 'is-loading': loading }">
+              <!-- 大文件（首播约 5.7s 才出声）先给加载态：立即转圈，出声后换成暂停图标 -->
+              <svg v-if="loading" class="bgm-spin" viewBox="0 0 24 24" width="10" height="10" fill="none"
+                   stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                <path d="M12 3.2a8.8 8.8 0 1 0 8.8 8.8"></path>
+              </svg>
+              <svg v-else-if="playing" viewBox="0 0 24 24" width="10" height="10" fill="currentColor">
                 <rect x="6" y="4" width="4" height="16" rx="1"></rect>
                 <rect x="14" y="4" width="4" height="16" rx="1"></rect>
               </svg>
-              <svg v-else viewBox="0 0 24 24" width="8" height="8" fill="currentColor" style="margin-left:1px">
+              <svg v-else viewBox="0 0 24 24" width="10" height="10" fill="currentColor" style="margin-left:1px">
                 <polygon points="6 3 20 12 6 21 6 3"></polygon>
               </svg>
             </span>
@@ -249,18 +276,19 @@
                 @click="openDeck">
           <span class="bgm-capsule__title">{{ track.title }}</span>
           <span class="bgm-capsule__sub">
-            <span v-if="playing" class="bgm-eq" aria-hidden="true">
+            <!-- 副行固定「EQ + 文案」：暂停时 EQ 静止 0.25，播放时逐帧；不再显示 00:00 时间 -->
+            <span class="bgm-eq" aria-hidden="true">
               <i v-for="(level, i) in capsuleLevels"
                  :key="i"
                  :style="{ transform: 'scaleY(' + level + ')' }"></i>
             </span>
-            <span class="bgm-capsule__time">{{ capsuleSubText }}</span>
+            <span class="bgm-capsule__tag">{{ capsuleSubText }}</span>
           </span>
         </button>
 
         <div v-if="mode !== 'puck'" class="bgm-capsule__actions">
           <button type="button"
-                  class="bgm-capsule__icon-btn"
+                  class="bgm-capsule__icon-btn bgm-capsule__expand"
                   title="展开歌单与声谱面板"
                   aria-label="展开播放器面板"
                   @click="openDeck">
@@ -293,6 +321,11 @@
   import { BGM_TRACKS, durationToSeconds } from '../../assets/data/bgmTracks'
   import { createBgmSynth } from '../../utils/bgmSynth'
   import { bgmState, registerBgmController, unregisterBgmController } from '../../utils/bgmShared'
+
+  // 胶囊暂停态的副行文案（对齐 makicat 的「冬日 BGM」氛围标签）
+  const CAPSULE_TAG = '冬日 BGM'
+  // 收起态持久化：刷新后保持用户上次的胶囊 / 迷你唱片形态
+  const MODE_KEY = 'vates-bgm-mode'
 
   // 声场预设：单条链路上的三个 BiquadFilter 同步切换
   const EQ_PRESETS = {
@@ -363,6 +396,11 @@
         mode: 'capsule',
         playlistOpen: false,
         playing: false,
+        // 点播放到真正出声之间的等待态（43MB WAV 首播约 5.7s），用于立刻给出加载反馈
+        loading: false,
+        // 播放器与右侧栏卡片避让时写入的右偏移量（px）；null 表示按 CSS 默认贴视口右缘
+        dodging: false,
+        dockRight: null,
         currentTime: 0,
         duration: 0,
         volume: 45,
@@ -370,7 +408,7 @@
         eq: 'crystal',
         lyricsOn: false,
         levels: new Array(16).fill(0.16),
-        capsuleLevels: new Array(4).fill(0.22),
+        capsuleLevels: new Array(4).fill(0.25),
         lyricLines: [],
         lyricIndex: -1,
         scrollable: false,
@@ -406,10 +444,13 @@
         return this.formatTime(this.currentTime)
       },
 
-      // 胶囊副行：始终「时间 · 歌手」，未播放时时间为 00:00，不留占位符
+      // 胶囊副行：EQ + 文案（暂停显示氛围标签，播放显示歌手），不再带 00:00 时间
       capsuleSubText() {
         const artist = (this.track && this.track.artist) || ''
-        return artist ? this.currentText + ' · ' + artist : this.currentText
+        if (this.playing) {
+          return artist || CAPSULE_TAG
+        }
+        return CAPSULE_TAG
       },
 
       durationText() {
@@ -444,8 +485,12 @@
       this.meterRaf = null
       this.lastSynthSeek = 0
       this.stopSharedWatch = null
+      this.dodgeRaf = null
       this.onKeydown = this.onKeydown.bind(this)
       this.onResize = this.updateScrollbar.bind(this)
+      this.onViewportChange = this.onViewportChange.bind(this)
+      // 上次收起到迷你唱片 / 保持胶囊：刷新后沿用，避免每次都弹回完整胶囊
+      this.restoreMode()
       this.loadTrack(0)
       // 先用合成曲保证开箱可播，再异步换成站内音乐（失败或为空时保持合成曲）
       this.bootTracks()
@@ -454,6 +499,9 @@
     mounted() {
       window.addEventListener('keydown', this.onKeydown)
       window.addEventListener('resize', this.onResize)
+      // 滚动 / 尺寸变化时检查与右侧栏卡片的碰撞（避让）
+      window.addEventListener('scroll', this.onViewportChange, { passive: true })
+      this.onViewportChange()
       // 注册为全站唯一的播放控制器：音乐页 /music 通过它驱动同一个 audio
       registerBgmController(this)
       this.stopSharedWatch = this.$watch(
@@ -470,6 +518,11 @@
     beforeUnmount() {
       window.removeEventListener('keydown', this.onKeydown)
       window.removeEventListener('resize', this.onResize)
+      window.removeEventListener('scroll', this.onViewportChange)
+      if (this.dodgeRaf) {
+        cancelAnimationFrame(this.dodgeRaf)
+        this.dodgeRaf = null
+      }
       if (this.stopSharedWatch) {
         this.stopSharedWatch()
         this.stopSharedWatch = null
@@ -490,6 +543,65 @@
     methods: {
       pad(value) {
         return String(value).padStart(2, '0')
+      },
+
+      /** 读取上次的形态：只接受 capsule / puck，deck 属于临时展开态，刷新后从胶囊开始 */
+      restoreMode() {
+        let saved = ''
+        try {
+          saved = window.localStorage.getItem(MODE_KEY) || ''
+        } catch (e) {
+          saved = ''
+        }
+        this.mode = saved === 'puck' ? 'puck' : 'capsule'
+      },
+
+      /** 收起 / 展开后写入 localStorage，刷新仍保持 */
+      persistMode() {
+        try {
+          window.localStorage.setItem(MODE_KEY, this.mode === 'puck' ? 'puck' : 'capsule')
+        } catch (e) {
+          // 隐私模式下 localStorage 不可写，忽略即可
+        }
+      },
+
+      onViewportChange() {
+        if (this.dodgeRaf) {
+          return
+        }
+        this.dodgeRaf = requestAnimationFrame(() => {
+          this.dodgeRaf = null
+          this.checkDodge()
+        })
+      },
+
+      /**
+       * 与右侧栏避让：1440 下右栏（.index-side / .archive-side）的卡片会从播放器下方滚过，
+       * 胶囊贴着视口右缘就会盖住卡片文字。这里把播放器的右偏移量改成「右栏左缘 - 12px」，
+       * 使其整体落在主内容栏的右缘，尺寸保持暂停 193 / 播放 223，右栏卡片不再被遮挡；
+       * 没有右栏的页面（含 /music、窄屏）仍贴视口右缘 24px。
+       */
+      checkDodge() {
+        if (typeof document === 'undefined') {
+          return
+        }
+        if (window.innerWidth < 1280) {
+          this.dodging = false
+          this.dockRight = null
+          return
+        }
+        const rail = document.querySelector('.index-side, .archive-side')
+        const box = rail ? rail.getBoundingClientRect() : null
+        if (!box || !box.width) {
+          this.dodging = false
+          this.dockRight = null
+          return
+        }
+        const next = Math.max(24, Math.round(window.innerWidth - box.left + 12))
+        this.dodging = true
+        if (next !== this.dockRight) {
+          this.dockRight = next
+        }
       },
 
       /** 把内部播放状态同步到全局镜像，供 /music 页只读渲染 */
@@ -541,7 +653,7 @@
         this.lyricLines = parseLrc(this.tracks[nextIndex] && this.tracks[nextIndex].lyrics)
         this.lyricIndex = -1
         this.levels = new Array(16).fill(0.16)
-        this.capsuleLevels = new Array(4).fill(0.22)
+        this.capsuleLevels = new Array(4).fill(0.25)
       },
 
       /**
@@ -773,13 +885,29 @@
           }
           // 每次播放前按 UI 状态同步元素音量，首播也不会满音量
           this.applyVolume()
+          // 大文件（43MB WAV）play() 要等缓冲完成才 resolve，先亮 loading 态，
+          // 否则点下去到出声之间最长约 5.7s 完全没有反馈
+          this.loading = true
+          // 等待期间用户点了暂停 / 换歌：用令牌丢弃这次迟到的 play 结果
+          const token = (this.playToken = (this.playToken || 0) + 1)
           try {
             await audio.play()
+            if (this.playToken !== token) {
+              audio.pause()
+              return
+            }
             this.playing = true
           } catch (e) {
+            if (this.playToken !== token) {
+              return
+            }
             this.playing = false
             this.showToast('浏览器拦截了播放，请再点一次播放键')
             return
+          } finally {
+            if (this.playToken === token) {
+              this.loading = false
+            }
           }
         } else if (this.synth) {
           const audio = this.$refs.audio
@@ -798,6 +926,9 @@
       },
 
       pause() {
+        // 作废正在等待的 play()，避免迟到的 resolve 把状态又切回播放
+        this.playToken = (this.playToken || 0) + 1
+        this.loading = false
         if (this.playing && this.synth && this.synth.playing) {
           this.synth.pause()
           this.currentTime = this.synth.getCurrentTime()
@@ -1002,15 +1133,20 @@
       collapse() {
         this.playlistOpen = false
         this.mode = 'capsule'
+        this.persistMode()
+        this.onViewportChange()
       },
 
       collapseToPuck() {
         this.playlistOpen = false
         this.mode = 'puck'
+        this.persistMode()
       },
 
       expandCapsule() {
         this.mode = 'capsule'
+        this.persistMode()
+        this.onViewportChange()
       },
 
       togglePlaylist() {
@@ -1153,7 +1289,7 @@
           this.meterRaf = null
         }
         this.levels = new Array(16).fill(0.16)
-        this.capsuleLevels = new Array(4).fill(0.22)
+        this.capsuleLevels = new Array(4).fill(0.25)
       },
 
       sampleMeter() {
@@ -1277,7 +1413,6 @@
     --bgm-chip-border: rgba(56, 189, 248, .30);
     --bgm-chip-fg: #0369a1;
     --bgm-cd-fg: rgba(7, 89, 133, .9);
-    --bgm-spectrum: rgba(56, 189, 248, .35);
     --bgm-divider: rgba(12, 74, 110, .10);
     --bgm-cover-bg: linear-gradient(135deg, rgba(224, 242, 254, .7), rgba(255, 255, 255, .55), rgba(224, 231, 255, .55));
     --bgm-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
@@ -1302,11 +1437,11 @@
     }
   }
 
-  /* 窄屏：胶囊贴到底部，避免遮挡 /music 传输条的播放键与进度；桌面不变 */
+  /* 窄屏：胶囊高于底部 Dock（12 + 60），不遮挡导航；/music 窄屏由末尾全局样式隐藏浮窗 */
   @media (max-width: 639px) {
     .bgm-dock {
       right: 12px;
-      bottom: 12px;
+      bottom: 86px;
     }
   }
 
@@ -1332,7 +1467,6 @@
     --bgm-chip-border: rgba(103, 232, 249, .25);
     --bgm-chip-fg: #a5f3fc;
     --bgm-cd-fg: rgba(165, 243, 252, .9);
-    --bgm-spectrum: rgba(103, 232, 249, .25);
     --bgm-divider: rgba(125, 211, 252, .14);
     --bgm-cover-bg: linear-gradient(135deg, rgba(30, 41, 59, .8), rgba(15, 23, 42, .8), rgba(49, 46, 129, .7));
   }
@@ -1340,23 +1474,28 @@
   /* —— 胶囊 / 纯唱片 —— */
   .bgm-capsule {
     position: relative;
-    /* 文字区要放得下「00:02 · 3–10 字歌手名」，只有超长歌手名 / 超长标题才走省略号 */
-    /* 未播放 / 暂停 / 播放三态统一宽度；puck 收起态由 .is-puck 单独覆盖为 78px */
-    width: 292px;
+    /* 桌面暂停 193 × 54、播放 223 × 54（副行由「氛围标签」换成歌手名，宽度 +30 并做 .3s 过渡）；
+       puck 收起态由 .is-puck 覆盖为 78px，窄屏由下方媒体查询覆盖为 82px */
+    width: 193px;
     height: 54px;
     overflow: hidden;
     border-radius: 16px;
     border: 1px solid var(--bgm-border);
+    /* 与 makicat 一致：纯色 86% 白，不做背景模糊（模糊会把底图糊开、白色发灰） */
     background: var(--bgm-glass);
-    -webkit-backdrop-filter: blur(12px) saturate(150%);
-    backdrop-filter: blur(12px) saturate(150%);
-    box-shadow: var(--bgm-shadow), inset 0 1px 0 rgba(255, 255, 255, .94);
+    /* 顶部高光交给 .bgm-dock__gloss 一条 1px 渐变，这里不再叠 inset 高光，避免双白边 */
+    box-shadow: var(--bgm-shadow);
     transition: all .3s cubic-bezier(.22, 1, .36, 1);
   }
 
-  .bgm-capsule.is-playing {
+  .bgm-capsule:hover {
     border-color: rgba(56, 189, 248, .55);
-    box-shadow: var(--bgm-shadow-play), inset 0 1px 0 rgba(255, 255, 255, .94);
+  }
+
+  .bgm-capsule.is-playing {
+    width: 223px;
+    border-color: rgba(56, 189, 248, .55);
+    box-shadow: var(--bgm-shadow-play);
   }
 
   :global(html.dark .bgm-capsule.is-playing) {
@@ -1371,23 +1510,50 @@
     border-radius: 9999px;
   }
 
+  /* 避让右侧栏时贴到视口最右，右栏卡片文字不再被盖住 */
+  .bgm-capsule.is-puck {
+    transform-origin: 100% 100%;
+  }
+
   .bgm-capsule__row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     height: 100%;
-    padding: 5px;
+    padding: 6px;
   }
 
   .bgm-capsule.is-puck .bgm-capsule__row {
-    gap: 0;
-    padding: 0;
+    gap: 4px;
+    padding: 6px;
     justify-content: center;
   }
 
   .bgm-capsule.is-puck .bgm-disc {
     width: 40px;
     height: 40px;
+  }
+
+  /* 迷你态左侧还原箭头：20×28，图标 14 */
+  .bgm-capsule__back {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 20px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--bgm-muted);
+    cursor: pointer;
+    transition: background-color .15s, color .15s;
+  }
+
+  .bgm-capsule__back:hover {
+    background: rgba(14, 165, 233, .15);
+    color: var(--bgm-chip-fg);
   }
 
   .bgm-dock__gloss {
@@ -1510,10 +1676,10 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    /* 按内容自适应：吃掉胶囊剩余宽度，长文本才触发省略号 */
-    flex: 1 1 auto;
+    /* 与 makicat 一致：文字列最多 116px，超出省略；宽度不再撑开胶囊 */
+    flex: 0 1 auto;
     min-width: 0;
-    max-width: none;
+    max-width: 116px;
     padding: 0;
     border: 0;
     background: none;
@@ -1536,7 +1702,7 @@
   .bgm-capsule__sub {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     margin-top: 4px;
     max-width: 100%;
     font-size: 10px;
@@ -1568,20 +1734,20 @@
     background: linear-gradient(to top, #0ea5e9, #22d3ee, #818cf8);
   }
 
-  .bgm-capsule__time {
+  /* 副行文案（暂停＝氛围标签，播放＝歌手）：超长省略 */
+  .bgm-capsule__tag {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-family: var(--bgm-mono);
     font-size: 10px;
   }
 
   .bgm-capsule__actions {
     display: none;
     align-items: center;
-    gap: 1px;
+    gap: 2px;
     flex: 0 0 auto;
-    padding-left: 3px;
+    padding-left: 4px;
     border-left: 1px solid var(--bgm-divider);
   }
 
@@ -1633,25 +1799,38 @@
   }
 
   @media (max-width: 639px) {
-    .bgm-capsule {
-      width: 232px;
-      min-width: 232px;
+    /* 窄屏（≤639）只留封面 36 + 展开箭头 24×28：文字列整列隐藏，胶囊固定 82×50 */
+    .bgm-capsule,
+    .bgm-capsule.is-playing {
+      width: 82px;
+      min-width: 82px;
       height: 50px;
     }
 
-    /* 窄屏保留歌手 / 时间副行（收起成纯唱片时再隐藏），否则手机上完全看不到曲目信息 */
-    .bgm-capsule__meta {
-      display: flex;
+    .bgm-capsule__row {
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px;
     }
 
-    /* 窄屏也保留「收起为迷你唱片」按钮，否则手机上无法收成小唱片 */
+    .bgm-capsule__meta {
+      display: none;
+    }
+
     .bgm-capsule__actions {
       display: flex;
-      padding-left: 2px;
+      padding-left: 0;
+      border-left: 0;
     }
 
-    .bgm-capsule__actions .bgm-capsule__icon-btn:first-child {
+    /* 手机上胶囊本身就是 82px，迷你态无意义，收起按钮隐藏 */
+    .bgm-capsule__actions .bgm-capsule__collapse {
       display: none;
+    }
+
+    .bgm-capsule__icon-btn {
+      width: 24px;
+      height: 28px;
     }
 
     /* 收起态固定 78×50 正圆，与播放状态无关 */
@@ -1663,6 +1842,12 @@
 
     .bgm-capsule.is-puck .bgm-capsule__meta {
       display: none;
+    }
+
+    .bgm-capsule.is-puck .bgm-capsule__row {
+      justify-content: center;
+      gap: 4px;
+      padding: 6px;
     }
   }
 
@@ -1700,7 +1885,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 14px;
+    /* 头部最高件 24px（收起按钮），间距 11 → 整段仍为 35，面板总高保持 254 */
+    margin-bottom: 11px;
   }
 
   .bgm-deck__head-left {
@@ -1775,7 +1961,7 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    height: 22px;
+    height: 21px;
     padding: 0 6px;
     border: 0;
     border-radius: 8px;
@@ -1794,20 +1980,26 @@
     color: var(--bgm-chip-fg);
   }
 
+  /* 歌单名可能较长：超出省略，避免把卡头工具区挤开；整体 48×21，与 makicat 头部一致 */
   .bgm-tool--pl {
     border: 1px solid var(--bgm-card-border);
     background: var(--bgm-chip-bg);
     color: var(--bgm-fg-2);
+    width: 48px;
+    padding: 0 4px;
+    gap: 3px;
   }
 
   .bgm-tool--pl svg {
     color: #0ea5e9;
     flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
   }
 
   /* 歌单名可能较长：超出省略，避免把卡头工具区挤开 */
   .bgm-tool--pl span {
-    max-width: 72px;
+    max-width: 26px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1819,12 +2011,21 @@
   }
 
   .bgm-tool--word {
+    width: 23px;
+    padding: 0;
     font-size: 11px;
   }
 
   .bgm-tool--icon {
-    width: 26px;
+    width: 22px;
+    height: 22px;
     padding: 0;
+  }
+
+  /* 面板「收起」按钮 24×24 */
+  .bgm-deck__tools .bgm-tool--icon:last-child {
+    width: 24px;
+    height: 24px;
   }
 
   .bgm-deck__now {
@@ -1957,7 +2158,8 @@
     flex: 1;
     height: 100%;
     border-radius: 9999px;
-    background: var(--bgm-spectrum);
+    /* 与 makicat 一致：三段竖向渐变 + 满不透明（单色半透明会显得像「未激活」） */
+    background: linear-gradient(to top, #0ea5e9, #22d3ee, #6366f1);
     transform-origin: bottom;
     will-change: transform;
     transition: transform .06s linear;
@@ -2117,8 +2319,9 @@
   /* —— 歌单 + 定制滚动条 —— */
   .bgm-deck__listbox {
     position: relative;
-    margin-top: 12px;
-    padding-top: 10px;
+    /* 面板 254 → 面板+歌单 426：margin 13 + 1px 分隔线 + 列表 160 = 174 */
+    margin-top: 13px;
+    padding-top: 0;
     border-top: 1px solid var(--bgm-divider);
   }
 
@@ -2126,7 +2329,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    max-height: 149.5px;
+    max-height: 160px;
     padding-right: 12px;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -2204,7 +2407,9 @@
     justify-content: space-between;
     gap: 8px;
     width: 100%;
-    padding: 6px 10px;
+    /* 行高 28 + gap 4 = 每行 32，与 makicat 一致；8 首只露 5 首，内部滚动 */
+    min-height: 28px;
+    padding: 0 10px;
     border: 0;
     border-radius: 12px;
     background: none;
@@ -2279,6 +2484,21 @@
     }
   }
 
+  /* 加载态转圈：点播放立刻可见的反馈（大 WAV 首播约 5.7s 才出声） */
+  .bgm-spin {
+    transform-origin: 50% 50%;
+    animation: bgmSpinArc .9s linear infinite;
+  }
+
+  @keyframes bgmSpinArc {
+    from {
+      transform: rotate(0);
+    }
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
   @keyframes bgmDeckEnter {
     0% {
       opacity: 0;
@@ -2317,6 +2537,7 @@
     .bgm-disc__art img.is-playing,
     .bgm-deck__disc.is-playing img,
     .bgm-deck__dot.is-live::after,
+    .bgm-spin,
     .bgm-toast {
       animation: none;
     }

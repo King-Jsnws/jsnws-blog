@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>播放器 / 侧栏 / Dock / 音乐页 / 页脚 一批改造 · 验收报告</title>
+<style>
+  :root {
+    --ink: #0f172a; --sub: #475569; --line: #e2e8f0; --brand: #0284c7;
+    --ok: #0f9d58; --warn: #b45309; --bg: #f8fafc;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.65 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 22px 72px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -.3px; }
+  .lede { color: var(--sub); margin: 0 0 22px; }
+  .pkg { border: 1px solid var(--line); border-radius: 16px; background: #fff; padding: 16px 18px; margin-bottom: 26px; }
+  .pkg dl { display: grid; grid-template-columns: 108px 1fr; gap: 6px 12px; margin: 0; }
+  .pkg dt { color: var(--sub); }
+  .pkg dd { margin: 0; word-break: break-all; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .pkg dd.mono { font-size: 12.5px; }
+  .undone { display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 999px;
+    background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 600; }
+  h2 { font-size: 19px; margin: 34px 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 15px; margin: 20px 0 8px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line);
+    border-radius: 12px; overflow: hidden; font-size: 13px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f1f5f9; font-weight: 600; color: #334155; }
+  tr:last-child td { border-bottom: 0; }
+  td.pass { color: var(--ok); font-weight: 700; white-space: nowrap; }
+  td.num { font-family: ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-top: 12px; }
+  figure { margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; background: #0b1220; }
+  figcaption { padding: 8px 10px; font-size: 12px; color: var(--sub); }
+  .note { border-left: 3px solid var(--brand); background: #eff6ff; padding: 10px 14px; border-radius: 0 10px 10px 0;
+    margin: 14px 0; font-size: 13px; color: #1e3a5f; }
+  .note.warn { border-color: #f59e0b; background: #fffbeb; color: #78350f; }
+  ul { margin: 8px 0 8px 18px; padding: 0; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>播放器胶囊 / 侧栏图标 / 底部 Dock / 音乐页动画 / 页脚重做</h1>
+  <p class="lede">按你给的顺序 1→6 全部改完，本地 8098（同 dist）实测验收；茶室工程本轮未改动。</p>
+
+  <section class="pkg">
+    <dl>
+      <dt>交付包</dt>
+      <dd class="mono">frontend-dist-player-batch.tar.gz</dd>
+      <dt>sha256</dt>
+      <dd class="mono">83ada71eac25641277569324f291f4ec326bc2e8b3f3647690ad9d0ca42b2fcc</dd>
+      <dt>体积</dt>
+      <dd class="mono">11,651,045 B（11.11 MiB）· 523 个文件</dd>
+      <dt>路径</dt>
+      <dd class="mono">/home/trae/shared/jsnws-blog/deploy/frontend-dist-player-batch.tar.gz</dd>
+      <dt>构建</dt>
+      <dd>vates-ui-v3 · <code>npm run build</code> · Compiled with 4 warnings（与历史一致）</dd>
+      <dt>分支</dt>
+      <dd><code>admin-redesign</code>，7 个文件改动未提交（未部署、未 push）</dd>
+    </dl>
+    <span class="undone">未部署 · 未提交</span>
+  </section>
+
+  <h2>1. 播放器胶囊（对齐 makicat，P0/P1/P2 全做）</h2>
+  <table>
+    <thead><tr><th style="width:30%">项</th><th style="width:22%">目标</th><th style="width:22%">实测</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>桌面胶囊 · 暂停</td><td class="num">193 × 54</td><td class="num">193.0 × 54.0</td><td class="pass">PASS</td></tr>
+      <tr><td>桌面胶囊 · 播放（+30 显示歌手）</td><td class="num">223 × 54</td><td class="num">223.0 × 54.0</td><td class="pass">PASS</td></tr>
+      <tr><td>副行内容</td><td>EQ + 标签 / 歌手（无时间）</td><td>暂停「EQ + 冬日 BGM」；播放「EQ + Vates」</td><td class="pass">PASS</td></tr>
+      <tr><td>胶囊背景 backdrop-filter</td><td>移除</td><td><code>backdropFilter: none</code></td><td class="pass">PASS</td></tr>
+      <tr><td>顶部高光重复</td><td>保留 gloss 条、去掉 inset 高光</td><td>阴影 = <code>0 12px 28px -14px rgba(15,23,42,.22)</code>，与规格同值</td><td class="pass">PASS</td></tr>
+      <tr><td>行内距 / 间距</td><td>padding 6 / gap 8</td><td>6 / 8</td><td class="pass">PASS</td></tr>
+      <tr><td>竖分隔线 + actions</td><td>border-left + pl 4 / gap 2</td><td>1px 分隔线，pl 4，gap 2</td><td class="pass">PASS</td></tr>
+      <tr><td>封面徽标图标</td><td>10px</td><td>10 × 10</td><td class="pass">PASS</td></tr>
+      <tr><td>胶囊 hover</td><td>边框 sky-400/55</td><td><code>rgba(56,189,248,.55)</code></td><td class="pass">PASS</td></tr>
+      <tr><td>迷你态左箭头</td><td>78 × 54，左箭头 20×28 + 封面 40</td><td>78.0 × 54.0，箭头 20×28，点箭头回胶囊</td><td class="pass">PASS</td></tr>
+      <tr><td>手机（≤639）</td><td>82 × 50，仅封面 + 箭头</td><td>82.0 × 50.0，文字列 <code>display:none</code>，仅展开箭头 24×28</td><td class="pass">PASS</td></tr>
+      <tr><td>手机底距</td><td>下 86（Dock 之上）</td><td>86；Dock 顶边距底 72 → 二者留 12px</td><td class="pass">PASS</td></tr>
+      <tr><td>面板单开</td><td>356 × 254</td><td>356.0 × 254.0</td><td class="pass">PASS</td></tr>
+      <tr><td>面板 + 歌单</td><td>426，列表 max-h 160 可滚，行高 32</td><td>426.0；list 160.0（可滚）；行 28 + gap 4 = 32</td><td class="pass">PASS</td></tr>
+      <tr><td>面板频谱柱</td><td>三段渐变 + 满不透明</td><td><code>linear-gradient(to top,#0ea5e9,#22d3ee,#6366f1)</code></td><td class="pass">PASS</td></tr>
+      <tr><td>面板头部按钮</td><td>60×21 / 48×21 / 23×21 / 22×22 / 24×24</td><td>音乐屋 60×21、歌单名 48×21、词 23×21、歌单 22×22、收起 24×24</td><td class="pass">PASS</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note warn">
+    <strong>一处保留：</strong>面板内封面仍为 64×64（规格 76）。改成 76 会把面板内容撑高 12px，
+    与「面板 + 歌单 = 426、列表 max-h 160」这条硬指标冲突（只能靠压缩列表高度来还，等于违背清单），
+    因此按你给的显式数值优先，封面不动。
+  </div>
+
+  <h2>2. 播放器三个缺陷</h2>
+  <table>
+    <thead><tr><th style="width:26%">缺陷</th><th style="width:40%">做法</th><th>实测</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>收起状态不持久</td>
+        <td>形态写入 <code>localStorage['vates-bgm-mode']</code>（只记 capsule / puck，面板属临时展开态），启动时读取</td>
+        <td>收起后刷新：仍为 78×54 迷你态，<code>is-puck</code>，箭头在 <span class="pass">PASS</span></td>
+      </tr>
+      <tr>
+        <td>点播放无即时反馈</td>
+        <td><code>play()</code> 前置 <code>loading=true</code>，徽标与面板播放键换成转圈弧，<code>aria-busy</code>；等待期用令牌丢弃迟到的 resolve，暂停即刻取消 loading</td>
+        <td>模拟 2.5s 慢音源：点击后 200ms / 700ms 均可见转圈；出声后自动切回暂停图标 <span class="pass">PASS</span></td>
+      </tr>
+      <tr>
+        <td>1440 胶囊压住右栏「站点信息」卡</td>
+        <td>检测到右栏（<code>.index-side / .archive-side</code>）时，把浮窗右偏移改成「右栏左缘 − 12px」，整体落在主内容栏右缘；无右栏（/music、窄屏）仍贴 24px</td>
+        <td>重叠 242×54 → <strong>0</strong>，胶囊尺寸始终 193/223（不缩小）；/music 仍为右 24 <span class="pass">PASS</span></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="note">
+    避让选了「整体左移」而不是「缩小成圆胶囊」：缩小的方案在滚动时会来回变形（右栏几乎贯穿整页，实测 27 个滚动采样点里 20 个命中），
+    观感更像 bug。现在的位置是稳定的，且右栏卡片完整可读。
+  </div>
+
+  <h2>3. 侧栏卡片标题</h2>
+  <ul>
+    <li>去掉标题前 4×16 蓝色竖条（<code>.side-card-head::before</code> / <code>.widget-title::before</code> 已删除），标题左边距由 32 收回到 16，与卡片正文对齐。</li>
+    <li>标题前统一加 18×18 线性图标，颜色 <code>#8bb9e6</code>、<code>stroke-width 1.6</code>（与天气卡原有图标完全一致）：搜索＝放大镜、天气＝云、音乐＝音符、分类＝文件夹、标签＝标签。</li>
+    <li>顺带把同类右栏卡（站点统计 / 站点信息 / 时间进度）也去掉了竖条并补了同规格图标（柱状图 / 信息 / 时钟），否则同一栏会一半有竖条一半没有。</li>
+  </ul>
+
+  <h2>4. 手机底部 Dock</h2>
+  <p>Dock 现为 <strong>主页 / 文章 / 音乐 / 茶室 / 我的</strong>（「更多」已移除，「音乐」插在「茶室」之前），右上角汉堡抽屉照常打开。</p>
+
+  <h2>5. /music 页面动画</h2>
+  <table>
+    <thead><tr><th style="width:26%">项</th><th style="width:30%">目标</th><th>实测</th></tr></thead>
+    <tbody>
+      <tr><td>整页入场</td><td>150ms 淡入</td><td><code>mvPageIn 0.15s ease-out</code>（去掉了原 1s slide-bottom 与英雄图 hero-fade）<span class="pass">PASS</span></td></tr>
+      <tr><td>黑胶</td><td>14s 匀速，暂停冻结</td><td>播放 <code>mv-spin 14s linear running</code>；暂停 <code>paused</code>（不再回弹到 0°）<span class="pass">PASS</span></td></tr>
+      <tr><td>歌词</td><td>36px 跳行 + 500ms 高亮插值</td><td>行高 36（相邻行间距实测 36）、<code>scrollTop</code> 一次到位；当前行 18px，<code>transition .5s cubic-bezier(.22,1,.36,1)</code><span class="pass">PASS</span></td></tr>
+      <tr><td>封面 hover</td><td>3D 倾斜 + 高光</td><td>指针位置驱动 <code>rotateY ±6.8° / rotateX ±5.8°</code> + 半径 220 高光跟随（实测 78% 位置时 rotateY≈7.4°，<code>--sheen:1</code>），移出复位<span class="pass">PASS</span></td></tr>
+      <tr><td>卡片 hover</td><td>行/专辑卡过渡</td><td>曲目行 0.15s 背景+描边；专辑卡位移 + 封面 <code>scale(1.05)</code>（.5s）<span class="pass">PASS</span></td></tr>
+      <tr><td>背景缓推</td><td>rAF ken-burns</td><td>rAF 逐帧写 transform，scale 1.03–1.05、平移 ±12/±8px（实测 <code>matrix(1.0478 … 7.6,7.2)</code>）<span class="pass">PASS</span></td></tr>
+      <tr><td>导航滚动</td><td>72 → 60</td><td>沿用现有 nav-scrolled：顶距 12 + 条高 60 = 72 → 8 + 52 = 60，实测同值<span class="pass">PASS</span></td></tr>
+      <tr><td>点击涟漪</td><td>24×24 圆环</td><td>点击处插入 <code>.mv-ripple</code>，620ms 放大淡出后自动移除（实测 80ms 时存在、900ms 已清理）<span class="pass">PASS</span></td></tr>
+    </tbody>
+  </table>
+
+  <h2>6. 页脚重做（高度不变）</h2>
+  <table>
+    <thead><tr><th style="width:32%">项</th><th style="width:24%">目标</th><th>实测</th></tr></thead>
+    <tbody>
+      <tr><td>/music 页脚总高（1440）</td><td class="num">428.55</td><td class="num">428.55 <span class="pass">PASS</span></td></tr>
+      <tr><td>· 内层 wrap / 卡片</td><td class="num">406.55 / 326.55</td><td class="num">406.55 / 326.55</td></tr>
+      <tr><td>/music 页脚总高（390）</td><td class="num">381.72</td><td class="num">381.72 <span class="pass">PASS</span></td></tr>
+      <tr><td>· 卡片（无动物条）</td><td class="num">359.72</td><td class="num">359.72</td></tr>
+      <tr><td>结构</td><td>签名 + 诗句 → 图标导航 → 运行时长+行星 → 访问统计 → 星光分隔线 → 技术栈 → 版权/备案</td><td>已按此重排；RSS / Atom / Sitemap 从底部小字并入图标导航（链接一个没少，另加「博客」「关于」）</td></tr>
+      <tr><td>外观</td><td>卡片 18 圆角 + 1px 描边 + 两道极淡径向渐变；签名 30.4px 渐变字（-4° 倾斜 / -8° 斜切）</td><td>一致；深色 / 唱片室背景都有对应配色</td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    高度用「卡片 min-height + 段落 space-between」锁定：备案行有没有、诗句长短不同，总高都不会飘。390 下动物条隐藏、行星隐藏（只差 4.86px 预算），
+    技术栈 3 列两行、Powered by 独占一行居中。
+  </div>
+
+  <h2>截图</h2>
+  <h3>播放器三态与面板</h3>
+  <div class="shots">
+    <figure><img src="final-capsule-paused.png" alt="暂停胶囊"><figcaption>暂停态 193×54，副行 EQ +「冬日 BGM」，无 00:00</figcaption></figure>
+    <figure><img src="final-capsule-playing.png" alt="播放胶囊"><figcaption>播放态 223×54，副行换歌手名，徽标图标 10px</figcaption></figure>
+    <figure><img src="final-capsule-puck.png" alt="迷你态"><figcaption>迷你态 78×54，左侧还原箭头</figcaption></figure>
+    <figure><img src="deck-open-1440.png" alt="面板+歌单"><figcaption>面板 356×426：频谱三段渐变、歌单 5 行可见可滚</figcaption></figure>
+    <figure><img src="deck-closed-1440.png" alt="面板"><figcaption>面板 356×254（收起歌单）</figcaption></figure>
+    <figure><img src="new-loading.png" alt="加载态"><figcaption>点播放立即进入 loading（转圈），出声后自动切换</figcaption></figure>
+  </div>
+
+  <h3>右栏避让（1440）</h3>
+  <div class="shots">
+    <figure><img src="cur-overlap-1440.png" alt="改前"><figcaption>改前：胶囊压住「站点统计 / 站点信息」卡片文字</figcaption></figure>
+    <figure><img src="dodge-anchor-1440.png" alt="改后"><figcaption>改后：右缘对齐主内容栏，右栏卡片完整（尺寸仍 193/223）</figcaption></figure>
+  </div>
+
+  <h3>手机 Dock / 胶囊 / 抽屉</h3>
+  <div class="shots">
+    <figure><img src="final-mobile.png" alt="手机 Dock"><figcaption>390：胶囊 82×50（封面+箭头），Dock 五项 主页/文章/音乐/茶室/我的</figcaption></figure>
+    <figure><img src="final-mobile-drawer.png" alt="抽屉"><figcaption>抽屉仍由右上角汉堡打开</figcaption></figure>
+  </div>
+
+  <h3>/music 页面</h3>
+  <div class="shots">
+    <figure><img src="new-music-1440.png" alt="音乐页"><figcaption>/music 1440：150ms 整页淡入 + 背景 ken-burns</figcaption></figure>
+    <figure><img src="music-hover-tilt.png" alt="封面 3D"><figcaption>封面 hover：3D 倾斜 + 跟随高光</figcaption></figure>
+    <figure><img src="music-paused.png" alt="暂停"><figcaption>暂停：黑胶冻结在当前角度</figcaption></figure>
+  </div>
+
+  <h3>页脚</h3>
+  <div class="shots">
+    <figure><img src="footer-current-1440.png" alt="页脚 1440 浅色"><figcaption>首页 1440 浅色主题：卡片 + 渐变签名 + 图标导航 + 统计 + 星光分隔线 + 技术栈</figcaption></figure>
+    <figure><img src="new-music-footer-1440.png" alt="页脚 1440 唱片室"><figcaption>/music 1440：玻璃卡（总高 428.55）</figcaption></figure>
+    <figure><img src="final-footer-390.png" alt="页脚 390"><figcaption>390：导航图标上文字下、统计两行、技术栈两行（总高 381.72）</figcaption></figure>
+  </div>
+
+  <h2>影响页面与回归说明</h2>
+  <ul>
+    <li>播放器是全局组件：所有前台页（含 /music、/chat 外链、归档、详情）都会受影响；<code>/music</code> 窄屏本来就会隐藏浮窗，行为不变。</li>
+    <li>页脚用 <code>/admin</code>、<code>/sort</code>、<code>/about</code>、<code>/archive</code>、首页、/music 全部打开过：无 JS 异常，后台登录页正常（未登录访问 /admin 会回落首页，属原有守卫）。</li>
+    <li>分类 / 标签卡图标在本地 mock 里没有分类数据（组件 <code>v-if="categories.length || tags.length"</code>），所以截图看不到；代码与「搜索 / 天气 / 音乐」同一套样式，上线有数据即可见。</li>
+  </ul>
+
+  <div class="note warn">
+    <strong>已知边界（非本轮引入）：</strong>
+    <ul>
+      <li>移动端底部 Dock 是固定浮层，页面最后一行若正好贴到视口底部会被它压住（首页页脚版权即属这种情况）；/music 自带 150px 下留白不受影响。要不要统一给页面补 Dock 高度留白，等你定，我没擅自改。</li>
+      <li>mock 环境统计 / 备案数据为空，截图里统计显示「—」、备案行不渲染；生产环境有数据时高度仍由 min-height 锁定。</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

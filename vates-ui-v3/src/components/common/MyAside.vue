@@ -7,7 +7,14 @@
       <!-- 搜索 -->
       <div class="side-card search-card wow">
         <div class="side-card-head">
-          <span>搜索</span>
+          <span class="side-card-head__title">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="M20.5 20.5 16 16"></path>
+            </svg>
+            <span>搜索</span>
+          </span>
         </div>
         <div class="side-card-body">
           <div class="search-pill">
@@ -28,7 +35,7 @@
       <!-- 天气 -->
       <div v-if="weather" class="side-card weather-card wow">
         <div class="side-card-head weather-head">
-          <span class="weather-head-title">
+          <span class="side-card-head__title">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M7 18a4 4 0 0 1-.6-7.96 5.5 5.5 0 0 1 10.68-1.3A3.75 3.75 0 0 1 17.5 18z"/>
@@ -57,7 +64,15 @@
       <!-- 音乐 -->
       <div v-if="!$common.isEmpty(musicList)" class="side-card music-card wow">
         <div class="side-card-head">
-          <span>音乐</span>
+          <span class="side-card-head__title">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18V5.5l10-2V16"></path>
+              <circle cx="6.4" cy="18" r="2.6"></circle>
+              <circle cx="16.4" cy="16" r="2.6"></circle>
+            </svg>
+            <span>音乐</span>
+          </span>
           <button v-if="!$common.isEmpty(lyrics)"
                   type="button"
                   class="music-lyrics-toggle"
@@ -855,23 +870,24 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin: 16px 16px 8px 32px;
+    margin: 16px 16px 8px;
     font-size: var(--text-lg);
     font-weight: 700;
     line-height: var(--leading-lg);
     color: var(--fontColor);
   }
 
-  /* 卡头左侧竖条：4px 宽、16px 高、6px 圆角，距卡片左边缘 16px */
-  .side-card-head::before {
-    content: "";
-    position: absolute;
-    top: 5.5px;
-    left: -16px;
-    width: 4px;
-    height: 16px;
-    border-radius: var(--radius-sm);
-    background: var(--ui-accent);
+  /* 卡头「图标 + 标题」：线性图标 18×18，颜色与卡内其它图标一致（#8bb9e6） */
+  .side-card-head__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .side-card-head__title svg {
+    flex: 0 0 auto;
+    color: #8bb9e6;
   }
 
   .side-card-body {
@@ -922,19 +938,7 @@
     }
   }
 
-  /* 天气卡头里的「图标 + 天气预报」：字号 / 颜色 / 间距由 .side-card-head 统一 */
-  .weather-head-title {
-    display: inline-flex;
-    align-items: center;
-    min-width: 0;
-  }
-
-  .weather-head svg {
-    flex-shrink: 0;
-    margin-right: 6px;
-    color: #8bb9e6;
-  }
-
+  /* 天气卡头里的「图标 + 天气预报」：字号 / 颜色 / 间距由 .side-card-head__title 统一 */
   .weather-temp {
     font-size: 44px;
     font-weight: 300;

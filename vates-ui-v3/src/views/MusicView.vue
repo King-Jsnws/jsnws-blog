@@ -1,13 +1,13 @@
 <template>
-  <div class="mv-page">
-    <!-- 背景：单层固定图层，背景图直接由 CSS background 绘制（cover / 居中 / 不重复），
-         避免 <img> 与容器各有图层时出现接缝或双层叠加；入场沿用全站 hero-fade -->
-    <div class="mv-bg my-animation-hero-fade"
+  <div class="mv-page" @click="spawnRipple">
+    <!-- 背景：单层固定图层，背景图直接由 CSS background 绘制（cover / 居中 / 不重复）；
+         缓慢 ken-burns 由 rAF 逐帧写入 transform（与 makicat 一致，无 CSS keyframes） -->
+    <div class="mv-bg"
          :style="backgroundStyle"
          aria-hidden="true"></div>
 
-    <!-- 内容入场沿用全站 slide-bottom（1s / ease-out / translateY 20%→0 + 渐显），与其它前台页同一套 -->
-    <div class="mv-wrap my-animation-slide-bottom">
+    <!-- 内容入场：整页 150ms 透明度淡入（不逐元素 stagger、不带位移），与 makicat 一致 -->
+    <div class="mv-wrap">
       <!-- ===== 主卡：冰蓝玻璃 ===== -->
       <section class="mv-card" aria-label="冰晶唱片室">
         <header class="mv-head">
@@ -50,21 +50,26 @@
         </header>
 
         <div class="mv-stage">
-          <!-- 左栏：黑胶封面卡 -->
+          <!-- 左栏：黑胶封面卡（鼠标进入时 JS 驱动 3D 倾斜 + 高光） -->
           <div class="mv-left">
-            <div class="mv-disc" :class="{ 'is-playing': playing }">
+            <div class="mv-disc"
+                 :class="{ 'is-playing': playing }"
+                 :style="discTiltStyle"
+                 @pointermove="onDiscPointerMove"
+                 @pointerleave="onDiscPointerLeave">
               <div class="mv-disc-side">
                 <span class="mv-disc-no">{{ pad(index + 1) }}</span>
                 <span class="mv-disc-aside">{{ track.title }} · {{ track.artist }} · SQ</span>
               </div>
               <div class="mv-disc-art">
-                <!-- 黑胶盘：直径约白框的 82%，播放时缓慢旋转 -->
-                <span class="mv-vinyl" :class="{ 'is-spinning': playing }" aria-hidden="true">
+                <!-- 黑胶盘：直径约白框的 82%，播放时 14s 匀速旋转，暂停用 animation-play-state 冻结 -->
+                <span class="mv-vinyl" :class="{ 'is-paused': !playing }" aria-hidden="true">
                   <span class="mv-vinyl-label">{{ pad(index + 1) }}</span>
                 </span>
                 <img v-if="track.cover" :src="track.cover" :alt="track.title" class="mv-cover">
                 <span v-else class="mv-disc-art--empty" aria-hidden="true"></span>
                 <span class="mv-disc-sheen" aria-hidden="true"></span>
+                <span class="mv-disc-glow" aria-hidden="true"></span>
               </div>
               <span class="mv-disc-state">
                 <svg v-if="playing" viewBox="0 0 24 24" width="9" height="9" fill="currentColor" aria-hidden="true">
@@ -370,11 +375,22 @@
         likes: this.readLikes(),
         // 随机背景：规则与全站一致（后台指定图 > 资源管理「随机背景」> 本地默认图）
         pageBackground: '',
-        backgroundFallbackUsed: false
+        backgroundFallbackUsed: false,
+        // 背景 ken-burns：rAF 逐帧写 transform（scale 1.03–1.05 / 平移 ±12px）
+        bgScale: 1.04,
+        bgX: 0,
+        bgY: 0,
+        // 封面 3D 倾斜：指针位置换算成 rotateY ±6.8° / rotateX ±5.8°，并写高光位置
+        tiltX: 0,
+        tiltY: 0,
+        sheenX: 50,
+        sheenY: 50,
+        sheen: 0
       }
     },
 
     created() {
+      this.bgRaf = null
       this.resolveBackground()
     },
 
@@ -385,19 +401,39 @@
       document.documentElement.classList.add('music-page-active')
       // 首次渲染后把歌词定位到垂直中心
       this.$nextTick(() => this.centerActiveLyric())
+      this.startBackgroundDrift()
     },
 
     beforeUnmount() {
       document.body.classList.remove('music-page-active')
       document.documentElement.classList.remove('music-page-active')
+      this.stopBackgroundDrift()
     },
 
     computed: {
-      // 单层全屏背景：只由这一个 background-image 绘制，cover + center + no-repeat
+      // 单层全屏背景：只由这一个 background-image 绘制，cover + center + no-repeat；
+      // transform 由 rAF 缓慢推进（ken-burns），与滚动位置无关
       backgroundStyle() {
-        return this.pageBackground
-          ? {backgroundImage: 'url("' + this.pageBackground + '")'}
-          : {}
+        const style = {
+          transform: 'scale(' + this.bgScale.toFixed(4) + ') translate3d(' +
+            this.bgX.toFixed(2) + 'px,' + this.bgY.toFixed(2) + 'px,0)'
+        }
+        if (this.pageBackground) {
+          style.backgroundImage = 'url("' + this.pageBackground + '")'
+        }
+        return style
+      },
+
+      // 封面 3D 倾斜：容器 perspective(900px)，过渡由 CSS .3s cubic-bezier(0,0,.2,1) 负责
+      discTiltStyle() {
+        const style = {
+          transform: 'perspective(900px) rotateY(' + this.tiltY.toFixed(2) + 'deg) rotateX(' +
+            this.tiltX.toFixed(2) + 'deg) translate3d(0,' + (this.sheen ? -3 : 0) + 'px,0)',
+          '--hx': this.sheenX + '%',
+          '--hy': this.sheenY + '%',
+          '--sheen': this.sheen
+        }
+        return style
       },
 
       // 随机背景池（后台「资源管理 → 随机背景」）：站点信息异步落地后据此再选一次
@@ -725,7 +761,65 @@
           box.scrollTop
         // 目标滚动量：让行中心落在歌词区垂直中心
         const target = top - (box.clientHeight - active.clientHeight) / 2
-        box.scrollTo({top: Math.max(0, target), behavior: 'smooth'})
+        // 与 makicat 一致：原生 scrollTop 一次到位（每行固定 36px），不做平滑滚动
+        box.scrollTop = Math.max(0, target)
+      },
+
+      /** 背景 ken-burns：rAF 缓慢推进，scale 在 1.03–1.05 间往返，平移 ±12px */
+      startBackgroundDrift() {
+        if (this.bgRaf) {
+          return
+        }
+        const start = performance.now()
+        const loop = (now) => {
+          const t = (now - start) / 1000
+          this.bgScale = 1.04 + 0.01 * Math.sin(t * 0.22)
+          this.bgX = 12 * Math.sin(t * 0.16)
+          this.bgY = 8 * Math.cos(t * 0.13)
+          this.bgRaf = requestAnimationFrame(loop)
+        }
+        this.bgRaf = requestAnimationFrame(loop)
+      },
+
+      stopBackgroundDrift() {
+        if (this.bgRaf) {
+          cancelAnimationFrame(this.bgRaf)
+          this.bgRaf = null
+        }
+      },
+
+      /** 封面指针追踪：rotateY = (px-.5)*13.6deg，rotateX = (.5-py)*11.6deg，同时写高光位置 */
+      onDiscPointerMove(event) {
+        const box = event.currentTarget.getBoundingClientRect()
+        if (!box.width || !box.height) {
+          return
+        }
+        const px = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width))
+        const py = Math.min(1, Math.max(0, (event.clientY - box.top) / box.height))
+        this.tiltY = (px - 0.5) * 13.6
+        this.tiltX = (0.5 - py) * 11.6
+        this.sheenX = Number((px * 100).toFixed(1))
+        this.sheenY = Number((py * 100).toFixed(1))
+        this.sheen = 1
+      },
+
+      onDiscPointerLeave() {
+        this.tiltX = 0
+        this.tiltY = 0
+        this.sheen = 0
+      },
+
+      /** 点击涟漪：在点击位置插入 24×24 圆环，620ms 后移除 */
+      spawnRipple(event) {
+        if (event.button !== undefined && event.button !== 0) {
+          return
+        }
+        const ring = document.createElement('span')
+        ring.className = 'mv-ripple'
+        ring.style.left = event.clientX + 'px'
+        ring.style.top = event.clientY + 'px'
+        document.body.appendChild(ring)
+        window.setTimeout(() => ring.remove(), 640)
       }
     }
   }
@@ -738,6 +832,17 @@
     min-height: 100vh;
     /* 顶部间距与茶室一致：导航 fixed 顶部 12 + 条体 60 = 72，再留 18 → 首屏内容顶边约 90px */
     padding: 90px 0 150px;
+    /* 整页 150ms 淡入：不逐元素 stagger、不带位移（与 makicat 一致） */
+    animation: mvPageIn .15s ease-out both;
+  }
+
+  @keyframes mvPageIn {
+    0% {
+      opacity: .01;
+    }
+    100% {
+      opacity: 1;
+    }
   }
 
   .mv-bg {
@@ -752,6 +857,7 @@
     background-position: center center;
     background-size: cover;
     background-repeat: no-repeat;
+    will-change: transform;
   }
 
   :global(html.dark) .mv-bg {
@@ -900,7 +1006,10 @@
     background: #fff;
     box-shadow: 0 22px 46px -20px rgba(14, 116, 144, 0.42),
       inset 0 1px 0 rgba(255, 255, 255, 0.9);
-    transition: box-shadow 0.4s ease;
+    /* 3D 倾斜由 JS 写 inline transform，过渡曲线与 makicat 一致 */
+    transition: transform .3s cubic-bezier(0, 0, .2, 1), box-shadow .4s ease;
+    transform-style: preserve-3d;
+    will-change: transform;
   }
 
   .mv-disc.is-playing {
@@ -961,10 +1070,13 @@
       radial-gradient(circle at 50% 50%, #26262b 0 18%, #14141a 42%, #0a0a0d 72%, #040406 100%);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07),
       0 8px 18px -8px rgba(0, 0, 0, 0.7);
+    /* 14s 匀速无限旋转；暂停由 .is-paused 冻结在当前角度 */
+    animation: mv-spin 14s linear infinite;
   }
 
-  .mv-vinyl.is-spinning {
-    animation: mv-spin 18s linear infinite;
+  /* 黑胶：暂停冻结（animation-play-state，而不是卸载动画，避免角度回弹） */
+  .mv-vinyl.is-paused {
+    animation-play-state: paused;
   }
 
   @keyframes mv-spin {
@@ -1023,6 +1135,18 @@
     inset: 0;
     background: linear-gradient(140deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 44%);
     pointer-events: none;
+  }
+
+  /* 封面 hover 高光：跟随指针位置（--hx / --hy），opacity 由 --sheen 控制 */
+  .mv-disc-glow {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: var(--sheen, 0);
+    background: radial-gradient(220px circle at var(--hx, 50%) var(--hy, 50%),
+        rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0) 62%);
+    mix-blend-mode: screen;
+    transition: opacity .3s ease;
   }
 
   .mv-disc-state {
@@ -1097,23 +1221,27 @@
     display: none;
   }
 
-  /* 首尾留白：让第一行与最后一行也能滚到垂直中心（(360-38)/2 = 161） */
+  /* 首尾留白：让第一行与最后一行也能滚到垂直中心（(360-36)/2 = 162） */
   .mv-lyrics:not(.mv-lyrics--hidden)::before,
   .mv-lyrics:not(.mv-lyrics--hidden)::after {
     content: "";
     display: block;
-    height: 161px;
+    height: 162px;
   }
 
   .mv-lyric {
-    margin: 0 0 14px;
-    font-size: 17px;
-    line-height: 38px;
+    margin: 0;
+    /* 每行固定 36px：切行时 scrollTop 恰好前进 36，与 makicat 的跳行步长一致 */
+    font-size: 14px;
+    line-height: 36px;
     font-weight: 500;
     /* 非当前行：比原先加深，浅色随机背景下也能读清 */
     color: rgba(30, 41, 59, 0.72);
     cursor: pointer;
-    transition: color 0.35s ease, font-size 0.35s ease, transform 0.35s ease;
+    /* 500ms 高亮插值：字号 14→18 由过渡补间，不是瞬间跳变 */
+    transition: color .5s cubic-bezier(.22, 1, .36, 1),
+      font-size .5s cubic-bezier(.22, 1, .36, 1),
+      opacity .5s cubic-bezier(.22, 1, .36, 1);
   }
 
   .mv-lyric:hover {
@@ -1121,11 +1249,10 @@
   }
 
   .mv-lyric.is-active {
-    font-size: 20px;
-    font-weight: 700;
+    font-size: 18px;
+    font-weight: 600;
     /* 比天空蓝 #0ea5e9 再深一档：白卡上对比度从 2.4 提到 3.6，大字也够看 */
     color: #0284c7;
-    transform: scale(1.02);
   }
 
   .mv-lyric--empty {
@@ -1554,13 +1681,16 @@
     align-items: center;
     gap: 10px;
     padding: 7px 10px;
+    border: 1px solid transparent;
     border-radius: 14px;
     cursor: pointer;
-    transition: background 0.18s ease;
+    transition: background .15s cubic-bezier(.22, 1, .36, 1),
+      border-color .15s cubic-bezier(.22, 1, .36, 1);
   }
 
   .mv-row:hover {
     background: rgba(255, 255, 255, 0.62);
+    border-color: rgba(125, 211, 252, 0.45);
   }
 
   .mv-row.is-active {
@@ -1650,11 +1780,13 @@
     border-radius: 18px;
     background: rgba(255, 255, 255, 0.66);
     cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: transform .2s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease;
   }
 
   .mv-shelf-card:hover {
     transform: translateY(-1px);
+    background: rgba(255, 255, 255, 0.82);
+    border-color: rgba(56, 189, 248, 0.6);
     box-shadow: 0 14px 30px -20px rgba(14, 116, 144, 0.5);
   }
 
@@ -1677,6 +1809,12 @@
     height: 100%;
     object-fit: cover;
     display: block;
+    transition: transform .5s cubic-bezier(.22, 1, .36, 1);
+  }
+
+  /* 卡片 hover：封面放大 1.05（与 makicat 的 group-hover:scale-105 一致） */
+  .mv-shelf-card:hover .mv-shelf-cover img {
+    transform: scale(1.05);
   }
 
   .mv-shelf-body {
@@ -1776,7 +1914,8 @@
     max-width: 100%;
     box-sizing: border-box;
     overflow-x: hidden;
-    --footerSurface: transparent;
+    /* 页脚卡片在深色唱片室背景上给一层淡淡冷色底，保证签名与统计在任意底图上都能读 */
+    --footerSurface: rgba(6, 18, 38, 0.30);
     --favoriteBg: transparent;
     --cardBg: rgba(255, 255, 255, 0.10);
     --fontColor: #e6f3ff;
@@ -1793,17 +1932,38 @@
     box-sizing: border-box;
   }
 
-  .mv-footer :deep(.myFooter) {
-    background: transparent;
+  .mv-footer :deep(.site-footer) {
     color: rgba(226, 240, 255, 0.9);
+    border-color: rgba(226, 240, 255, 0.18);
     max-width: 100%;
     box-sizing: border-box;
+    --footerRule: rgba(226, 240, 255, 0.16);
+    --sf-star: #4a7fb4;
   }
 
-  /* 页脚内的浅色分隔线、阴影在深色底上不可见，改成冷白细线 */
-  .mv-footer :deep(.footer-divider),
-  .mv-footer :deep(.footer-meta) {
+  /* 页脚内的浅色分隔线、统计文字在深色底上不可见，改成冷白细线 */
+  .mv-footer :deep(.sf-divider),
+  .mv-footer :deep(.sf-legal),
+  .mv-footer :deep(.sf-desc) {
     color: rgba(226, 240, 255, 0.82);
+  }
+
+  /* 深色唱片室背景上，签名与图标导航用冷白系，避免低对比 */
+  .mv-footer :deep(.sf-sign) {
+    background: linear-gradient(160deg, #cfe4ff 20%, #b8b2ff 90%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .mv-footer :deep(.sf-nav),
+  .mv-footer :deep(.sf-stack),
+  .mv-footer :deep(.sf-records) {
+    color: rgba(226, 240, 255, 0.72);
+  }
+
+  .mv-footer :deep(.sf-badge span) {
+    color: rgba(226, 240, 255, 0.72);
   }
 
   /* ===== 响应式 ===== */
@@ -1970,6 +2130,37 @@
   html.music-page-active::-webkit-scrollbar-thumb {
     background-color: rgba(125, 211, 252, 0.5);
     background-image: none;
+  }
+
+  /* 点击涟漪：点击处 24×24 圆环放大淡出（620ms），挂在 body 上所以放在非 scoped 块 */
+  .mv-ripple {
+    position: fixed;
+    z-index: 60;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    border-radius: 9999px;
+    border: 2px solid rgba(125, 211, 252, 0.9);
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.55), inset 0 0 8px rgba(56, 189, 248, 0.35);
+    pointer-events: none;
+    animation: mvRippleOut .62s cubic-bezier(.22, 1, .36, 1) forwards;
+  }
+
+  @keyframes mvRippleOut {
+    0% {
+      opacity: .9;
+      transform: scale(.4);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(2.35);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mv-ripple {
+      display: none;
+    }
   }
 
   @media screen and (min-width: 768px) {

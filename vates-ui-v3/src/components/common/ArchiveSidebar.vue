@@ -38,7 +38,13 @@
 
       <!-- 站点统计 -->
       <section class="side-card side-widget">
-        <h2 class="widget-title">站点统计</h2>
+        <h2 class="widget-title">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>
+          </svg>
+          站点统计
+        </h2>
         <div class="stat-list">
           <div v-for="item in statRows" :key="item.key" class="stat-row">
             <div class="row-label">
@@ -55,7 +61,14 @@
 
       <!-- 站点信息 -->
       <section class="side-card side-widget info-widget">
-        <h2 class="widget-title">站点信息</h2>
+        <h2 class="widget-title">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5.4M12 7.8v.2"/>
+          </svg>
+          站点信息
+        </h2>
         <div class="info-block">
           <div class="info-list">
             <div v-for="item in infoRows" :key="item.label" class="info-row">
@@ -154,7 +167,14 @@
 
       <!-- 时间进度 -->
       <section class="side-card side-widget progress-widget">
-        <h2 class="widget-title">时间进度</h2>
+        <h2 class="widget-title">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7.2V12l3.4 2"/>
+          </svg>
+          时间进度
+        </h2>
         <div class="progress-body">
           <div class="progress-list">
             <div v-for="item in progressRows" :key="item.key" class="progress-row">
@@ -584,25 +604,22 @@
     box-shadow: var(--ui-card-shadow);
   }
 
-  /* 卡片标题：18px/700，左缩进 32px，左侧 4×16 主色竖条 */
+  /* 卡片标题：18px/700，左右 16px，标题前为 18×18 线性图标 */
   .widget-title {
     position: relative;
-    margin: 16px 16px 8px 32px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 16px 16px 8px;
     font-size: var(--text-lg);
     font-weight: 700;
     line-height: var(--leading-lg);
     color: var(--fontColor);
   }
 
-  .widget-title::before {
-    content: "";
-    position: absolute;
-    top: 5.5px;
-    left: -16px;
-    width: 4px;
-    height: 16px;
-    border-radius: var(--radius-sm);
-    background: var(--ui-accent);
+  .widget-title svg {
+    flex: 0 0 auto;
+    color: #8bb9e6;
   }
 
   /* ---------- 问候卡 ---------- */

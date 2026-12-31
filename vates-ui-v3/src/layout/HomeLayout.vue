@@ -257,11 +257,6 @@
           <span class="sn-dock__label">{{ item.label }}</span>
           <span v-if="navActiveKey === item.key" class="sn-dock__marker" aria-hidden="true"></span>
         </a>
-
-        <button type="button" class="sn-dock__item" aria-label="展开全部导航" @click="openDrawer">
-          <span class="sn-icon sn-icon--dock" v-html="icons.grid"></span>
-          <span class="sn-dock__label">更多</span>
-        </button>
       </div>
     </div>
 
@@ -449,6 +444,7 @@
   const DOCK_ITEMS = [
     {key: 'home', label: '主页', icon: 'house', href: '/'},
     {key: 'posts', label: '文章', icon: 'file-text', href: '/sort'},
+    {key: 'music', label: '音乐', icon: 'music', href: '/music'},
     {key: 'chat', label: '茶室', icon: 'coffee', href: '/chat/'},
     {key: 'me', label: '我的', icon: 'user', href: '/user'}
   ]
