@@ -261,7 +261,7 @@
       </div>
     </div>
 
-    <!-- ============ 移动端全屏抽屉 ============ -->
+    <!-- ============ 移动端左侧抽屉（遮罩 + 贴左面板） ============ -->
     <transition name="sn-drawer">
       <div v-if="drawerOpen"
            id="sn-drawer"
@@ -270,7 +270,9 @@
            role="dialog"
            aria-modal="true"
            aria-label="站点导航"
-           @keydown="onDrawerKeydown">
+           @keydown="onDrawerKeydown"
+           @click.self="closeDrawer">
+        <div class="sn-drawer__panel">
         <div class="sn-drawer__head">
           <span class="sn-brand__avatar sn-drawer__avatar">
             <img v-if="brandAvatar && !avatarError"
@@ -363,6 +365,7 @@
             <span class="sn-icon" v-html="icons['log-out']"></span>
             退出登录
           </button>
+        </div>
         </div>
       </div>
     </transition>
@@ -1610,6 +1613,7 @@
     --sn-divider: rgba(148, 197, 230, 0.35);
     --sn-dock-fg: #456e8c;
     --sn-drawer-bg: rgba(240, 249, 255, 0.92);
+    --sn-drawer-panel-bg: rgba(255, 255, 255, 0.99);
     --sn-drawer-item-bg: rgba(255, 255, 255, 0.55);
     --sn-drawer-item-border: rgba(255, 255, 255, 0.72);
     --sn-drawer-fg: #16394f;
@@ -1653,6 +1657,7 @@
     --sn-divider: rgba(255, 255, 255, 0.09);
     --sn-dock-fg: #a9c4d8;
     --sn-drawer-bg: rgba(22, 22, 22, 0.94);
+    --sn-drawer-panel-bg: rgba(38, 38, 38, 0.99);
     --sn-drawer-item-bg: rgba(255, 255, 255, 0.06);
     --sn-drawer-item-border: rgba(255, 255, 255, 0.1);
     --sn-drawer-fg: #dbe9f5;
@@ -2206,7 +2211,7 @@
       0 8px 22px -8px rgba(14, 116, 198, 0.5);
   }
 
-  :global(html.dark) .login-circle {
+  :global(html.dark .login-circle) {
     border-color: rgba(125, 211, 252, 0.32);
     background: linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, rgba(56, 189, 248, 0.14) 50%, rgba(99, 102, 241, 0.16) 100%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(56, 189, 248, 0.14),
@@ -2214,7 +2219,7 @@
     color: #bfe6ff;
   }
 
-  :global(html.dark) .login-circle:hover {
+  :global(html.dark .login-circle:hover) {
     border-color: rgba(125, 211, 252, 0.5);
     background: linear-gradient(155deg, rgba(255, 255, 255, 0.22) 0%, rgba(56, 189, 248, 0.2) 50%, rgba(99, 102, 241, 0.22) 100%);
   }
@@ -2530,16 +2535,30 @@
     background: linear-gradient(90deg, #38bdf8, #22d3ee, #f472b6);
   }
 
-  /* ---------------- 移动端全屏抽屉 ---------------- */
+  /* ---------------- 移动端抽屉：遮罩 + 贴左面板 ---------------- */
   .sn-drawer {
     position: fixed;
     inset: 0;
     z-index: 200;
     display: flex;
-    flex-direction: column;
+    justify-content: flex-start;
     background: var(--sn-drawer-bg);
     backdrop-filter: blur(40px);
     -webkit-backdrop-filter: blur(40px);
+  }
+
+  /* 面板：贴左、右侧圆角（参考站同款方向），宽度 min(86vw, 344px)；
+     内容仍在面板内原样排布，卡片 / 图标 / 字号 / 间距一律不动 */
+  .sn-drawer__panel {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: min(86vw, 344px);
+    height: 100%;
+    border-radius: 0 24px 24px 0;
+    background: var(--sn-drawer-panel-bg);
+    box-shadow: 18px 0 48px -24px rgba(0, 0, 0, 0.38);
+    overflow: hidden;
   }
 
   .sn-drawer__head {
@@ -2610,9 +2629,18 @@
     min-height: 0;
     overflow-y: auto;
     padding: 10px 20px;
+    /* 竖向滚动条隐藏，内容仍可用滚轮 / 触控滚动；右侧 20px 内边距保留，内容不贴边 */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     display: flex;
     flex-direction: column;
     gap: 6px;
+  }
+
+  .sn-drawer__list::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   .sn-drawer__group {
@@ -2766,16 +2794,25 @@
     }
   }
 
-  /* 抽屉容器：220ms 淡入 + 轻微上滑 */
+  /* 抽屉：遮罩淡入 + 面板从左侧滑出（贴左，右侧圆角） */
   .sn-drawer-enter-active,
   .sn-drawer-leave-active {
-    transition: opacity 220ms var(--sn-ease-std), transform 220ms var(--sn-ease-soft);
+    transition: opacity 240ms var(--sn-ease-std);
+  }
+
+  .sn-drawer-enter-active .sn-drawer__panel,
+  .sn-drawer-leave-active .sn-drawer__panel {
+    transition: transform 240ms var(--sn-ease-soft);
   }
 
   .sn-drawer-enter-from,
   .sn-drawer-leave-to {
     opacity: 0;
-    transform: translateY(8px);
+  }
+
+  .sn-drawer-enter-from .sn-drawer__panel,
+  .sn-drawer-leave-to .sn-drawer__panel {
+    transform: translateX(-100%);
   }
 
   /* ---------------- 断点适配 ---------------- */

@@ -860,8 +860,62 @@
     will-change: transform;
   }
 
-  :global(html.dark) .mv-bg {
-    background-color: #061224;
+  /* ===== 夜间令牌：整页深色只在这里定义，下面各块一律引用，切换主题立即生效 =====
+     配色沿用全站 html.dark 的深色阶梯（color.css）：surface-0/1/2 + border-subtle
+     + 三档文字（#dde6ee / #c9c9c9 / #939393）+ 主题蓝 #63b3ff */
+  :global(html.dark .mv-page) {
+    /* 页面底与三层玻璃面：背景图被压暗后页面约 #212121，
+       卡片与内层面板逐级提亮（#2e2e2e → #3c3c3c），沿用 surface-1/2 的明度关系 */
+    --mv-page-bg: var(--surface-0);
+    --mv-panel-1: rgba(46, 46, 46, 0.97);
+    --mv-panel-2: rgba(60, 60, 60, 0.97);
+    /* 胶囊片 / 输入框等小件 */
+    --mv-chip-bg: rgba(255, 255, 255, 0.07);
+    --mv-chip-border: rgba(255, 255, 255, 0.12);
+    /* 描边：主面板带一点主题蓝，内层面板用低透明白描边 */
+    --mv-border-main: rgba(99, 179, 255, 0.3);
+    --mv-border-soft: rgba(255, 255, 255, 0.14);
+    /* 文字三档 */
+    --mv-ink: var(--fontColor);
+    --mv-ink-2: var(--maxGreyFont);
+    --mv-muted: var(--greyFont);
+    /* 强调与歌词 */
+    --mv-accent: var(--textBlue);
+    --mv-lyric: rgba(221, 230, 238, 0.55);
+    --mv-lyric-hover: rgba(221, 230, 238, 0.82);
+    --mv-lyric-active: var(--textBlue);
+  }
+
+  /* 页脚卡片：跟随同一套深色令牌，不再沿用夜色玻璃（深色下比主面板亮一档会“跳出来”）。
+     自定义属性写在 .mv-footer 自身，才能压过下面那层亮色声明 */
+  :global(html.dark .mv-footer) {
+    background: none;
+    text-shadow: none;
+    --footerSurface: transparent;
+    --footerCard: rgba(46, 46, 46, 0.97);
+    --footerBorder: rgba(255, 255, 255, 0.14);
+    --footerRule: rgba(255, 255, 255, 0.12);
+    --favoriteBg: var(--surface-0);
+    --cardBg: var(--surface-1);
+    --fontColor: #dde6ee;
+    --maxGreyFont: #c9c9c9;
+    --textBlue: #63b3ff;
+    --borderColor: rgba(255, 255, 255, 0.1);
+    --borderHoverColor: rgba(255, 255, 255, 0.16);
+    --themeBackground: #63b3ff;
+  }
+
+  :global(html.dark .mv-bg) {
+    background-color: var(--mv-page-bg);
+  }
+
+  /* 夜间：随机背景图之上压一层 surface-0 蒙版，页面底真正变暗；
+     用伪元素而不是 filter，避免追加合成层影响移动端滚动 */
+  :global(html.dark .mv-bg::after) {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(20, 20, 20, 0.9);
   }
 
   .mv-wrap {
@@ -889,10 +943,12 @@
     color: #0f172a;
   }
 
-  :global(html.dark) .mv-card {
-    border-color: rgba(103, 232, 249, 0.28);
-    background: rgba(15, 35, 55, 0.62);
-    color: #e6f3ff;
+  :global(html.dark .mv-card) {
+    border-color: var(--mv-border-main);
+    background: var(--mv-panel-1);
+    color: var(--mv-ink);
+    box-shadow: 0 30px 80px -34px rgba(0, 0, 0, 0.75),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
 
   .mv-head {
@@ -937,9 +993,9 @@
     letter-spacing: 0.14em;
   }
 
-  :global(html.dark) .mv-badge {
-    background: rgba(56, 189, 248, 0.22);
-    color: #7dd3fc;
+  :global(html.dark .mv-badge) {
+    background: var(--mv-chip-bg);
+    color: var(--mv-accent);
   }
 
   .mv-head-pills {
@@ -1188,9 +1244,12 @@
     color: #475569;
   }
 
-  :global(html.dark) .mv-track-meta,
-  :global(html.dark) .mv-track-album {
-    color: #a9c6dd;
+  :global(html.dark .mv-track-meta) {
+    color: var(--mv-ink-2);
+  }
+
+  :global(html.dark .mv-track-album) {
+    color: var(--mv-muted);
   }
 
   .mv-track-album {
@@ -1284,17 +1343,21 @@
     color: rgba(30, 41, 59, 0.5);
   }
 
-  :global(html.dark) .mv-lyrics--hidden,
-  :global(html.dark) .mv-lyrics--hidden small {
-    color: rgba(203, 224, 240, 0.5);
+  :global(html.dark .mv-lyrics--hidden),
+  :global(html.dark .mv-lyrics--hidden small) {
+    color: var(--mv-muted);
   }
 
-  :global(html.dark) .mv-lyric {
-    color: rgba(203, 224, 240, 0.55);
+  :global(html.dark .mv-lyric) {
+    color: var(--mv-lyric);
   }
 
-  :global(html.dark) .mv-lyric.is-active {
-    color: #38bdf8;
+  :global(html.dark .mv-lyric:hover) {
+    color: var(--mv-lyric-hover);
+  }
+
+  :global(html.dark .mv-lyric.is-active) {
+    color: var(--mv-lyric-active);
   }
 
   /* ===== 传输条 ===== */
@@ -1307,9 +1370,10 @@
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   }
 
-  :global(html.dark) .mv-transport {
-    border-color: rgba(103, 232, 249, 0.2);
-    background: rgba(12, 32, 50, 0.55);
+  :global(html.dark .mv-transport) {
+    border-color: var(--mv-border-soft);
+    background: var(--mv-panel-2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 
   .mv-seek-row {
@@ -1411,8 +1475,12 @@
     white-space: nowrap;
   }
 
-  :global(html.dark) .mv-now-name {
-    color: #e6f3ff;
+  :global(html.dark .mv-now-name) {
+    color: var(--mv-ink);
+  }
+
+  :global(html.dark .mv-now-artist) {
+    color: var(--mv-muted);
   }
 
   .mv-ghost {
@@ -1519,9 +1587,17 @@
     background: rgba(255, 255, 255, 0.72);
   }
 
-  :global(html.dark) .mv-volume {
-    border-color: rgba(103, 232, 249, 0.22);
-    background: rgba(10, 30, 46, 0.6);
+  :global(html.dark .mv-volume) {
+    border-color: var(--mv-chip-border);
+    background: var(--mv-chip-bg);
+  }
+
+  :global(html.dark .mv-vol-icon) {
+    color: var(--mv-ink-2);
+  }
+
+  :global(html.dark .mv-vol-range) {
+    background: linear-gradient(90deg, #22d3ee var(--vol), rgba(255, 255, 255, 0.16) var(--vol));
   }
 
   .mv-vol-icon {
@@ -1587,9 +1663,10 @@
     -webkit-backdrop-filter: blur(14px) saturate(140%);
   }
 
-  :global(html.dark) .mv-panel {
-    border-color: rgba(103, 232, 249, 0.2);
-    background: rgba(12, 32, 50, 0.55);
+  :global(html.dark .mv-panel) {
+    border-color: var(--mv-border-soft);
+    background: var(--mv-panel-1);
+    box-shadow: 0 18px 44px -30px rgba(0, 0, 0, 0.7);
   }
 
   .mv-panel-head {
@@ -1609,8 +1686,8 @@
     color: #0f172a;
   }
 
-  :global(html.dark) .mv-panel-title {
-    color: #e6f3ff;
+  :global(html.dark .mv-panel-title) {
+    color: var(--mv-ink);
   }
 
   .mv-tabs {
@@ -1665,8 +1742,18 @@
     color: #0f172a;
   }
 
-  :global(html.dark) .mv-search input {
-    color: #e6f3ff;
+  :global(html.dark .mv-search) {
+    border-color: var(--mv-chip-border);
+    background: var(--mv-chip-bg);
+    color: var(--mv-muted);
+  }
+
+  :global(html.dark .mv-search input) {
+    color: var(--mv-ink);
+  }
+
+  :global(html.dark .mv-search input::placeholder) {
+    color: var(--mv-muted);
   }
 
   .mv-list {
@@ -1742,8 +1829,24 @@
     white-space: nowrap;
   }
 
-  :global(html.dark) .mv-row-name {
-    color: #e6f3ff;
+  :global(html.dark .mv-row-name) {
+    color: var(--mv-ink);
+  }
+
+  :global(html.dark .mv-row-artist),
+  :global(html.dark .mv-row-time),
+  :global(html.dark .mv-row-idx) {
+    color: var(--mv-muted);
+  }
+
+  :global(html.dark .mv-row:hover) {
+    background: var(--mv-chip-bg);
+    border-color: var(--mv-border-soft);
+  }
+
+  :global(html.dark .mv-row.is-active) {
+    background: linear-gradient(90deg, rgba(99, 179, 255, 0.18), rgba(99, 179, 255, 0.06));
+    box-shadow: inset 0 0 0 1px var(--mv-border-main);
   }
 
   .mv-row-time {
@@ -1790,9 +1893,15 @@
     box-shadow: 0 14px 30px -20px rgba(14, 116, 144, 0.5);
   }
 
-  :global(html.dark) .mv-shelf-card {
-    border-color: rgba(103, 232, 249, 0.18);
-    background: rgba(12, 32, 50, 0.5);
+  :global(html.dark .mv-shelf-card) {
+    border-color: var(--mv-border-soft);
+    background: var(--mv-panel-2);
+  }
+
+  :global(html.dark .mv-shelf-card:hover) {
+    border-color: var(--mv-border-main);
+    background: rgba(72, 72, 72, 0.96);
+    box-shadow: 0 14px 30px -22px rgba(0, 0, 0, 0.8);
   }
 
   .mv-shelf-cover {
@@ -1833,8 +1942,17 @@
     white-space: nowrap;
   }
 
-  :global(html.dark) .mv-shelf-name {
-    color: #e6f3ff;
+  :global(html.dark .mv-shelf-name) {
+    color: var(--mv-ink);
+  }
+
+  :global(html.dark .mv-shelf-desc) {
+    color: var(--mv-muted);
+  }
+
+  :global(html.dark .mv-shelf-star) {
+    background: rgba(251, 191, 36, 0.14);
+    color: #fbbf24;
   }
 
   .mv-shelf-desc {
@@ -1864,9 +1982,85 @@
     font-style: normal;
   }
 
-  :global(html.dark) .mv-shelf-tags i {
-    background: rgba(56, 189, 248, 0.18);
+  :global(html.dark .mv-shelf-tags i) {
+    background: var(--mv-chip-bg);
+    color: var(--mv-accent);
+  }
+
+  /* 顶部胶囊片、面板页签：白底在深色卡片上会跳出来，统一降为胶囊小件 */
+  :global(html.dark .mv-pill) {
+    border-color: var(--mv-chip-border);
+    background: var(--mv-chip-bg);
+    color: var(--mv-accent);
+  }
+
+  :global(html.dark .mv-pill--pink) {
+    border-color: rgba(244, 114, 182, 0.26);
+    background: rgba(244, 114, 182, 0.14);
+    color: #f472b6;
+  }
+
+  :global(html.dark .mv-pill--cyan) {
+    border-color: rgba(103, 232, 249, 0.24);
+    background: rgba(103, 232, 249, 0.12);
     color: #7dd3fc;
+  }
+
+  :global(html.dark .mv-tab) {
+    border-color: var(--mv-chip-border);
+    background: var(--mv-chip-bg);
+    color: var(--mv-ink-2);
+  }
+
+  :global(html.dark .mv-tab i) {
+    color: var(--mv-accent);
+  }
+
+  :global(html.dark .mv-tab.is-on) {
+    border-color: var(--mv-border-main);
+    background: linear-gradient(135deg, rgba(99, 179, 255, 0.22), rgba(99, 179, 255, 0.08));
+    color: var(--mv-ink);
+  }
+
+  /* 黑胶白框与浅底在深色下反差过大，降到 surface-2 */
+  :global(html.dark .mv-disc) {
+    background: var(--surface-2);
+    box-shadow: 0 22px 46px -22px rgba(0, 0, 0, 0.75),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  :global(html.dark .mv-disc-no),
+  :global(html.dark .mv-disc-aside) {
+    color: var(--mv-muted);
+  }
+
+  :global(html.dark .mv-disc-art) {
+    background: linear-gradient(160deg, #1b1b1b, #111111);
+  }
+
+  :global(html.dark .mv-ghost) {
+    color: var(--mv-muted);
+  }
+
+  :global(html.dark .mv-ghost:hover) {
+    background: var(--mv-chip-bg);
+    color: var(--mv-accent);
+  }
+
+  :global(html.dark .mv-ghost--word.is-on) {
+    background: var(--mv-chip-bg);
+    color: var(--mv-accent);
+  }
+
+  :global(html.dark .mv-time),
+  :global(html.dark .mv-vol-num) {
+    color: var(--mv-accent);
+  }
+
+  :global(html.dark .mv-row-cover),
+  :global(html.dark .mv-now-cover),
+  :global(html.dark .mv-shelf-cover) {
+    background: var(--surface-2);
   }
 
   .mv-shelf-star {

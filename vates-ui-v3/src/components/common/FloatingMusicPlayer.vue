@@ -1863,7 +1863,7 @@
     color: #0284c7;
   }
 
-  :global(html.dark) .bgm-lyric-bar__line {
+  :global(html.dark .bgm-lyric-bar__line) {
     color: #7dd3fc;
   }
 

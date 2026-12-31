@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>夜间模式 + 左侧抽屉：改动与实测</title>
+<style>
+  :root {
+    --ink: #1f2933; --ink2: #52616f; --muted: #7b8794;
+    --line: #e3e8ee; --bg: #f7f9fb; --card: #ffffff; --accent: #2563eb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px 24px 72px;
+    font: 15px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--ink); background: var(--bg);
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 26px; line-height: 1.35; margin: 0 0 6px; letter-spacing: -.3px; }
+  .lede { margin: 0 0 28px; color: var(--ink2); }
+  h2 { font-size: 18px; margin: 36px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+  p { margin: 8px 0; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px;
+    background: #eef2f7; padding: 1px 5px; border-radius: 5px; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .kpi b { display: block; font-size: 20px; letter-spacing: -.2px; }
+  .kpi span { color: var(--muted); font-size: 12.5px; }
+  table { width: 100%; border-collapse: collapse; background: var(--card);
+    border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 13.5px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f0f4f9; font-weight: 600; font-size: 12.5px; color: var(--ink2); }
+  tr:last-child td { border-bottom: 0; }
+  td.ok { color: #0f7b4f; font-weight: 600; }
+  figure { margin: 16px 0 22px; }
+  figure img { width: 100%; display: block; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  figcaption { margin-top: 8px; color: var(--muted); font-size: 12.5px; }
+  .note { background: #fff8e8; border: 1px solid #f3e2b8; border-radius: 12px; padding: 12px 16px; font-size: 13.5px; }
+  .row2 { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 720px) { .row2 { grid-template-columns: 1fr; } body { padding: 24px 14px 56px; } }
+  .narrow { max-width: 400px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>夜间模式 + 左侧抽屉：改动与实测</h1>
+  <p class="lede">三件事一起出包：<b>/music 夜间模式</b>、<b>抽屉竖向滚动条隐藏</b>、<b>抽屉改成左侧滑出</b>。本地 8098（同 dist）实测，未部署。</p>
+
+  <div class="grid">
+    <div class="kpi"><b>0px</b><span>抽屉面板左边距（贴左）</span></div>
+    <div class="kpi"><b>0 / 24 / 24 / 0</b><span>面板圆角 左上 / 右上 / 右下 / 左下</span></div>
+    <div class="kpi"><b>335.39 × 844</b><span>390 视口下面板实测宽高（86vw）</span></div>
+    <div class="kpi"><b>−335.4 → 0</b><span>滑出位移（240ms）</span></div>
+    <div class="kpi"><b>0px</b><span>抽屉滚动条占位（内容仍可滚）</span></div>
+    <div class="kpi"><b>b883ad4d…</b><span>包 sha256 前 8 位</span></div>
+  </div>
+
+  <h2>0. 先修掉一个真 bug：夜间规则根本没生效</h2>
+  <p>排查时发现 <code>/music</code> 的深色覆盖写的是 <code>:global(html.dark) .mv-card</code>，这套写法在本工程（Vue CLI 4.5 / vue-loader）编译后只剩 <code>html.dark{…}</code>，后代选择器被丢掉：</p>
+  <table>
+    <tr><th>源码写法</th><th>编译产物</th><th>结果</th></tr>
+    <tr><td><code>:global(html.dark) .mv-card</code></td><td><code>html.dark{background:rgba(15,35,55,.62)}</code></td><td>只给 <code>&lt;html&gt;</code> 上色，卡片仍是白卡</td></tr>
+    <tr><td><code>:global(html.dark .mv-card)</code></td><td><code>html.dark .mv-card{…}</code></td><td class="ok">正常命中</td></tr>
+  </table>
+  <p>所以此前夜间打开 <code>/music</code> 时主卡、歌单、歌词区全是亮色（整页像白卡），并且几条规则把 <code>body</code> 背景刷成了 <code>#061224</code>。本次把 19 处（MusicView）+ 2 处（HomeLayout 的 <code>.login-circle</code>）+ 1 处（FloatingMusicPlayer 的 <code>.bgm-lyric-bar__line</code>）全部改成可编译的写法。</p>
+
+  <h2>1. /music 夜间模式：一整套深色变量</h2>
+  <p><b>令牌来源</b>：茶室工程（<code>/home/trae/handoff/vates-chat</code> 源码与线上 <code>chat-dist</code>）里没有 dark 主题，也没有 <code>html.dark</code> / <code>data-theme</code> 相关内容，因此统一沿用<b>全站 <code>html.dark</code> 那一套令牌</b>（<code>src/assets/css/color.css</code>）的明度阶梯与三档文字色，强调色用主题蓝 <code>--textBlue</code>。页面身份色（黑胶、频谱、SQ 徽标）保留原色系。</p>
+  <table>
+    <tr><th>覆盖范围</th><th>令牌</th><th>实测计算值</th></tr>
+    <tr><td>页面背景</td><td><code>--mv-page-bg</code> + 背景图蒙版</td><td><code>#141414</code> + <code>rgba(20,20,20,.9)</code> 压在随机背景图上（像素实测 23,23,23）</td></tr>
+    <tr><td>主面板 / 歌单面板 / 歌词容器</td><td><code>--mv-panel-1</code></td><td><code>rgba(46,46,46,.97)</code>（≈#2e2e2e，像素 44~45）</td></tr>
+    <tr><td>歌单卡 / 传输条 / 列表行</td><td><code>--mv-panel-2</code></td><td><code>rgba(60,60,60,.97)</code>（≈#3c3c3c）</td></tr>
+    <tr><td>描边</td><td><code>--mv-border-main</code> / <code>--mv-border-soft</code></td><td><code>rgba(99,179,255,.3)</code> / <code>rgba(255,255,255,.14)</code></td></tr>
+    <tr><td>胶囊片 / 页签 / 输入框</td><td><code>--mv-chip-bg</code> / <code>--mv-chip-border</code></td><td><code>rgba(255,255,255,.07)</code> / <code>rgba(255,255,255,.12)</code></td></tr>
+    <tr><td>文字三档</td><td><code>--mv-ink</code> / <code>--mv-ink-2</code> / <code>--mv-muted</code></td><td><code>#dde6ee</code> / <code>#c9c9c9</code> / <code>#939393</code></td></tr>
+    <tr><td>歌词区（普通 / hover / 当前行）</td><td><code>--mv-lyric*</code> / <code>--mv-accent</code></td><td><code>rgba(221,230,238,.55)</code> / <code>.82</code> / <code>#63b3ff</code></td></tr>
+    <tr><td>页脚卡片</td><td><code>--footerCard</code> / <code>--footerBorder</code> / <code>--footerRule</code></td><td><code>rgba(46,46,46,.97)</code> / <code>rgba(255,255,255,.14)</code> / <code>rgba(255,255,255,.12)</code>（像素 45~52，此前亮色下 234~243）</td></tr>
+    <tr><td>悬浮播放器面板</td><td>沿用其自身 <code>--bgm-*</code> 深色令牌</td><td>面板 <code>rgba(10,22,46,.84)</code>、描边 <code>rgba(147,215,255,.2)</code>，仅修好此前失效的页面歌词条高亮</td></tr>
+  </table>
+  <p>切换方式沿用现有主题开关（<code>src/utils/theme.js</code>）：点击 <code>html.dark</code> 立即生效（<code>.mv-card</code> 从白色渐变变成 <code>rgba(46,46,46,.97)</code>，无需刷新）；<code>localStorage.theme=dark</code> 刷新后仍为深色（实测刷新前后计算值一致）。</p>
+
+  <h2>2 + 3. 抽屉：滚动条隐藏 + 从左侧滑出</h2>
+  <h3>位移与圆角实测（390×844）</h3>
+  <table>
+    <tr><th>项目</th><th>实测值</th><th>说明</th></tr>
+    <tr><td>面板矩形</td><td>left 0 / top 0 / 335.39 × 844 / right 335.39</td><td><code>width: min(86vw, 344px)</code>，390 下取 86vw</td></tr>
+    <tr><td>圆角</td><td>左上 0、右上 24、右下 24、左下 0</td><td><code>border-radius: 0 24px 24px 0</code>（贴左、右侧圆角）</td></tr>
+    <tr><td>滑出位移</td><td>translateX −335.4 → 0，耗时约 254ms</td><td>逐帧采样：0ms −335.4 / 43ms −237.7 / 91ms −103.5 / 145ms −14.3 / 254ms 0；曲线 <code>cubic-bezier(.22,1,.36,1)</code>，240ms</td></tr>
+    <tr><td>遮罩</td><td>inset 0，390 × 844，<code>blur(40px)</code></td><td>底色沿用现有 <code>--sn-drawer-bg</code>：亮 <code>rgba(240,249,255,.92)</code> / 暗 <code>rgba(22,22,22,.94)</code>；点遮罩空白处关闭（实测 true→false）</td></tr>
+    <tr><td>面板底色</td><td>亮 <code>rgba(255,255,255,.99)</code> / 暗 <code>rgba(38,38,38,.99)</code></td><td>比遮罩密一档，右边缘配 <code>18px 0 48px -24px rgba(0,0,0,.38)</code>，圆角看得清</td></tr>
+    <tr><td>滚动条</td><td><code>offsetWidth − clientWidth = 0</code>，<code>scrollbar-width: none</code></td><td>390×360 实测：scrollHeight 406 / clientHeight 212，scrollTop 0 → 194，内容仍可滚</td></tr>
+    <tr><td>右侧内边距</td><td>20px（<code>padding: 10px 20px</code>）</td><td>隐藏滚动条后内容不贴右边</td></tr>
+  </table>
+  <h3>内容与样式未动（实测）</h3>
+  <table>
+    <tr><th>元素</th><th>实测</th></tr>
+    <tr><td>菜单项 <code>.sn-drawer__item</code></td><td>295.39 × 50，字号 16，圆角 16，内边距 0/16</td></tr>
+    <tr><td>底部区 <code>.sn-drawer__foot</code></td><td>高 75，按钮「回到首页」235.4 × 50；未登录时保留 40×40 圆形登录钮，已登录为「个人中心 / 退出登录」两钮，逻辑与文案原样</td></tr>
+    <tr><td>图标 / 字体 / 间距</td><td>未改任何 <code>.sn-drawer__*</code> 的字号、颜色令牌、gap；只新增面板容器与滚动条规则</td></tr>
+  </table>
+
+  <h2>截图</h2>
+  <figure>
+    <img src="02-1440-dark-full.png" alt="1440 暗色 /music">
+    <figcaption>1440 · 暗色 /music：页面底 #141414 + 蒙版，主卡 / 歌单面板 rgba(46,46,46,.97)，歌单卡 / 传输条 rgba(60,60,60,.97)，页脚卡片同主卡层级（不再偏白跳出）</figcaption>
+  </figure>
+  <figure>
+    <img src="03-1440-dark-bottom.png" alt="1440 暗色页脚">
+    <figcaption>1440 · 暗色页脚：页脚卡 <code>rgba(46,46,46,.97)</code> + 描边 <code>rgba(255,255,255,.14)</code>，像素 45~52；左右留白 73.6 与主卡对齐（沿用上一轮的页脚宽度改动）</figcaption>
+  </figure>
+  <figure class="narrow">
+    <img src="04-390-dark-full.png" alt="390 暗色 /music">
+    <figcaption>390 · 暗色 /music 整页：卡片、歌单、歌词、页脚全部深色</figcaption>
+  </figure>
+  <div class="row2">
+    <figure>
+      <img src="06-390-drawer-dark.png" alt="390 抽屉 暗色">
+      <figcaption>390 · 抽屉打开态（暗色）：贴左、右侧 24px 圆角、右侧留 54.6px 遮罩</figcaption>
+    </figure>
+    <figure>
+      <img src="09-390-drawer-light.png" alt="390 抽屉 亮色">
+      <figcaption>390 · 抽屉打开态（亮色）：内容、图标、字号、间距与改前一致</figcaption>
+    </figure>
+  </div>
+  <div class="row2">
+    <figure>
+      <img src="11-390-short-drawer-scrolled.png" alt="390×360 抽屉滚动">
+      <figcaption>390×360 · 滚到底：无滚动条、内容可滚、右侧 20px 内边距</figcaption>
+    </figure>
+    <figure>
+      <img src="10-390-home-drawer-dark.png" alt="390 首页抽屉 暗色">
+      <figcaption>390 · 首页（非 /music）抽屉暗色：同一处改动，全站生效</figcaption>
+    </figure>
+  </div>
+  <figure>
+    <img src="01-1440-light-full.png" alt="1440 亮色 /music">
+    <figcaption>1440 · 亮色 /music（回归对照）：冰蓝玻璃卡、夜色玻璃页脚均保持改前外观</figcaption>
+  </figure>
+
+  <h2>出包</h2>
+  <table>
+    <tr><th>包</th><td><code>deploy/frontend-dist-night-drawer.tar.gz</code></td></tr>
+    <tr><th>sha256</th><td><code>b883ad4dfb0999e35d0d19b17ca3dd16d25f5c6c6e95890374a411d125489e5d</code></td></tr>
+    <tr><th>体积</th><td>11,662,700 字节（560 项）</td></tr>
+    <tr><th>状态</th><td>未部署；副本在 <code>/home/trae/shared/jsnws-blog/deploy/</code></td></tr>
+  </table>
+  <p class="note">改动文件：<code>vates-ui-v3/src/views/MusicView.vue</code>、<code>src/layout/HomeLayout.vue</code>、<code>src/components/common/FloatingMusicPlayer.vue</code>（仅修失效的夜间选择器）。分支 <code>admin-redesign</code>，未提交。</p>
+</div>
+</body>
+</html>
