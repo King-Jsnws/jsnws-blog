@@ -2049,7 +2049,7 @@
   }
 
   .sn-panel {
-    width: 244px;
+    width: 208px;
     padding: 8px;
     border-radius: 18px;
     background: var(--sn-panel-bg);
