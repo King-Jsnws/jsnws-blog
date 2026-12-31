@@ -31,7 +31,8 @@ export const ADMIN_NAV_GROUPS = [
     items: [
       { icon: "Notebook", path: "/aboutPage", title: "关于页", roles: [1, 2] },
       { icon: "ChatDotRound", path: "/interaction", title: "互动管理", roles: [1, 2, 5] },
-      { icon: "ChatLineRound", path: "/admin/chat", title: "聊天室管理", roles: [1, 2, 5] },
+      // 聊天室管理接口仅站长与管理员可用（服务端 role > 管理员一律 403），AI 站长不给入口
+      { icon: "ChatLineRound", path: "/admin/chat", title: "聊天室管理", roles: [1, 2] },
       { icon: "Connection", path: "/friendList", title: "友链管理", roles: [1, 2] },
       { icon: "CreditCard", path: "/sponsorList", title: "赞助记录", roles: [1, 2] },
       { icon: "Monitor", path: "/deviceList", title: "我的设备", roles: [1, 2, 5] }

@@ -268,13 +268,15 @@
                 @click="openDeck">
           <span class="bgm-capsule__title">{{ track.title }}</span>
           <span class="bgm-capsule__sub">
-            <!-- 副行固定「EQ + 文案」：暂停时 EQ 静止 0.25，播放时逐帧；不再显示 00:00 时间 -->
+            <!-- 副行固定「EQ + 文案」：暂停时 EQ 静止 0.25；播放时副行让位给「当前/总时长」 -->
             <span class="bgm-eq" aria-hidden="true">
               <i v-for="(level, i) in capsuleLevels"
                  :key="i"
                  :style="{ transform: 'scaleY(' + level + ')' }"></i>
             </span>
             <span class="bgm-capsule__tag">{{ capsuleSubText }}</span>
+            <!-- 时间只在播放态出现，贴在副行右端、分隔竖线之前；暂停态完全不渲染 -->
+            <span v-if="playing" class="bgm-capsule__time">{{ capsuleTimeText }}</span>
           </span>
         </button>
 
@@ -459,6 +461,11 @@
 
       durationText() {
         return this.formatTime(this.durationSeconds)
+      },
+
+      // 胶囊播放态时长：当前/总时长（01:23/04:04），随 timeupdate 实时刷新
+      capsuleTimeText() {
+        return this.currentText + '/' + this.durationText
       },
 
       // 当前歌单（没有歌单时为空，胶囊显示「全部曲目」）
@@ -1657,8 +1664,11 @@
   .bgm-capsule__sub {
     display: flex;
     align-items: center;
-    gap: 5px;
+    /* 0 gap：间距交给 EQ / 时间各自的 margin，时间才能吃满右端剩余空间 */
+    gap: 0;
     margin-top: 4px;
+    /* 铺满文字列：时间才能贴在副行右端、紧邻分隔竖线之前 */
+    width: 100%;
     max-width: 100%;
     font-size: 10px;
     font-weight: 500;
@@ -1672,6 +1682,7 @@
     gap: 2px;
     height: 10px;
     flex: 0 0 auto;
+    margin-right: 5px;
   }
 
   .bgm-eq i {
@@ -1691,12 +1702,32 @@
 
   /* 副行文案（歌名 / 歌手）：胶囊宽度定死后按可用宽度省略 */
   .bgm-capsule__tag {
+    flex: 0 1 auto;
+    min-width: 0;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 10px;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* 播放态时长：贴右端、分隔竖线之前，字号与副行一致，不换行不撑宽 */
+  .bgm-capsule__time {
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding-left: 4px;
+    font-size: 10px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--bgm-sub);
+    opacity: .82;
+  }
+
+  /* 播放态副行空间有限：让出 EQ 的位置给时间，歌手名仍可读，不再挤压成只剩省略号 */
+  .bgm-capsule.is-playing .bgm-capsule__sub .bgm-eq {
+    display: none;
   }
 
   .bgm-capsule__actions {

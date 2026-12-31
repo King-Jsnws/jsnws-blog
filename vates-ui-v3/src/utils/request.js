@@ -82,6 +82,50 @@ export default {
     });
   },
 
+  put(url, params = {}, isAdmin = false) {
+    let config;
+    if (isAdmin) {
+      config = {
+        headers: {"Authorization": localStorage.getItem("adminToken")}
+      };
+    } else {
+      config = {
+        headers: {"Authorization": localStorage.getItem("userToken")}
+      };
+    }
+
+    return new Promise((resolve, reject) => {
+      axios
+        .put(url, params, config)
+        .then(res => {
+          resolve(res.data);
+        })
+        .catch(err => {
+          reject(err);
+        });
+    });
+  },
+
+  delete(url, params = {}, isAdmin = false) {
+    let headers;
+    if (isAdmin) {
+      headers = {"Authorization": localStorage.getItem("adminToken")};
+    } else {
+      headers = {"Authorization": localStorage.getItem("userToken")};
+    }
+
+    return new Promise((resolve, reject) => {
+      axios.delete(url, {
+        params: params,
+        headers: headers
+      }).then(res => {
+        resolve(res.data);
+      }).catch(err => {
+        reject(err);
+      });
+    });
+  },
+
   get(url, params = {}, isAdmin = false) {
     let headers;
     if (isAdmin) {

@@ -345,7 +345,8 @@ const ADMIN_ROLE_PATHS = {
   '/commentList': [1, 2, 5],
   '/treeHoleList': [1, 2, 5],
   '/barrageList': [1, 2, 5],
-  '/admin/chat': [1, 2, 5],
+  // 聊天室管理：服务端只允许站长与管理员，AI 站长无权限
+  '/admin/chat': [1, 2],
   '/friendList': [1, 2],
   '/sponsorList': [1, 2],
   '/changelogList': [1],
