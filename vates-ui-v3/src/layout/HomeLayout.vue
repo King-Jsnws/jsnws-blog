@@ -27,7 +27,7 @@
           <div class="sn-brand">
             <a class="sn-brand__link" href="/" aria-label="返回博客首页" @click.prevent="goNav('/')">
               <span class="sn-brand__avatar">
-                <img v-if="siteLogo && !logoError" :src="siteLogo" :alt="siteName" @error="logoError = true">
+                <img v-if="brandAvatar && !avatarError" :src="brandAvatar" :alt="siteName" @error="avatarError = true">
                 <span v-else class="sn-brand__initial">{{ siteInitial }}</span>
               </span>
               <span class="sn-brand__text">
@@ -277,7 +277,7 @@
            @keydown="onDrawerKeydown">
         <div class="sn-drawer__head">
           <span class="sn-brand__avatar sn-drawer__avatar">
-            <img v-if="siteLogo && !logoError" :src="siteLogo" :alt="siteName" @error="logoError = true">
+            <img v-if="brandAvatar && !avatarError" :src="brandAvatar" :alt="siteName" @error="avatarError = true">
             <span v-else class="sn-brand__initial">{{ siteInitial }}</span>
           </span>
           <span class="sn-drawer__names">
@@ -555,8 +555,8 @@
         searchResults: [],
         searchLoading: false,
         searchDone: false,
-        // 站点 LOGO 加载失败时回退文字站名，避免出现破图
-        logoError: false,
+        // 品牌头像加载失败时回退站名首字，避免出现破图
+        avatarError: false,
         navMobileQuery: null,
         navResizeObserver: null,
         // 导航头像 30px 居中在 60px 条内，底边约 57px；offset 32 让卡片顶边稳定落在条体下方
@@ -643,9 +643,9 @@
       navMenuItems() {
         this.$nextTick(() => this.settlePill(false))
       },
-      // 站点 LOGO 地址变更后重新尝试加载图片
-      siteLogo() {
-        this.logoError = false
+      // 品牌头像地址变更后重新尝试加载图片
+      brandAvatar() {
+        this.avatarError = false
       },
       // 头像呼吸光环：后台开关默认关闭，只有开启时才在 html 上挂类
       avatarGlowEnabled: {
@@ -842,12 +842,11 @@
         const title = Array.isArray(info.webTitle) ? info.webTitle.join('') : info.webTitle
         return this.$common.isEmpty(title) ? 'Vates' : title
       },
-      // 站点 LOGO：只使用后台「网站设置 → 站点 LOGO」（web_info.logo）；
-      // 未配置时模板回退文字站名，不再写死内置品牌图，保证后台改名/换 LOGO 后顶栏同步。
-      // 图片加载失败仍由 logoError 回退文字站名。
-      siteLogo() {
+      // 品牌头像：用后台「网站设置 → 站点头像」（web_info.avatar），
+      // 未配置时模板回退站名首字；不再使用站点 LOGO 与文字字标。
+      brandAvatar() {
         const info = this.$store.state.webInfo || {}
-        return this.$common.isEmpty(info.logo) ? '' : String(info.logo).trim()
+        return this.$common.isEmpty(info.avatar) ? '' : String(info.avatar).trim()
       },
       // 下拉卡片里代表当前登录用户：优先昵称，没有昵称时回退账号，不能沿用站长名称
       userDisplayName() {
@@ -1822,35 +1821,35 @@
   }
 
   .sn-brand__avatar {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
     flex-shrink: 0;
     display: grid;
     place-items: center;
-    border-radius: 12px;
-    padding: 1px;
+    border-radius: 50%;
+    padding: 0;
     background: rgba(255, 255, 255, 0.7);
-    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8);
     overflow: hidden;
     transition: transform 300ms var(--sn-ease-std);
   }
 
   .sn-brand__avatar img {
-    width: 30px;
-    height: 30px;
-    border-radius: 11px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
     object-fit: cover;
     display: block;
     transition: transform 500ms var(--sn-ease-std);
   }
 
   .sn-brand__initial {
-    width: 30px;
-    height: 30px;
-    border-radius: 11px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
     display: grid;
     place-items: center;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 800;
     color: #fff;
     background: linear-gradient(135deg, #38bdf8, #6366f1 60%, #f472b6);
