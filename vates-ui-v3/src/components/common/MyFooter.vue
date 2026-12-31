@@ -460,9 +460,10 @@
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    /* 总高预算：卡片 306.92 + 角色条 99.63 = 406.55，/music 外层 14/8 → 428.55 */
-    min-height: 306.95px;
+    /* 段落间距按参考站固定值，剩余空间由 intro 吸收，避免底部被撑空 */
+    justify-content: flex-start;
+    /* 卡片高按参考站 368.47（宽 700.8）；角色条 118.88 压 -19.27 后总高约 490 */
+    min-height: 368.47px;
     padding: 22.4px var(--sf-gutter) 16px;
     border: 1px solid var(--footerBorder, var(--cardBorder, rgba(13, 17, 21, .10)));
     border-radius: 18px;
@@ -478,9 +479,12 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    align-content: center;
+    /* 靠上排：签名贴卡片顶部，与参考站节奏一致；多余高度落在 activity 下方 */
+    align-content: start;
     gap: 4.8px;
     width: 100%;
+    /* 卡片高度按参考站固定，intro 吃掉多出来的空间 */
+    flex: 1 1 auto;
   }
 
   .sf-identity,
@@ -515,7 +519,11 @@
   /* ===== 签名：30.4 渐变字 + 手写 SVG 装饰 ===== */
   .sf-sign {
     position: relative;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* 参考站签名容器 159.89×52.28，这里用最小高度对齐节奏（不改字号） */
+    min-height: 52px;
     padding: 0 4px 6px;
     text-decoration: none;
     transform: rotate(-4deg) skew(-8deg);
@@ -680,7 +688,7 @@
     align-items: center;
     justify-content: center;
     gap: .6rem;
-    margin: 10px 0 8px;
+    margin: 16px 0 12px;
     color: var(--sf-star);
   }
 
@@ -703,6 +711,8 @@
     align-items: center;
     justify-content: center;
     gap: .13rem clamp(14.4px, 2.8cqi, 30.4px);
+    /* 参考站整行 32 高 */
+    min-height: 32px;
     font-size: max(.8rem, 12px);
     font-weight: 550;
     line-height: 19.2px;
@@ -741,7 +751,7 @@
     align-items: center;
     justify-content: center;
     gap: 3.2px;
-    margin-top: 3px;
+    margin-top: 5.6px;
     font-size: max(.74rem, 12px);
     line-height: 18px;
     color: var(--sf-muted);
@@ -786,12 +796,18 @@
   /* ===== ≤610 / ≤410 两档 ===== */
   @container (max-width: 610px) {
     .site-footer {
-      min-height: 306.27px;
+      /* 窄屏卡片高按参考站 344.58（宽度跟随容器） */
+      min-height: 344.58px;
       padding-block: 16.8px 11.9px;
     }
 
     .sf-sign-name {
       font-size: 20.3px;
+    }
+
+    .sf-sign {
+      /* 390 参考站签名容器高 34.87 */
+      min-height: 34.87px;
     }
 
     .sf-sign-orn {
@@ -813,7 +829,7 @@
     }
 
     .sf-divider {
-      margin-block: 8px 6px;
+      margin-block: 12px 8px;
     }
 
     /* 技术栈：3 列网格两行 */
@@ -835,7 +851,6 @@
     }
 
     .sf-legal {
-      margin-top: 6.2px;
       font-size: 11px;
     }
   }
