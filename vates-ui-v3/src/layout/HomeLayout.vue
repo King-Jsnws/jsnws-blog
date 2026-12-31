@@ -1677,11 +1677,14 @@
     padding-top: 8px;
   }
 
+  /* 导航外层直接复用页面容器：与内容列同宽同留白（1024/1440/1920 → 16 / 73.6 / 92.8） */
   .sn-header__inner {
     position: relative;
-    max-width: var(--sn-max);
+    width: 100%;
+    max-width: var(--ui-page-width);
     margin: 0 auto;
-    padding: 0 24px;
+    padding: 0 var(--ui-page-gutter);
+    box-sizing: border-box;
     pointer-events: none;
   }
 
@@ -2884,14 +2887,12 @@
     .sn-brand__title {
       font-size: 14px;
     }
-
-    .sn-header__inner {
-      padding: 0 18px;
-    }
   }
 
   @media (max-width: 1023px) {
+    /* 移动端不再跟随页面容器（窄屏 gutter 为 8px），保持原有 16px 边距 */
     .sn-header__inner {
+      max-width: 100%;
       padding: 0 16px;
     }
 
