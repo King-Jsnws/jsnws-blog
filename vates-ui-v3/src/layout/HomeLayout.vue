@@ -35,10 +35,6 @@
                 <span class="sn-brand__sub">VATES // 导航</span>
               </span>
             </a>
-            <span v-if="!navCompact" class="sn-channel" title="茶室在线">
-              <i class="sn-channel__dot" aria-hidden="true"></i>
-              <span class="sn-channel__code">在线</span>
-            </span>
           </div>
 
           <!-- 2) 主菜单胶囊：顺序与显隐由后台「导航管理」控制 -->
@@ -1898,47 +1894,6 @@
     }
   }
 
-  .sn-channel {
-    display: none;
-    align-items: center;
-    gap: 5px;
-    height: 25px;
-    padding: 0 9px;
-    border-radius: 12px;
-    background: var(--sn-btn-bg);
-    border: 1px solid var(--sn-btn-border);
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--sn-control-fg);
-    flex-shrink: 0;
-  }
-
-  .sn-channel__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #38bdf8;
-    animation: sn-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
-  }
-
-  .sn-channel__code {
-    font-family: var(--sn-mono);
-    font-size: 10px;
-    letter-spacing: 0.08em;
-  }
-
-  @keyframes sn-ping {
-    0% {
-      box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55);
-    }
-    70% {
-      box-shadow: 0 0 0 7px rgba(56, 189, 248, 0);
-    }
-    100% {
-      box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
-    }
-  }
-
   /* ---------------- 主菜单胶囊 ---------------- */
   .sn-menu {
     position: relative;
@@ -2256,28 +2211,61 @@
   }
 
   /* 登录区沿用旧版：40×40 圆形按钮 */
+  /* 液态玻璃登录按钮：半透明白 / 淡蓝渐变 + 毛玻璃 + 内高光，文字用主题蓝 */
   .login-circle {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 40px;
     height: 40px;
     padding: 0;
-    border: none;
+    border: 1px solid rgba(255, 255, 255, 0.72);
     border-radius: 50%;
-    background: var(--themeBackground);
-    color: var(--ui-accent-contrast);
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(219, 234, 254, 0.5) 46%, rgba(186, 230, 253, 0.42) 100%);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    backdrop-filter: blur(12px) saturate(1.4);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(186, 230, 253, 0.5),
+      0 6px 18px -8px rgba(14, 116, 198, 0.4);
+    color: var(--textBlue, #337ecc);
     font-size: var(--text-md);
-    font-weight: 400;
+    font-weight: 600;
     line-height: var(--leading-md);
+    letter-spacing: 0.02em;
     cursor: pointer;
-    transition: background 0.2s ease, box-shadow 0.2s ease;
+    transition: background 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, color 0.2s ease;
   }
 
+  /* 内侧顶部高光：一条弧形亮线，制造玻璃折射感 */
+  .login-circle::before {
+    content: '';
+    position: absolute;
+    inset: 2px 4px auto 4px;
+    height: 42%;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0));
+    pointer-events: none;
+  }
+
+  /* hover 只轻微提亮，不再切换成实心蓝底 */
   .login-circle:hover {
-    background: #337ecc;
-    /* 与头像 hover 同一套「浅色外发光」语言 */
-    box-shadow: 0 0 0 4px rgba(64, 158, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.9);
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(224, 242, 254, 0.62) 46%, rgba(191, 235, 255, 0.52) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(186, 230, 253, 0.6),
+      0 8px 22px -8px rgba(14, 116, 198, 0.5);
+  }
+
+  :global(html.dark) .login-circle {
+    border-color: rgba(125, 211, 252, 0.32);
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, rgba(56, 189, 248, 0.14) 50%, rgba(99, 102, 241, 0.16) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(56, 189, 248, 0.14),
+      0 8px 22px -10px rgba(0, 0, 0, 0.6);
+    color: #bfe6ff;
+  }
+
+  :global(html.dark) .login-circle:hover {
+    border-color: rgba(125, 211, 252, 0.5);
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.22) 0%, rgba(56, 189, 248, 0.2) 50%, rgba(99, 102, 241, 0.22) 100%);
   }
 
   /* 后台入口：完全沿用旧版导航项样式（透明底 + 12px 圆角 + 主题文字色） */
@@ -2847,10 +2835,6 @@
 
   /* ---------------- 断点适配 ---------------- */
   @media (min-width: 1280px) {
-    .sn-channel {
-      display: inline-flex;
-    }
-
     .sn-item {
       font-size: 12.5px;
       padding: 6px 8px;
