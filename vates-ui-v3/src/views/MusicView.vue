@@ -1916,6 +1916,9 @@
     overflow-x: hidden;
     /* 页脚卡片在深色唱片室背景上给一层淡淡冷色底，保证签名与统计在任意底图上都能读 */
     --footerSurface: rgba(6, 18, 38, 0.30);
+    /* 页脚卡片在深色唱片室背景上仍要像一张卡：给一层深色玻璃底 */
+    --footerCard: rgba(6, 18, 38, 0.55);
+    --footerBorder: rgba(226, 240, 255, 0.18);
     --favoriteBg: transparent;
     --cardBg: rgba(255, 255, 255, 0.10);
     --fontColor: #e6f3ff;
@@ -1949,7 +1952,7 @@
   }
 
   /* 深色唱片室背景上，签名与图标导航用冷白系，避免低对比 */
-  .mv-footer :deep(.sf-sign) {
+  .mv-footer :deep(.sf-sign-name) {
     background: linear-gradient(160deg, #cfe4ff 20%, #b8b2ff 90%);
     -webkit-background-clip: text;
     background-clip: text;
