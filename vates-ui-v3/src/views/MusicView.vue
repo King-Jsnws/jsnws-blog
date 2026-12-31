@@ -745,33 +745,16 @@
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
-    /* 单层全屏随机背景：底色 + cover 居中 + 不重复，任何比例的图都不会留缝 */
+    /* 单层全屏随机背景：底色 + cover 居中 + 不重复，任何比例的图都不会留缝；
+       不再盖整页深色渐变 / 暗角，背景图原样显示，可读性交给卡片自身底色与局部文字阴影 */
     background-color: #071226;
     background-position: center center;
     background-size: cover;
     background-repeat: no-repeat;
   }
 
-  .mv-bg::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    /* 三层压暗：顶部护住导航、中间护住卡片、底部护住页脚浅色文字，再叠一层暗角 */
-    background:
-      linear-gradient(180deg, rgba(4, 12, 30, 0.86) 0%, rgba(7, 22, 52, 0.74) 34%, rgba(6, 20, 46, 0.80) 70%, rgba(3, 10, 26, 0.94) 100%),
-      radial-gradient(118% 98% at 50% 40%, rgba(3, 10, 24, 0.06) 38%, rgba(2, 8, 20, 0.74) 100%);
-  }
-
   :global(html.dark) .mv-bg {
     background-color: #061224;
-  }
-
-  :global(html.dark) .mv-bg::after {
-    /* 深色主题沿用同一套压暗强度，避免主题切换后背景又变亮 */
-    background:
-      linear-gradient(180deg, rgba(4, 12, 30, 0.88) 0%, rgba(7, 22, 52, 0.78) 34%, rgba(6, 20, 46, 0.84) 70%, rgba(3, 10, 26, 0.95) 100%),
-      radial-gradient(118% 98% at 50% 40%, rgba(3, 10, 24, 0.08) 38%, rgba(2, 8, 20, 0.76) 100%);
   }
 
   .mv-wrap {
@@ -1767,16 +1750,26 @@
   }
 
   .mv-foot {
-    margin: 16px 0 0;
+    /* 只给这一行文字自己一条极淡的局部底衬：整页不再压暗，靠局部对比保证可读 */
+    width: fit-content;
+    margin: 16px auto 0;
+    padding: 7px 16px;
+    border-radius: 999px;
     font-size: 11.5px;
     text-align: center;
-    color: rgba(226, 240, 255, 0.9);
+    color: rgba(240, 249, 255, 0.94);
+    background: linear-gradient(180deg, rgba(6, 18, 38, 0.34), rgba(6, 18, 38, 0.44));
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   }
 
   /* 站点页脚：复用 MyFooter，但把它的主题变量在本页改成夜色玻璃配色（自定义属性可穿透 scoped） */
   .mv-footer {
     margin: 26px 0 0;
-    padding: 4px 0 0;
+    /* 页脚文字是浅色：只在页脚自身铺一条很淡的局部渐变，不再依赖整页压暗 */
+    padding: 14px 18px 8px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(6, 18, 38, 0.26), rgba(6, 18, 38, 0.44));
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
     max-width: 100%;
     box-sizing: border-box;
     overflow-x: hidden;
