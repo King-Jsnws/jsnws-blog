@@ -149,9 +149,10 @@
               <span class="sn-icon sn-icon--btn" v-html="icons.shield"></span>
             </button>
 
+            <!-- 登录区沿用旧版：未登录 40×40 圆形按钮；已登录 40px 头像 + 用户下拉卡片 -->
             <button v-if="$common.isEmpty($store.state.currentUser)"
                     type="button"
-                    class="sn-login"
+                    class="login-circle"
                     @click="$router.push({path: '/user'})">登录</button>
 
             <el-dropdown v-else
@@ -161,9 +162,9 @@
                          :hide-timeout="280"
                          :popper-options="navUserPopperOptions"
                          @visible-change="onAvatarCardVisibleChange">
-              <span class="sn-account identity-v-wrap">
-                <el-avatar ref="navAvatar" class="nav-avatar" :size="30" :src="userAvatar"
-                           :src-set="$avatar.srcSet(userAvatar, 30)" :alt="userName + '的头像'" fit="inherit"></el-avatar>
+              <span class="identity-v-wrap">
+                <el-avatar ref="navAvatar" class="nav-avatar" :size="40" :src="userAvatar"
+                           :src-set="$avatar.srcSet(userAvatar, 40)" :alt="userName + '的头像'" fit="inherit"></el-avatar>
               </span>
 
               <template #dropdown>
@@ -179,12 +180,6 @@
                   <div class="nav-user-item" @click="$router.push({path: '/user'})">
                     <el-icon class="nav-user-icon"><User /></el-icon>
                     <span>个人中心</span>
-                    <el-icon class="nav-user-arrow"><ArrowRight /></el-icon>
-                  </div>
-
-                  <div v-if="adminLoggedIn" class="nav-user-item" @click="goAdmin()">
-                    <el-icon class="nav-user-icon"><Monitor /></el-icon>
-                    <span>后台管理</span>
                     <el-icon class="nav-user-arrow"><ArrowRight /></el-icon>
                   </div>
 
@@ -366,15 +361,18 @@
             <span class="sn-icon" v-html="icons.house"></span>
             回到首页
           </button>
+
+          <!-- 登录区与桌面胶囊保持一致：未登录为 40×40 圆形按钮，已登录为 40px 头像 -->
           <button v-if="$common.isEmpty($store.state.currentUser)"
                   type="button"
-                  class="sn-drawer__btn sn-drawer__btn--primary"
+                  class="sn-drawer__circle"
+                  aria-label="登录"
                   @click="goNav('/user')">
-            <span class="sn-icon" v-html="icons['log-in']"></span>
-            登录
+            <span class="login-circle">登录</span>
           </button>
-          <button v-else type="button" class="sn-drawer__btn sn-drawer__btn--primary" @click="goNav('/user')">
-            <span class="sn-icon" v-html="icons.user"></span>
+          <button v-else type="button" class="sn-drawer__btn" @click="goNav('/user')">
+            <el-avatar class="nav-avatar sn-drawer__user-avatar" :size="40" :src="userAvatar"
+                       :src-set="$avatar.srcSet(userAvatar, 40)" :alt="userName + '的头像'" fit="inherit"></el-avatar>
             个人中心
           </button>
           <button v-if="!$common.isEmpty($store.state.currentUser)"
@@ -401,7 +399,7 @@
   import ThemeToggle from '../components/common/ThemeToggle.vue'
   import FloatingMusicPlayer from '../components/common/FloatingMusicPlayer.vue'
   import BackToTop from '../components/common/BackToTop.vue'
-  import { ArrowRight, Monitor, SwitchButton, User } from '@element-plus/icons-vue'
+  import { ArrowRight, SwitchButton, User } from '@element-plus/icons-vue'
 
   /* ============================================================
    * 导航栏目：与真实路由一一对应（规格 nav-ref/SPEC.md §6）
@@ -900,10 +898,6 @@
         const info = this.$store.state.webInfo || {}
         return this.$common.isEmpty(info.logo) ? '' : String(info.logo).trim()
       },
-      // 与导航折叠同一判断：移动端 LOGO 高度更小
-      isMobileLogo() {
-        return this.$common.mobile() || this.mobile
-      },
       // 下拉卡片里代表当前登录用户：优先昵称，没有昵称时回退账号，不能沿用站长名称
       userDisplayName() {
         const user = this.$store.state.currentUser || {}
@@ -974,14 +968,344 @@
         this.stripLoginQuery()
       },
 
-      smallMenu(data) {
-        this.$router.push(data)
-        this.toolbarDrawer = false
+      /* ---------------- 导航：滚动压缩 / 阅读进度 / 鼠标聚光 ---------------- */
+      onNavScroll() {
+        const root = document.documentElement
+        const y = window.scrollY || root.scrollTop || 0
+        this.navScrolled = y > 4
+        const max = root.scrollHeight - window.innerHeight
+        this.navProgress = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0
       },
 
-      smallMenuLogout() {
+      onBarPointerMove(event) {
+        if (event.pointerType && event.pointerType !== 'mouse') {
+          return
+        }
+        const bar = this.$refs.barRef
+        if (!bar) {
+          return
+        }
+        const rect = bar.getBoundingClientRect()
+        this.navSpot = {x: event.clientX - rect.left, y: event.clientY - rect.top, on: true}
+      },
+
+      onBarPointerLeave() {
+        this.navSpot = Object.assign({}, this.navSpot, {on: false})
+      },
+
+      /* ---------------- 导航：滑动高亮胶囊 ---------------- */
+      cellOf(key) {
+        if (!this.$refs.menuRef || !key) {
+          return null
+        }
+        return this.$refs.menuRef.querySelector('[data-nav-cell="' + key + '"]')
+      },
+
+      movePill(cell, animate = true) {
+        if (!cell || !this.$refs.pillRef) {
+          return
+        }
+        const next = {
+          width: cell.offsetWidth + 'px',
+          transform: 'translate3d(' + cell.offsetLeft + 'px, 0, 0)',
+          opacity: 1
+        }
+        if (!animate) {
+          this.$refs.pillRef.style.transition = 'none'
+          this.pillStyle = next
+          window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => {
+              if (this.$refs.pillRef) {
+                this.$refs.pillRef.style.transition = ''
+              }
+            })
+          })
+          return
+        }
+        this.pillStyle = next
+      },
+
+      // 无动画贴合当前项：首屏、字体就绪、导航配置变化、断点切换
+      settlePill(animate = false) {
+        if (this.navCompact) {
+          return
+        }
+        this.$nextTick(() => this.movePill(this.cellOf(this.navActiveKey), animate))
+      },
+
+      // 鼠标移出菜单：胶囊回落到当前路由对应项
+      resetPill() {
+        if (this.navCompact) {
+          return
+        }
+        this.movePill(this.cellOf(this.navActiveKey), true)
+      },
+
+      /* ---------------- 导航：下拉面板 ---------------- */
+      pad(value) {
+        return String(value).padStart(2, '0')
+      },
+
+      toggleMenu(key) {
+        this.openKey = this.openKey === key ? '' : key
+      },
+
+      onCellEnter(item, event) {
+        if (this.navCompact) {
+          return
+        }
+        if (event.pointerType && event.pointerType !== 'mouse') {
+          return
+        }
+        this.movePill(event.currentTarget, true)
+        // hover 即开：只有带下拉的栏目展开
+        this.openKey = item.children ? item.key : ''
+      },
+
+      onCellLeave(item, event) {
+        if (event.pointerType && event.pointerType !== 'mouse') {
+          return
+        }
+        if (item.children && this.openKey === item.key) {
+          this.openKey = ''
+        }
+      },
+
+      onCellFocusOut(item, event) {
+        if (event.currentTarget.contains(event.relatedTarget)) {
+          return
+        }
+        if (this.openKey === item.key) {
+          this.openKey = ''
+        }
+      },
+
+      onTriggerKeydown(item, event) {
+        if (event.key === 'ArrowDown' && item.children) {
+          event.preventDefault()
+          this.openKey = item.key
+          this.$nextTick(() => {
+            const cell = this.cellOf(item.key)
+            const first = cell ? cell.querySelector('[role="menuitem"]') : null
+            if (first) {
+              first.focus()
+            }
+          })
+        } else if (event.key === 'Escape') {
+          this.openKey = ''
+        }
+      },
+
+      onPanelKeydown(item, event) {
+        const nodes = Array.prototype.slice.call(event.currentTarget.querySelectorAll('[role="menuitem"]'))
+        if (!nodes.length) {
+          return
+        }
+        const index = nodes.indexOf(document.activeElement)
+        const focusAt = (i) => {
+          event.preventDefault()
+          nodes[(i + nodes.length) % nodes.length].focus()
+        }
+        if (event.key === 'ArrowDown') {
+          focusAt(index + 1)
+        } else if (event.key === 'ArrowUp') {
+          focusAt(index - 1)
+        } else if (event.key === 'Home') {
+          focusAt(0)
+        } else if (event.key === 'End') {
+          focusAt(nodes.length - 1)
+        } else if (event.key === 'Escape') {
+          event.stopPropagation()
+          const cell = this.cellOf(item.key)
+          const trigger = cell ? cell.querySelector('button') : null
+          this.openKey = ''
+          if (trigger) {
+            trigger.focus()
+          }
+        }
+      },
+
+      /* ---------------- 导航：移动端 Dock 与抽屉 ---------------- */
+      // Dock 与悬浮播放器同处底部：挂 body 类让播放器/返回顶部上移，避免互相遮挡
+      syncDockClass(compact) {
+        document.body.classList.toggle('sn-dock-on', !!compact)
+      },
+
+      onNavBreakpointChange(event) {
+        this.navCompact = event.matches
+        this.syncDockClass(this.navCompact)
+        if (!this.navCompact) {
+          this.closeDrawer()
+          this.settlePill(false)
+        }
+      },
+
+      openDrawer() {
+        this.drawerGroup = ''
+        this.drawerOpen = true
+        document.body.style.overflow = 'hidden'
+        this.$nextTick(() => {
+          if (this.$refs.drawerCloseRef) {
+            this.$refs.drawerCloseRef.focus()
+          }
+        })
+      },
+
+      closeDrawer() {
+        this.drawerOpen = false
+        document.body.style.overflow = ''
+        this.$nextTick(() => {
+          if (this.$refs.burgerRef) {
+            this.$refs.burgerRef.focus()
+          }
+        })
+      },
+
+      toggleDrawer() {
+        if (this.drawerOpen) {
+          this.closeDrawer()
+        } else {
+          this.openDrawer()
+        }
+      },
+
+      toggleDrawerGroup(key) {
+        this.drawerGroup = this.drawerGroup === key ? '' : key
+      },
+
+      onDrawerKeydown(event) {
+        if (event.key === 'Escape') {
+          event.stopPropagation()
+          this.closeDrawer()
+          return
+        }
+        if (event.key !== 'Tab' || !this.$refs.drawerRef) {
+          return
+        }
+        const nodes = Array.prototype.slice.call(
+          this.$refs.drawerRef.querySelectorAll('a[href], button:not([disabled])')
+        )
+        if (!nodes.length) {
+          return
+        }
+        const first = nodes[0]
+        const last = nodes[nodes.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      },
+
+      logoutFromDrawer() {
+        this.closeDrawer()
         this.logout()
-        this.toolbarDrawer = false
+      },
+
+      /* ---------------- 导航：跳转与站内搜索 ---------------- */
+      // 站内路由走 vue-router；茶室是独立应用，整页跳转
+      goNav(href) {
+        if (!href) {
+          return
+        }
+        this.openKey = ''
+        this.closeSearch()
+        this.drawerOpen = false
+        document.body.style.overflow = ''
+        if (href.indexOf('/chat') === 0) {
+          window.location.href = href
+          return
+        }
+        if (this.$route.path !== href) {
+          this.$router.push(href).catch(() => {})
+        }
+      },
+
+      toggleSearch() {
+        if (this.searchOpen) {
+          this.closeSearch()
+        } else {
+          this.openSearch()
+        }
+      },
+
+      openSearch() {
+        this.openKey = ''
+        this.searchOpen = true
+        this.$nextTick(() => {
+          if (this.$refs.searchInput) {
+            this.$refs.searchInput.focus()
+          }
+        })
+      },
+
+      closeSearch() {
+        if (this.searchOpen) {
+          this.searchOpen = false
+        }
+      },
+
+      // 站内搜索：沿用文章列表接口的 articleSearch 关键字
+      runSearch() {
+        const key = String(this.searchKey || '').trim()
+        if (!key) {
+          this.searchResults = []
+          this.searchDone = false
+          return
+        }
+        this.searchLoading = true
+        this.$http.post('/article/listArticle', {current: 1, size: 8, articleSearch: key})
+          .then((res) => {
+            const records = (res.data && res.data.records) || []
+            this.searchResults = records.map((item) => {
+              return {
+                href: '/article/' + (item.slug || item.id),
+                title: item.articleTitle || item.title || '未命名文章',
+                desc: item.createTime || ''
+              }
+            })
+            this.searchDone = true
+          })
+          .catch(() => {
+            this.searchResults = []
+            this.searchDone = true
+          })
+          .finally(() => {
+            this.searchLoading = false
+          })
+      },
+
+      /* ---------------- 全局关闭：点外部 / Esc ---------------- */
+      onDocumentPointerDown(event) {
+        const bar = this.$refs.barRef
+        if (this.openKey && bar && !bar.contains(event.target)) {
+          this.openKey = ''
+        }
+        const search = this.$refs.searchRef
+        const searchBtn = this.$refs.searchBtnRef
+        if (this.searchOpen && search && !search.contains(event.target)
+          && !(searchBtn && searchBtn.contains(event.target))) {
+          this.searchOpen = false
+        }
+      },
+
+      onDocumentKeydown(event) {
+        if (event.key !== 'Escape') {
+          return
+        }
+        if (this.searchOpen) {
+          this.searchOpen = false
+          return
+        }
+        if (this.openKey) {
+          this.openKey = ''
+          return
+        }
+        if (this.drawerOpen) {
+          this.closeDrawer()
+        }
       },
 
       goAdmin() {
@@ -989,7 +1313,8 @@
         allowAdminEntry()
         // 必须同标签页跳转：sessionStorage 不会随 window.open 的新标签页继承，
         // 新标签页里拿不到进入标记会被路由守卫打回首页（表现为点了没反应）
-        this.toolbarDrawer = false
+        this.drawerOpen = false
+        document.body.style.overflow = ''
         this.$router.push({path: '/admin'})
       },
 
@@ -1285,28 +1610,6 @@
             })
           })
       },
-      onScrollPage() {
-        this.scrollTop = document.documentElement.scrollTop || document.body.scrollTop
-        this.updateHeaderOnImage()
-      },
-      // 只在页面顶部、且头部下方确实压着背景图时启用蒙层；滚动后头部下方是正文卡片，不需要变白
-      updateHeaderOnImage() {
-        this.toolbarScrolled = window.scrollY > 4
-        if (window.scrollY > 8) {
-          this.headerOnImage = false
-          return
-        }
-        const images = document.querySelectorAll('.background-image-index, .poem-image, .login-bg, .message-background, .gallery-hero-image')
-        let overImage = false
-        for (const image of images) {
-          const rect = image.getBoundingClientRect()
-          if (rect.width > 0 && rect.height > 0 && rect.top <= 60 && rect.bottom > 0) {
-            overImage = true
-            break
-          }
-        }
-        this.headerOnImage = overImage
-      }
     }
   }
 </script>
