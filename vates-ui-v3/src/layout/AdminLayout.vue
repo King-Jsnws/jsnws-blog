@@ -35,7 +35,7 @@
   import AppSidebar from "../components/admin/Sidebar.vue";
   import { fetchWebInfo } from "../utils/siteInfo";
   import { resolveSiteName, resolveSiteTabTitle } from "../utils/siteBrand";
-  import { applyDocumentMeta } from "../utils/pageMeta";
+  import { applyDocumentMeta, applyFavicon } from "../utils/pageMeta";
   import pageMeta from "../assets/data/page-meta.json";
   import { getCurrentInstance } from "vue";
   import {
@@ -219,6 +219,8 @@
         .then((data) => {
           if (!this.$common.isEmpty(data)) {
             this.$store.commit("loadWebInfo", data);
+            // 头像可能刚从上一次缓存值换成新值，标签页图标同步一次
+            applyFavicon(data);
           }
         })
         .catch(() => {

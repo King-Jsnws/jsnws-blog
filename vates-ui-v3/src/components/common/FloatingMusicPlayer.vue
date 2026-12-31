@@ -1701,7 +1701,7 @@
 
     /* 窄屏文案区上限略收，仍能完整放下「00:02 · 10 字以内歌手名」 */
     .bgm-capsule__meta {
-      max-width: 176px;
+      max-width: 144px;
     }
 
     /* 窄屏保留歌手 / 时间副行（收起成纯唱片时再隐藏），否则手机上完全看不到曲目信息 */
@@ -1711,6 +1711,16 @@
 
     /* 「上箭头」与右侧 actions 里的展开按钮重复，窄屏省出这 28px 给文字 */
     .bgm-capsule__up {
+      display: none;
+    }
+
+    /* 窄屏也保留「收起为迷你唱片」按钮，否则手机上无法收成小唱片 */
+    .bgm-capsule__actions {
+      display: flex;
+      padding-left: 2px;
+    }
+
+    .bgm-capsule__actions .bgm-capsule__icon-btn:first-child {
       display: none;
     }
 

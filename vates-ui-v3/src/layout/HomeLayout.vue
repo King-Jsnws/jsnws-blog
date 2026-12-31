@@ -373,7 +373,7 @@
   import { pageOpenState } from '../utils/pageOpen'
   import { fetchWebInfo } from '../utils/siteInfo'
   import { afterFirstPaint } from '../utils/afterPaint'
-  import { applyDocumentMeta } from '../utils/pageMeta'
+  import { applyDocumentMeta, applyFavicon } from '../utils/pageMeta'
   import { mergeNavConfig } from '../utils/navOrder'
   import LoginDialog from '../components/common/LoginDialog.vue'
   import ThemeToggle from '../components/common/ThemeToggle.vue'
@@ -643,9 +643,10 @@
       navMenuItems() {
         this.$nextTick(() => this.settlePill(false))
       },
-      // 品牌头像地址变更后重新尝试加载图片
+      // 品牌头像地址变更后重新尝试加载图片；favicon 跟随头像（含 localStorage 旧值刷新为新值）
       brandAvatar() {
         this.avatarError = false
+        applyFavicon(this.$store.state.webInfo)
       },
       // 头像呼吸光环：后台开关默认关闭，只有开启时才在 html 上挂类
       avatarGlowEnabled: {
@@ -2081,21 +2082,19 @@
     transition: background-color 150ms var(--sn-ease-std);
   }
 
-  /* 与旧版 NavDropdown 一致：浅灰图标底，hover 换底色与文字色 */
+  /* 图标本身 24×24，不加底色块：行 hover 只给整行浅底 */
   .sn-card__icon {
     width: 24px;
     height: 24px;
     flex-shrink: 0;
     display: grid;
     place-items: center;
-    border-radius: 7px;
-    background: var(--panelIconBg);
+    background: transparent;
     color: var(--panelTextSecondary);
-    transition: background 0.18s ease, color 0.18s ease;
+    transition: color 0.18s ease;
   }
 
   .sn-card:hover .sn-card__icon {
-    background: var(--panelIconHoverBg);
     color: var(--panelText);
   }
 
@@ -2591,15 +2590,9 @@
   }
 
   .sn-drawer__avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 12px;
-  }
-
-  .sn-drawer__avatar img {
-    width: 32px;
-    height: 32px;
-    border-radius: 11px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
   }
 
   .sn-drawer__names {
