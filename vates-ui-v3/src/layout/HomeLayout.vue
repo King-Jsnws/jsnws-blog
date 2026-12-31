@@ -140,14 +140,15 @@
 
             <ThemeToggle class="sn-icon-btn sn-theme-toggle"/>
 
-            <button v-if="adminLoggedIn"
-                    type="button"
-                    class="sn-icon-btn"
-                    title="进入后台"
-                    aria-label="进入后台"
-                    @click="goAdmin()">
-              <span class="sn-icon sn-icon--btn" v-html="icons.shield"></span>
-            </button>
+            <!-- 管理员入口：与旧版一致，头像左侧的「后台」导航项 -->
+            <div v-if="adminLoggedIn" class="admin-entry" @click="goAdmin()">
+              <div class="nav-pill">
+                <svg class="admin-nav-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
+                  <path fill="currentColor" d="M544 768v128h192a32 32 0 1 1 0 64H288a32 32 0 1 1 0-64h192V768H192A128 128 0 0 1 64 640V256a128 128 0 0 1 128-128h640a128 128 0 0 1 128 128v384a128 128 0 0 1-128 128zM192 192a64 64 0 0 0-64 64v384a64 64 0 0 0 64 64h640a64 64 0 0 0 64-64V256a64 64 0 0 0-64-64z"/>
+                </svg>
+                <span>后台</span>
+              </div>
+            </div>
 
             <!-- 登录区沿用旧版：未登录 40×40 圆形按钮；已登录 40px 头像 + 用户下拉卡片 -->
             <button v-if="$common.isEmpty($store.state.currentUser)"
