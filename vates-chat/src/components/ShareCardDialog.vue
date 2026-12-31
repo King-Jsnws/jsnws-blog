@@ -1,5 +1,16 @@
 <template>
-  <el-dialog v-model="visible" title="分享卡片" width="440px" append-to-body class="share-dialog">
+  <el-dialog v-model="visible" width="480px" append-to-body class="share-dialog" :show-close="false">
+    <template #header>
+      <div class="share-head">
+        <div class="share-head__title">
+          <el-icon><Share /></el-icon>
+          <h2>分享卡片</h2>
+        </div>
+        <button type="button" class="share-head__close" aria-label="关闭" @click="visible = false">
+          <el-icon><Close /></el-icon>
+        </button>
+      </div>
+    </template>
     <div ref="cardRef" class="share-card">
       <div class="share-card__glow" />
       <header class="share-card__head">
@@ -107,7 +118,7 @@ function download() {
   const gradient = ctx.createLinearGradient(0, 0, width, height)
   gradient.addColorStop(0, '#e6f2ee')
   gradient.addColorStop(0.55, '#ffffff')
-  gradient.addColorStop(1, '#fdf2ff')
+  gradient.addColorStop(1, '#eef7e9')
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, width, height)
 
@@ -172,6 +183,46 @@ function wrapText(value, maxWidth, font) {
 </script>
 
 <style scoped>
+.share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.share-head__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.share-head__title .el-icon {
+  font-size: 17px;
+  color: var(--chat-accent);
+}
+
+.share-head__title h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--chat-text);
+}
+
+.share-head__close {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--chat-text-3);
+}
+
+.share-head__close:hover {
+  background: #f1f4f3;
+}
+
 .share-card {
   position: relative;
   overflow: hidden;

@@ -2,7 +2,7 @@
   <el-drawer
     v-model="visible"
     direction="rtl"
-    size="420px"
+    size="460px"
     :with-header="false"
     class="drawer-plain thread-drawer"
     @closed="onClosed"
@@ -192,7 +192,7 @@ async function send() {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #fff;
+  background: #fbfcfc;
 }
 
 .thread-head {
@@ -200,7 +200,9 @@ async function send() {
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  padding: 20px 20px 14px;
+  padding: 18px 18px 13px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--chat-border);
 }
 
@@ -208,11 +210,18 @@ async function send() {
   margin: 0 0 3px;
   font-size: 15px;
   font-weight: 650;
+  color: var(--chat-text);
 }
 
 .thread-head span {
-  font-size: 11px;
-  color: #9aa2b4;
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--chat-accent-soft);
+  font-size: 10px;
+  color: var(--chat-accent);
 }
 
 .thread-close {
@@ -221,14 +230,14 @@ async function send() {
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: #8b94a8;
+  color: var(--chat-text-3);
   display: grid;
   place-items: center;
   font-size: 14px;
 }
 
 .thread-close:hover {
-  background: #f1f3fa;
+  background: #f1f4f3;
 }
 
 .thread-loading {
@@ -238,7 +247,7 @@ async function send() {
   gap: 7px;
   padding: 40px 20px;
   font-size: 12px;
-  color: #9aa2b4;
+  color: var(--chat-text-3);
 }
 
 .thread-scroll {
@@ -250,7 +259,8 @@ async function send() {
 
 .thread-root {
   padding-bottom: 4px;
-  background: linear-gradient(180deg, #fbfbff, #fff);
+  background: #fff;
+  border-bottom: 1px solid var(--chat-border);
 }
 
 .thread-label {
@@ -259,7 +269,7 @@ async function send() {
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #9d95e8;
+  color: var(--chat-accent);
   text-transform: uppercase;
 }
 
@@ -269,7 +279,7 @@ async function send() {
   gap: 10px;
   padding: 14px 20px;
   font-size: 10.5px;
-  color: #a2aabc;
+  color: var(--chat-text-3);
 }
 
 .thread-divider::before,
@@ -277,14 +287,14 @@ async function send() {
   content: '';
   height: 1px;
   flex: 1;
-  background: #eef0f7;
+  background: #eef2f0;
 }
 
 .thread-composer {
   flex-shrink: 0;
-  padding: 10px 14px 14px;
+  padding: 10px 16px 14px;
   border-top: 1px solid var(--chat-border);
-  background: #fcfcff;
+  background: rgba(255, 255, 255, 0.92);
 }
 
 .thread-reply-tip {
@@ -293,18 +303,18 @@ async function send() {
   gap: 6px;
   margin-bottom: 7px;
   font-size: 10.5px;
-  color: #7a849a;
+  color: var(--chat-text-3);
 }
 
 .thread-reply-tip b {
-  color: #5560a8;
+  color: var(--chat-accent);
 }
 
 .thread-reply-tip button {
   margin-left: auto;
   border: none;
   background: transparent;
-  color: #98a1b4;
+  color: var(--chat-text-3);
   display: grid;
   place-items: center;
 }
@@ -318,6 +328,6 @@ async function send() {
 
 .thread-actions span {
   font-size: 10px;
-  color: #a7aec0;
+  color: #a3aeab;
 }
 </style>
