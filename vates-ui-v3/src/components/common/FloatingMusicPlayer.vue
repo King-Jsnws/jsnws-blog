@@ -260,7 +260,7 @@
                 @click="openDeck">
           <span class="bgm-capsule__title">{{ track.title }}</span>
           <span class="bgm-capsule__sub">
-            <span class="bgm-eq" aria-hidden="true">
+            <span v-if="playing" class="bgm-eq" aria-hidden="true">
               <i v-for="(level, i) in capsuleLevels"
                  :key="i"
                  :style="{ transform: 'scaleY(' + level + ')' }"></i>
@@ -281,10 +281,10 @@
             </svg>
           </button>
           <button type="button"
-                  class="bgm-capsule__icon-btn"
+                  class="bgm-capsule__icon-btn bgm-capsule__collapse"
                   title="缩短隐藏文字，仅保留小唱片"
                   aria-label="缩短为迷你唱片"
-                  @click="collapseToPuck">
+                  @click.stop="collapseToPuck">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m9 18 6-6-6-6"></path>
@@ -1346,9 +1346,8 @@
   .bgm-capsule {
     position: relative;
     /* 文字区要放得下「00:02 · 3–10 字歌手名」，只有超长歌手名 / 超长标题才走省略号 */
-    /* 未播放 / 暂停 / 播放三态统一宽度，min-width 兜底避免被内容或外部规则压窄 */
+    /* 未播放 / 暂停 / 播放三态统一宽度；puck 收起态由 .is-puck 单独覆盖为 78px */
     width: 292px;
-    min-width: 292px;
     height: 54px;
     overflow: hidden;
     border-radius: 16px;
