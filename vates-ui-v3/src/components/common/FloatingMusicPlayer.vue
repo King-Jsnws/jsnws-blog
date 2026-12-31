@@ -269,18 +269,6 @@
           </span>
         </button>
 
-        <button v-if="mode !== 'puck'"
-                type="button"
-                class="bgm-capsule__up"
-                title="展开播放器面板"
-                aria-label="展开播放器面板"
-                @click="openDeck">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m18 15-6-6-6 6"></path>
-          </svg>
-        </button>
-
         <div v-if="mode !== 'puck'" class="bgm-capsule__actions">
           <button type="button"
                   class="bgm-capsule__icon-btn"
@@ -489,6 +477,8 @@
         { deep: true }
       )
       this.syncSharedState()
+      // 首屏即把 <audio> 音量对齐到 UI（默认 45%），避免未点播放前元素音量为 1
+      this.$nextTick(() => this.applyVolume())
     },
 
     beforeUnmount() {
@@ -713,7 +703,8 @@
         }
         const ctx = new AudioCtx()
         const master = ctx.createGain()
-        master.gain.value = 0.75 * (this.muted ? 0 : this.volume / 100)
+        // 固定预留增益：音量统一交给 audio.volume，保证 UI 与元素音量始终一致
+        master.gain.value = 0.75
         const peak = ctx.createBiquadFilter()
         peak.type = 'peaking'
         peak.frequency.value = 1000
@@ -758,8 +749,8 @@
           this.mediaSource = this.graph.ctx.createMediaElementSource(audio)
           this.mediaSource.connect(this.graph.master)
           this.mediaSourceBound = true
-          audio.volume = 1
-          audio.muted = false
+          // 绑定后不要把元素音量改成 1：保持与滑块一致（修复首播满音量）
+          this.applyVolume()
         } catch (e) {
           // 已被绑定过则直接复用现有链路
         }
@@ -794,13 +785,8 @@
           if (audio.getAttribute('src') !== track.audioUrl) {
             audio.src = track.audioUrl
           }
-          if (graph) {
-            audio.volume = 1
-            audio.muted = false
-          } else {
-            audio.volume = this.volume / 100
-            audio.muted = this.muted
-          }
+          // 每次播放前按 UI 状态同步元素音量，首播也不会满音量
+          this.applyVolume()
           try {
             await audio.play()
             this.playing = true
@@ -966,25 +952,21 @@
       },
 
       applyVolume() {
-        const ratio = this.muted ? 0 : this.volume / 100
-        if (this.graph) {
-          const now = this.graph.ctx.currentTime
-          try {
-            this.graph.master.gain.setTargetAtTime(ratio * 0.75, now, 0.02)
-          } catch (e) {
-            this.graph.master.gain.value = ratio * 0.75
-          }
-          const audio = this.$refs.audio
-          if (audio) {
-            audio.volume = 1
-            audio.muted = false
-          }
-          return
-        }
+        const ratio = this.volume / 100
+        const silent = this.muted || this.volume === 0
+        // 立即写元素音量，不走 requestAnimationFrame / 定时器；UI 与 audio.volume 始终一致
         const audio = this.$refs.audio
         if (audio) {
           audio.volume = ratio
-          audio.muted = this.muted
+          audio.muted = silent
+        }
+        // 图形链上 master 只保留固定预留增益，避免与元素音量叠加成两套音量
+        if (this.graph) {
+          try {
+            this.graph.master.gain.value = 0.75
+          } catch (e) {
+            // 上下文已关闭时忽略
+          }
         }
       },
 
