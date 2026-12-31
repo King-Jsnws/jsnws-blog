@@ -265,7 +265,7 @@
                  :key="i"
                  :style="{ transform: 'scaleY(' + level + ')' }"></i>
             </span>
-            <span class="bgm-capsule__time">冬日 BGM</span>
+            <span class="bgm-capsule__time">{{ capsuleSubText }}</span>
           </span>
         </button>
 
@@ -427,6 +427,15 @@
 
       currentText() {
         return this.formatTime(this.currentTime)
+      },
+
+      // 胶囊副行：未播放只显示歌手；播放中显示「当前时间 · 歌手」（时间沿用 currentText）
+      capsuleSubText() {
+        const artist = (this.track && this.track.artist) || ''
+        if (!this.playing) {
+          return artist
+        }
+        return artist ? this.currentText + ' · ' + artist : this.currentText
       },
 
       durationText() {
@@ -1354,7 +1363,8 @@
   /* —— 胶囊 / 纯唱片 —— */
   .bgm-capsule {
     position: relative;
-    width: 193px;
+    /* 副行要放得下「00:01 · 歌手名」，193px 时文字区只剩 60px 会被省略号截断 */
+    width: 226px;
     height: 54px;
     overflow: hidden;
     border-radius: 16px;
@@ -1680,18 +1690,29 @@
 
   @media (max-width: 639px) {
     .bgm-capsule {
-      width: auto;
-      min-width: 82px;
+      width: 210px;
+      min-width: 210px;
       height: 50px;
     }
 
+    /* 窄屏保留歌手 / 时间副行（收起成纯唱片时再隐藏），否则手机上完全看不到曲目信息 */
     .bgm-capsule__meta {
+      display: flex;
+    }
+
+    /* 「上箭头」与右侧 actions 里的展开按钮重复，窄屏省出这 28px 给文字 */
+    .bgm-capsule__up {
       display: none;
     }
 
     .bgm-capsule.is-puck {
       width: 78px;
+      min-width: 78px;
       height: 54px;
+    }
+
+    .bgm-capsule.is-puck .bgm-capsule__meta {
+      display: none;
     }
   }
 
