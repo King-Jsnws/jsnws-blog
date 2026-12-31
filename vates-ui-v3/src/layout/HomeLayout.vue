@@ -3122,6 +3122,49 @@
     }
   }
 
+  /* ===== 导航焦点样式：去掉浏览器默认的黑色方框 =====
+     鼠标 hover / 点击不出框，只保留现有浅底高亮；
+     键盘（Tab）操作改用 2px 主题蓝描边，仍然可见可辨 */
+  .sn-bar a,
+  .sn-bar button,
+  .sn-panel a,
+  .sn-panel button,
+  .sn-drawer a,
+  .sn-drawer button,
+  .nav-user-popper a,
+  .nav-user-popper button,
+  .nav-user-popper .nav-user-item,
+  .nav-user-popper .identity-v-wrap {
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .sn-bar a:focus,
+  .sn-bar button:focus,
+  .sn-panel a:focus,
+  .sn-panel button:focus,
+  .sn-drawer a:focus,
+  .sn-drawer button:focus,
+  .nav-user-popper a:focus,
+  .nav-user-popper button:focus,
+  .nav-user-popper .nav-user-item:focus {
+    outline: none;
+    box-shadow: none;
+  }
+
+  .sn-bar a:focus-visible,
+  .sn-bar button:focus-visible,
+  .sn-panel a:focus-visible,
+  .sn-panel button:focus-visible,
+  .sn-drawer a:focus-visible,
+  .sn-drawer button:focus-visible,
+  .nav-user-popper a:focus-visible,
+  .nav-user-popper button:focus-visible,
+  .nav-user-popper .nav-user-item:focus-visible {
+    outline: 2px solid var(--textBlue, #0284c7);
+    outline-offset: 2px;
+  }
+
   /* 网站灰度遮罩：用 backdrop-filter 去色，避免 filter 影响页面内 fixed 背景定位 */
   .site-gray-overlay {
     position: fixed;

@@ -112,125 +112,143 @@
           </div>
         </div>
 
-        <!-- 底部传输条 -->
+        <!-- 底部播放条：按 makicat TRANSPORT.md 规格重排（行 1 进度，行 2 三组 space-between） -->
         <footer class="mv-transport">
-          <div class="mv-seek-row">
-            <span class="mv-time">{{ currentText }}</span>
-            <input class="mv-seek"
-                   type="range"
-                   min="0"
-                   max="100"
-                   step="0.1"
-                   :value="percent"
-                   :style="{ '--seek': percent + '%' }"
-                   aria-label="播放进度"
-                   @input="onSeek">
-            <span class="mv-time">{{ durationText }}</span>
-          </div>
-
-          <div class="mv-ctrl-row">
-            <div class="mv-now">
-              <span class="mv-now-cover">
-                <img v-if="track.cover" :src="track.cover" :alt="track.title">
-              </span>
-              <span class="mv-now-meta">
-                <span class="mv-now-name">{{ track.title }}</span>
-                <span class="mv-now-artist">{{ track.artist }}</span>
-              </span>
-            </div>
-
-            <button type="button"
-                    class="mv-ghost"
-                    :class="{ 'is-on': liked }"
-                    :title="liked ? '取消收藏' : '收藏'"
-                    :aria-label="liked ? '取消收藏' : '收藏'"
-                    @click="toggleLike">
-              <svg viewBox="0 0 24 24" width="17" height="17" :fill="liked ? 'currentColor' : 'none'"
-                   stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20.8 5.9a5.2 5.2 0 0 0-7.4 0L12 7.3l-1.4-1.4a5.2 5.2 0 1 0-7.4 7.4L12 22l8.8-8.7a5.2 5.2 0 0 0 0-7.4z"/>
-              </svg>
-            </button>
-
-            <!-- 歌词显示开关：收起时右栏改为占位 -->
-            <button type="button"
-                    class="mv-ghost mv-ghost--word"
-                    :class="{ 'is-on': !lyricsVisible }"
-                    :title="lyricsVisible ? '收起歌词' : '展开歌词'"
-                    :aria-label="lyricsVisible ? '收起歌词' : '展开歌词'"
-                    @click="toggleLyrics">
-              词
-            </button>
-
-            <button type="button"
-                    class="mv-ghost"
-                    :class="{ 'is-on': repeatOne }"
-                    :title="repeatOne ? '关闭单曲循环' : '单曲循环'"
-                    aria-label="单曲循环"
-                    @click="repeatOne = !repeatOne">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
-                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4 9V7.5A2.5 2.5 0 0 1 6.5 5H19"/>
-                <path d="M16.5 2.5 19 5l-2.5 2.5"/>
-                <path d="M20 15v1.5A2.5 2.5 0 0 1 17.5 19H5"/>
-                <path d="M7.5 21.5 5 19l2.5-2.5"/>
-              </svg>
-            </button>
-
-            <button type="button" class="mv-ghost" title="上一首" aria-label="上一首" @click="prev">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
-                <rect x="5" y="5" width="2.4" height="14" rx="1"/>
-                <path d="M19 5v14L9 12z"/>
-              </svg>
-            </button>
-
-            <button type="button"
-                    class="mv-play"
-                    :aria-label="playing ? '暂停' : '播放'"
-                    :title="playing ? '暂停' : '播放'"
-                    @click="toggle">
-              <svg v-if="playing" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-                <rect x="7" y="5" width="4" height="14" rx="1.2"/>
-                <rect x="13" y="5" width="4" height="14" rx="1.2"/>
-              </svg>
-              <svg v-else viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-                <polygon points="7 4 20 12 7 20 7 4"/>
-              </svg>
-            </button>
-
-            <button type="button" class="mv-ghost" title="下一首" aria-label="下一首" @click="next">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
-                <rect x="16.6" y="5" width="2.4" height="14" rx="1"/>
-                <path d="M5 5v14l10-7z"/>
-              </svg>
-            </button>
-
-            <div class="mv-eq" :class="{ 'is-playing': playing }" aria-hidden="true">
-              <i v-for="n in 16" :key="n" :style="{ '--i': n }"></i>
-            </div>
-
-            <div class="mv-volume">
-              <span class="mv-vol-icon" aria-hidden="true">
-                <svg v-if="!muted && volumeValue > 0" viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-                  <path d="M4 9.5h3L11.5 6v12L7 14.5H4z"/>
-                  <path d="M14.6 9.2a4 4 0 0 1 0 5.6M17 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor"
-                        stroke-width="1.6" stroke-linecap="round"/>
-                </svg>
-                <svg v-else viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
-                  <path d="M4 9.5h3L11.5 6v12L7 14.5H4z"/>
-                  <path d="M14.5 9.5l3.5 5M18 9.5l-3.5 5" fill="none" stroke="currentColor"
-                        stroke-width="1.6" stroke-linecap="round"/>
-                </svg>
-              </span>
-              <input class="mv-vol-range"
+          <!-- 行 1：左右时间 40 + 轨道（填充 / 圆点 / 透明 range） -->
+          <div class="mv-progress">
+            <span class="mv-progress__time">{{ currentText }}</span>
+            <div class="mv-progress__wrap">
+              <div class="mv-progress__track">
+                <div class="mv-progress__fill" :style="{ width: percent + '%' }"></div>
+              </div>
+              <span class="mv-progress__thumb" :style="{ left: 'calc(' + percent + '% - 6px)' }"></span>
+              <input class="mv-progress__range"
                      type="range"
                      min="0"
                      max="100"
-                     step="1"
-                     :value="volumeValue"
-                     :style="{ '--vol': volumeValue + '%' }"
-                     aria-label="音量"
-                     @input="onVolume">
-              <span class="mv-vol-num">{{ volumeValue }}%</span>
+                     step="0.1"
+                     :value="percent"
+                     aria-label="播放进度条"
+                     @input="onSeek">
+            </div>
+            <span class="mv-progress__time mv-progress__time--right">{{ durationText }}</span>
+          </div>
+
+          <!-- 行 2：左组（封面 / 歌名歌手 / 收藏 32 / 词 32） → 控制组 → 右组（频谱 124×26 + 音量胶囊 278×34） -->
+          <div class="mv-controls-row">
+            <div class="mv-meta">
+              <span class="mv-meta__cover">
+                <img v-if="track.cover" :src="track.cover" :alt="track.title">
+              </span>
+              <span class="mv-meta__text">
+                <span class="mv-meta__title">{{ track.title }}</span>
+                <span class="mv-meta__artist">{{ track.artist }}</span>
+              </span>
+
+              <button type="button"
+                      class="mv-btn mv-btn--sm"
+                      :class="{ 'is-on': liked }"
+                      :title="liked ? '取消收藏' : '收藏'"
+                      :aria-label="liked ? '取消收藏歌曲' : '红心收藏歌曲'"
+                      @click="toggleLike">
+                <svg viewBox="0 0 24 24" width="16" height="16" :fill="liked ? 'currentColor' : 'none'"
+                     stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20.8 5.9a5.2 5.2 0 0 0-7.4 0L12 7.3l-1.4-1.4a5.2 5.2 0 1 0-7.4 7.4L12 22l8.8-8.7a5.2 5.2 0 0 0 0-7.4z"/>
+                </svg>
+              </button>
+
+              <!-- 歌词显示开关：收起时右栏改为占位（参考站没有这个键，按原功能保留成同尺寸小键） -->
+              <button type="button"
+                      class="mv-btn mv-btn--sm mv-btn--word"
+                      :class="{ 'is-on': !lyricsVisible }"
+                      :title="lyricsVisible ? '收起歌词' : '展开歌词'"
+                      :aria-label="lyricsVisible ? '收起歌词' : '展开歌词'"
+                      @click="toggleLyrics">
+                词
+              </button>
+            </div>
+
+            <div class="mv-controls">
+              <button type="button"
+                      class="mv-btn"
+                      :class="{ 'is-on': repeatOne }"
+                      :title="repeatOne ? '关闭单曲循环' : '单曲循环'"
+                      aria-label="切换播放模式"
+                      @click="repeatOne = !repeatOne">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 9V7.5A2.5 2.5 0 0 1 6.5 5H19"/>
+                  <path d="M16.5 2.5 19 5l-2.5 2.5"/>
+                  <path d="M20 15v1.5A2.5 2.5 0 0 1 17.5 19H5"/>
+                  <path d="M7.5 21.5 5 19l2.5-2.5"/>
+                </svg>
+              </button>
+
+              <button type="button" class="mv-btn" title="上一首" aria-label="上一首" @click="prev">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                  <rect x="5" y="5" width="2.4" height="14" rx="1"/>
+                  <path d="M19 5v14L9 12z"/>
+                </svg>
+              </button>
+
+              <button type="button"
+                      class="mv-play"
+                      :aria-label="playing ? '暂停' : '开始播放'"
+                      :title="playing ? '暂停' : '播放'"
+                      @click="toggle">
+                <svg v-if="playing" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                  <rect x="7" y="5" width="4" height="14" rx="1.2"/>
+                  <rect x="13" y="5" width="4" height="14" rx="1.2"/>
+                </svg>
+                <svg v-else viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                  <polygon points="7 4 20 12 7 20 7 4"/>
+                </svg>
+              </button>
+
+              <button type="button" class="mv-btn" title="下一首" aria-label="下一首" @click="next">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                  <rect x="16.6" y="5" width="2.4" height="14" rx="1"/>
+                  <path d="M5 5v14l10-7z"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="mv-row-right">
+              <!-- 频谱：canvas 定宽 124×26（24 条 / 宽 4 / 间距 1 / 单色 #38bdf8），<1280 隐藏 -->
+              <canvas ref="spectrumRef" class="mv-spectrum" width="140" height="28" aria-hidden="true"></canvas>
+
+              <div class="mv-volume" title="拖动、点击 ± 或滚动滚轮精确调节音量（1% 步进）">
+                <button type="button" class="mv-vol-mute" :aria-label="muted ? '取消静音' : '静音'" @click="toggleMute">
+                  <svg v-if="!muted && volumeValue > 0" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                    <path d="M4 9.5h3L11.5 6v12L7 14.5H4z"/>
+                    <path d="M14.6 9.2a4 4 0 0 1 0 5.6M17 7a7 7 0 0 1 0 10" fill="none" stroke="currentColor"
+                          stroke-width="1.6" stroke-linecap="round"/>
+                  </svg>
+                  <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                    <path d="M4 9.5h3L11.5 6v12L7 14.5H4z"/>
+                    <path d="M14.5 9.5l3.5 5M18 9.5l-3.5 5" fill="none" stroke="currentColor"
+                          stroke-width="1.6" stroke-linecap="round"/>
+                  </svg>
+                </button>
+                <button type="button" class="mv-vol-btn" aria-label="音量减 1%" @click="nudgeVolume(-1)">−</button>
+                <div class="mv-vol-slide">
+                  <div class="mv-vol-track">
+                    <div class="mv-vol-fill" :style="{ width: volumeValue + '%' }"></div>
+                  </div>
+                  <span class="mv-vol-thumb" :style="{ left: 'calc(' + volumeValue + '% - 6px)' }"></span>
+                  <input class="mv-progress__range"
+                         type="range"
+                         min="0"
+                         max="100"
+                         step="1"
+                         :value="volumeValue"
+                         aria-label="拖动、点击 ± 或滚动滚轮精确调节音量（1% 步进）"
+                         @input="onVolume"
+                         @wheel.prevent="nudgeVolume($event.deltaY < 0 ? 1 : -1)">
+                </div>
+                <button type="button" class="mv-vol-btn" aria-label="音量加 1%" @click="nudgeVolume(1)">＋</button>
+                <span class="mv-vol-pct">{{ volumeValue }}%</span>
+              </div>
             </div>
           </div>
         </footer>
@@ -391,6 +409,9 @@
 
     created() {
       this.bgRaf = null
+      this.spectrumRaf = null
+      // 频谱柱高（24 条）在 4–18 之间平滑扰动，暂停时回落到 4
+      this.spectrumLevels = new Array(24).fill(4)
       this.resolveBackground()
     },
 
@@ -402,12 +423,17 @@
       // 首次渲染后把歌词定位到垂直中心
       this.$nextTick(() => this.centerActiveLyric())
       this.startBackgroundDrift()
+      this.$nextTick(() => this.syncSpectrum())
     },
 
     beforeUnmount() {
       document.body.classList.remove('music-page-active')
       document.documentElement.classList.remove('music-page-active')
       this.stopBackgroundDrift()
+      if (this.spectrumRaf) {
+        cancelAnimationFrame(this.spectrumRaf)
+        this.spectrumRaf = null
+      }
     },
 
     computed: {
@@ -531,6 +557,13 @@
     },
 
     watch: {
+      // 播放态切换：频谱随之启停（暂停时柱高回落到 4）
+      playing: {
+        handler() {
+          this.syncSpectrum()
+        }
+      },
+
       // 站点信息在 HomeLayout 里异步写入 store，比本页 created 晚：
       // 首次访问时 created 只拿到缓存（可能为空），等随机背景池落地后再选一次
       backgroundPool: {
@@ -730,6 +763,67 @@
         if (player) {
           player.setVolumeValue(Number(event.target.value) || 0)
         }
+      },
+
+      // 音量 ±1%（按钮 / 滚轮），与滑块共用同一个 controller 写入
+      nudgeVolume(delta) {
+        const player = bgmController()
+        if (player) {
+          const next = Math.min(100, Math.max(0, Number(this.volumeValue) + delta))
+          player.setVolumeValue(next)
+        }
+      },
+
+      toggleMute() {
+        const player = bgmController()
+        if (player) {
+          player.toggleMute()
+        }
+      },
+
+      // 频谱：canvas 定宽 124×26，24 条、宽 4、间距 1、单色 #38bdf8，播放时逐帧扰动
+      drawSpectrum() {
+        const canvas = this.$refs.spectrumRef
+        if (!canvas) {
+          return
+        }
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          return
+        }
+        const BARS = 24
+        const BAR_W = 4
+        const GAP = 1
+        const height = canvas.height
+        ctx.clearRect(0, 0, canvas.width, height)
+        ctx.fillStyle = 'rgba(56, 189, 248, .85)'
+        for (let i = 0; i < BARS; i += 1) {
+          const level = this.spectrumLevels[i] || 4
+          ctx.fillRect(i * (BAR_W + GAP), height - level, BAR_W, level)
+        }
+      },
+
+      tickSpectrum() {
+        this.spectrumLevels = this.spectrumLevels.map((level) => {
+          const target = 4 + Math.random() * 14
+          return level + (target - level) * 0.3
+        })
+        this.drawSpectrum()
+        this.spectrumRaf = requestAnimationFrame(this.tickSpectrum)
+      },
+
+      // 播放态才跑 rAF；暂停时把柱高回落到 4 并停表
+      syncSpectrum() {
+        if (this.spectrumRaf) {
+          cancelAnimationFrame(this.spectrumRaf)
+          this.spectrumRaf = null
+        }
+        if (this.playing) {
+          this.tickSpectrum()
+          return
+        }
+        this.spectrumLevels = this.spectrumLevels.map(() => 4)
+        this.drawSpectrum()
       },
 
       seekToLyric(line) {
@@ -1361,165 +1455,230 @@
   }
 
   /* ===== 传输条 ===== */
+  /* 播放条容器：贴面板内边、只留上描边，底部圆角由自身裁出（规格：padding 16/36/20） */
   .mv-transport {
-    margin-top: 26px;
-    padding: 14px 18px 16px;
-    border: 1px solid rgba(255, 255, 255, 0.9);
-    border-radius: 22px;
+    margin: 26px -32px -32px;
+    padding: 16px 36px 20px;
+    border: 0;
+    border-top: 1px solid rgba(125, 211, 252, 0.25);
+    border-radius: 0 0 35px 35px;
     background: rgba(255, 255, 255, 0.58);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    overflow: hidden;
   }
 
   :global(html.dark .mv-transport) {
-    border-color: var(--mv-border-soft);
+    border-top-color: var(--mv-border-soft);
     background: var(--mv-panel-2);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 
-  .mv-seek-row {
+  /* —— 行 1：左右时间 40×17 + 轨道 6 / 填充三段渐变 / 圆点 12 / 透明 range —— */
+  .mv-progress {
     display: flex;
     align-items: center;
     gap: 12px;
+    margin-bottom: 16px;
   }
 
-  .mv-time {
+  .mv-progress__time {
+    flex: 0 0 40px;
+    width: 40px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 11px;
+    font-weight: 600;
+    line-height: 17px;
+    color: #5a7fa3;
     font-variant-numeric: tabular-nums;
-    color: #0369a1;
-    white-space: nowrap;
   }
 
-  .mv-seek {
+  .mv-progress__time--right {
+    text-align: right;
+  }
+
+  .mv-progress__wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    height: 16px;
+    min-width: 0;
+  }
+
+  .mv-progress__track {
+    height: 6px;
+    width: 100%;
+    border-radius: 999px;
+    background: rgba(12, 74, 110, 0.10);
+    overflow: hidden;
+  }
+
+  .mv-progress__fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(to right, #38bdf8 0%, #67e8f9 50%, #f472b6 100%);
+  }
+
+  .mv-progress__thumb {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: #38bdf8;
+    box-shadow: 0 4px 6px -1px rgba(56, 189, 248, 0.5);
+    pointer-events: none;
+    transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .mv-progress__wrap:hover .mv-progress__thumb {
+    transform: scale(1.25);
+  }
+
+  /* 透明交互层：拖动命中整条 16 高，不画原生轨道与滑块 */
+  .mv-progress__range {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
     -webkit-appearance: none;
     appearance: none;
-    flex: 1;
-    height: 6px;
-    border-radius: 999px;
-    background: linear-gradient(90deg,
-      #22d3ee 0%,
-      #67e8f9 calc(var(--seek) * 0.55),
-      #f472b6 var(--seek),
-      rgba(148, 197, 226, 0.35) var(--seek));
-    outline: none;
-    cursor: pointer;
   }
 
-  .mv-seek::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 12px;
-    height: 12px;
-    border-radius: 999px;
-    background: #fff;
-    box-shadow: 0 2px 7px rgba(34, 211, 238, 0.7);
-  }
-
-  .mv-seek::-moz-range-thumb {
-    width: 12px;
-    height: 12px;
-    border: 0;
-    border-radius: 999px;
-    background: #fff;
-  }
-
-  .mv-ctrl-row {
+  /* —— 行 2：三组 space-between（左组 → 控制组 → 右组），中间留白由 justify-between 吸收 —— */
+  .mv-controls-row {
     display: flex;
     align-items: center;
-    gap: 10px;
-    margin-top: 10px;
+    justify-content: space-between;
+    gap: 16px;
   }
 
-  .mv-now {
+  .mv-meta {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
     min-width: 0;
-    width: 168px;
   }
 
-  .mv-now-cover {
+  .mv-meta__cover {
     width: 40px;
     height: 40px;
-    flex-shrink: 0;
-    border-radius: 10px;
+    flex: 0 0 40px;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 12px;
     overflow: hidden;
     background: linear-gradient(150deg, #e0f2fe, #bae6fd);
   }
 
-  .mv-now-cover img {
+  .mv-meta__cover img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
   }
 
-  .mv-now-meta {
+  .mv-meta__text {
     display: flex;
     flex-direction: column;
     min-width: 0;
+    max-width: 175px;
   }
 
-  .mv-now-name {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: #0f172a;
+  .mv-meta__title {
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 18px;
+    color: #0c2340;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .mv-now-artist {
-    font-size: 11px;
-    color: #64748b;
+  .mv-meta__artist {
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 14px;
+    color: #5a7fa3;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  :global(html.dark .mv-now-name) {
+  :global(html.dark .mv-meta__cover) {
+    background: var(--surface-2);
+  }
+
+  :global(html.dark .mv-meta__title) {
     color: var(--mv-ink);
   }
 
-  :global(html.dark .mv-now-artist) {
+  :global(html.dark .mv-meta__artist) {
     color: var(--mv-muted);
   }
 
-  .mv-ghost {
+  /* 圆钮：默认 36×36、小号 32×32（收藏 / 词），图标 16；hover 只加浅底高亮 */
+  .mv-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 auto;
     padding: 0;
     border: 0;
     border-radius: 999px;
     background: transparent;
-    color: #64748b;
+    color: #5a7fa3;
+    font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
-    transition: color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+    transition: background 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+      color 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+      transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  .mv-ghost:hover {
-    background: rgba(255, 255, 255, 0.8);
-    color: #0ea5e9;
-    transform: translateY(-1px);
+  .mv-btn:hover {
+    background: rgba(14, 165, 233, 0.15);
+    color: #0284c7;
   }
 
-  .mv-ghost.is-on {
+  .mv-btn:active {
+    transform: scale(0.95);
+  }
+
+  .mv-btn.is-on {
     color: #ec4899;
   }
 
-  /* 「词」切换按钮：字号略小于图标，激活表示歌词已收起 */
-  .mv-ghost--word {
-    width: 30px;
-    height: 30px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #64748b;
+  .mv-btn--sm {
+    width: 32px;
+    height: 32px;
   }
 
-  .mv-ghost--word.is-on {
-    color: #0ea5e9;
-    background: rgba(224, 242, 254, 0.9);
+  .mv-btn--word {
+    font-size: 12px;
+  }
+
+  :global(html.dark .mv-btn) {
+    color: var(--mv-muted);
+  }
+
+  :global(html.dark .mv-btn:hover) {
+    background: var(--mv-chip-bg);
+    color: var(--mv-accent);
+  }
+
+  :global(html.dark .mv-btn.is-on) {
+    color: #f472b6;
+  }
+
+  .mv-controls {
+    display: flex;
+    align-items: center;
+    gap: 14px;
   }
 
   .mv-play {
@@ -1528,67 +1687,56 @@
     justify-content: center;
     width: 48px;
     height: 48px;
-    flex-shrink: 0;
+    flex: 0 0 auto;
     padding: 0;
     border: 0;
     border-radius: 999px;
-    background: linear-gradient(135deg, #22d3ee, #38bdf8 48%, #f472b6);
+    background: linear-gradient(to bottom right, #38bdf8 0%, #22d3ee 50%, #f472b6 100%);
     color: #fff;
     cursor: pointer;
-    box-shadow: 0 12px 26px -8px rgba(34, 211, 238, 0.75);
-    transition: transform 0.18s ease;
+    box-shadow: 0 10px 28px -6px rgba(14, 165, 233, 0.68);
+    transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s;
   }
 
   .mv-play:hover {
-    transform: translateY(-1px) scale(1.03);
+    transform: scale(1.04);
   }
 
-  /* 16 段竖线均衡器：flex:1 吃掉控制行剩余宽度（参考站规格：频谱拉伸填满，不留空白） */
-  .mv-eq {
+  .mv-play:active {
+    transform: scale(0.96);
+  }
+
+  /* 右组：频谱 canvas 定宽 124×26（<1280 隐藏）+ 音量胶囊 */
+  .mv-row-right {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 3px;
-    flex: 1 1 auto;
-    min-width: 48px;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .mv-spectrum {
+    display: none;
+    width: 124px;
     height: 26px;
-    margin-left: 4px;
   }
 
-  .mv-eq i {
-    flex: 1 1 0;
-    min-width: 3px;
-    height: 100%;
-    border-radius: 2px;
-    background: linear-gradient(180deg, #22d3ee, #f472b6);
-    transform-origin: center;
-    transform: scaleY(0.28);
-    opacity: 0.75;
-  }
-
-  .mv-eq.is-playing i {
-    animation: mv-eq 1.1s ease-in-out infinite alternate;
-    animation-delay: calc(var(--i) * 0.06s);
-  }
-
-  @keyframes mv-eq {
-    from {
-      transform: scaleY(0.22);
-    }
-    to {
-      transform: scaleY(0.95);
+  @media (min-width: 1280px) {
+    .mv-spectrum {
+      display: block;
     }
   }
 
+  /* 音量胶囊：278×34（390 → 262），喇叭 16 / ±20 / 滑块 128 / 百分比 mono 11-700 */
   .mv-volume {
     display: flex;
     align-items: center;
-    gap: 6px;
-    /* 频谱已用 flex:1 占满中段，音量条固定在行尾 10px */
-    margin-left: 10px;
-    padding: 3px 10px 3px 6px;
-    border: 1px solid rgba(255, 255, 255, 0.9);
+    gap: 8px;
+    height: 34px;
+    padding: 6px 12px;
+    border: 1px solid rgba(125, 211, 252, 0.4);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.6);
   }
 
   :global(html.dark .mv-volume) {
@@ -1596,57 +1744,110 @@
     background: var(--mv-chip-bg);
   }
 
-  :global(html.dark .mv-vol-icon) {
-    color: var(--mv-ink-2);
+  .mv-vol-mute {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #0284c7;
+    cursor: pointer;
   }
 
-  :global(html.dark .mv-vol-range) {
-    background: linear-gradient(90deg, #22d3ee var(--vol), rgba(255, 255, 255, 0.16) var(--vol));
-  }
-
-  .mv-vol-icon {
+  .mv-vol-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 20px;
     height: 20px;
-    color: #64748b;
-  }
-
-  .mv-vol-range {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 92px;
-    height: 4px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #22d3ee var(--vol), rgba(148, 197, 226, 0.35) var(--vol));
-    outline: none;
-    cursor: pointer;
-  }
-
-  .mv-vol-range::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 10px;
-    height: 10px;
-    border-radius: 999px;
-    background: #fff;
-    box-shadow: 0 2px 6px rgba(34, 211, 238, 0.65);
-  }
-
-  .mv-vol-range::-moz-range-thumb {
-    width: 10px;
-    height: 10px;
+    flex: 0 0 20px;
+    padding: 0;
     border: 0;
     border-radius: 999px;
-    background: #fff;
+    background: none;
+    color: #5a7fa3;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
   }
 
-  .mv-vol-num {
-    width: 32px;
+  .mv-vol-btn:hover {
+    background: rgba(14, 165, 233, 0.15);
+    color: #0284c7;
+  }
+
+  .mv-vol-slide {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 128px;
+    height: 16px;
+    flex: 0 0 auto;
+  }
+
+  .mv-vol-track {
+    height: 6px;
+    width: 100%;
+    border-radius: 999px;
+    background: rgba(12, 74, 110, 0.12);
+    overflow: hidden;
+  }
+
+  .mv-vol-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(to right, #38bdf8 0%, #22d3ee 50%, #f472b6 100%);
+  }
+
+  .mv-vol-thumb {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: #0ea5e9;
+    pointer-events: none;
+    transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .mv-vol-slide:hover .mv-vol-thumb {
+    transform: scale(1.25);
+  }
+
+  .mv-vol-pct {
+    min-width: 36px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 11px;
+    font-weight: 700;
+    color: #0284c7;
     text-align: right;
-    color: #0369a1;
     font-variant-numeric: tabular-nums;
+  }
+
+  :global(html.dark .mv-vol-mute) {
+    color: var(--mv-accent);
+  }
+
+  :global(html.dark .mv-vol-btn) {
+    color: var(--mv-muted);
+  }
+
+  :global(html.dark .mv-vol-btn:hover) {
+    background: var(--mv-chip-bg);
+    color: var(--mv-accent);
+  }
+
+  :global(html.dark .mv-vol-track) {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  :global(html.dark .mv-vol-pct) {
+    color: var(--mv-accent);
   }
 
   /* ===== 下方两列 ===== */
@@ -2042,27 +2243,15 @@
     background: linear-gradient(160deg, #1b1b1b, #111111);
   }
 
-  :global(html.dark .mv-ghost) {
-    color: var(--mv-muted);
+  :global(html.dark .mv-progress__time) {
+    color: var(--mv-ink-2);
   }
 
-  :global(html.dark .mv-ghost:hover) {
-    background: var(--mv-chip-bg);
-    color: var(--mv-accent);
-  }
-
-  :global(html.dark .mv-ghost--word.is-on) {
-    background: var(--mv-chip-bg);
-    color: var(--mv-accent);
-  }
-
-  :global(html.dark .mv-time),
-  :global(html.dark .mv-vol-num) {
-    color: var(--mv-accent);
+  :global(html.dark .mv-progress__track) {
+    background: rgba(255, 255, 255, 0.12);
   }
 
   :global(html.dark .mv-row-cover),
-  :global(html.dark .mv-now-cover),
   :global(html.dark .mv-shelf-cover) {
     background: var(--surface-2);
   }
@@ -2190,15 +2379,16 @@
       max-height: 300px;
     }
 
-    .mv-now {
-      width: 140px;
+    .mv-meta__text {
+      max-width: 140px;
     }
 
-    .mv-vol-range {
-      width: 70px;
+    /* 播放条跟随卡片内边距（24）与圆角（28）贴边裁切 */
+    .mv-transport {
+      margin: 20px -24px -24px;
+      border-radius: 0 0 28px 28px;
     }
   }
-
   @media (max-width: 720px) {
     .mv-page {
       /* 移动端导航同为 12 + 60，保持与桌面一致的 18px 安全距离 */
@@ -2275,31 +2465,39 @@
       font-size: 17px;
     }
 
-    .mv-ctrl-row {
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
+    /* 播放条：<768 三组竖排（左组 → 控制组 → 音量组），控件一个不隐藏；频谱 <1280 已隐藏 */
+    .mv-transport {
+      margin: 18px -16px -16px;
+      padding: 16px 20px 20px;
+      border-radius: 0 0 24px 24px;
     }
 
-    .mv-now {
+    .mv-controls-row {
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .mv-meta {
       width: 100%;
       justify-content: center;
     }
 
-    .mv-eq {
-      order: 5;
-      height: 20px;
+    .mv-controls {
+      gap: 10px;
+    }
+
+    .mv-row-right {
+      width: 100%;
     }
 
     .mv-volume {
-      order: 6;
-      margin-left: 0;
-      width: 100%;
+      width: 262px;
       justify-content: center;
     }
 
-    .mv-vol-range {
-      width: 120px;
+    .mv-vol-slide {
+      width: 112px;
     }
 
     .mv-columns {

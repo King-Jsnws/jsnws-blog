@@ -1518,7 +1518,7 @@
   .bgm-capsule__row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 5px;
     height: 100%;
     padding: 6px;
   }
@@ -1752,12 +1752,12 @@
   /* 当前 / 总时长：小号等宽字，紧贴右侧收起按钮 */
   .bgm-capsule__time {
     flex: 0 0 auto;
-    margin-right: 3px;
+    margin-right: 2px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 9.5px;
+    font-size: 9px;
     font-weight: 600;
     line-height: 1;
-    letter-spacing: -.02em;
+    letter-spacing: -.03em;
     color: var(--bgm-sub);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>页脚三栏 + 播放条规格 + 胶囊 + 导航焦点：实测量</title>
+<style>
+  :root { --ink:#1b2530; --ink2:#4a5a6b; --muted:#7b8794; --line:#e3e8ee; --bg:#f6f8fb; --card:#fff; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:40px 24px 72px; background:var(--bg); color:#1b2530;
+    font:15px/1.75 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width:1080px; margin:0 auto; }
+  h1 { font-size:26px; margin:0 0 6px; letter-spacing:-.3px; }
+  .lede { color:#4a5a6b; margin:0 0 26px; }
+  h2 { font-size:18px; margin:34px 0 10px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  h3 { font-size:14.5px; margin:22px 0 6px; }
+  p { margin:8px 0; }
+  code { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:12.3px; background:#eef2f7; padding:1px 5px; border-radius:5px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line);
+    border-radius:12px; overflow:hidden; font-size:13.2px; }
+  th,td { text-align:left; padding:8px 11px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#f0f4f9; font-size:12.4px; color:#4a5a6b; font-weight:600; }
+  tr:last-child td { border-bottom:0; }
+  td.ok { color:#0f7b4f; font-weight:600; }
+  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); margin:14px 0 8px; }
+  .kpi { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
+  .kpi b { display:block; font-size:19px; letter-spacing:-.2px; }
+  .kpi span { font-size:12.3px; color:#7b8794; }
+  figure { margin:14px 0 20px; }
+  figure img { width:100%; display:block; border:1px solid var(--line); border-radius:12px; background:#fff; }
+  figcaption { margin-top:7px; font-size:12.3px; color:#7b8794; }
+  .row2 { display:grid; gap:16px; grid-template-columns:1fr 1fr; }
+  @media (max-width:760px) { .row2 { grid-template-columns:1fr; } body { padding:24px 14px 56px; } }
+  .note { background:#fff8e8; border:1px solid #f3e2b8; border-radius:12px; padding:11px 15px; font-size:13.3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>页脚三栏 + 播放条规格重排 + 胶囊 + 导航焦点</h1>
+  <p class="lede">同一包里四项改动，本地 8098（同 dist）实测，未部署。页面：<code>/sort</code>（页脚）、<code>/music</code>（播放条）、<code>/</code>（导航）。</p>
+
+  <div class="grid">
+    <div class="kpi"><b>1218.8</b><span>1440 页脚内容区宽度（卡片 1292.8 − 36×2 − 描边）</span></div>
+    <div class="kpi"><b>3 栏</b><span>1440/1024/1920 三栏，≤900 单列</span></div>
+    <div class="kpi"><b>356 × 224</b><span>390 播放条实测（参考站 356×224）</span></div>
+    <div class="kpi"><b>124 × 26</b><span>频谱 canvas（不拉伸，&lt;1280 隐藏）</span></div>
+    <div class="kpi"><b>193 / 223 / 78</b><span>胶囊三部尺寸（高 54）</span></div>
+    <div class="kpi"><b>2px 蓝</b><span>Tab 焦点描边（鼠标无黑框）</span></div>
+  </div>
+
+  <h2>1. 页脚：内容铺满 + 三栏 + 诗句 + 动物图</h2>
+  <h3>1.1 三栏与铺满（实测）</h3>
+  <table>
+    <tr><th>视口</th><th>卡片 left/right（宽）</th><th>左栏（签名/诗句/导航/社交）</th><th>中栏（最近更新 4 条）</th><th>右栏（四格统计 + 运行时长）</th><th>卡片高</th><th>页脚总高</th></tr>
+    <tr><td>1440</td><td>73.59 / 1366.39（1292.8）</td><td>110.59–477.63（367.03）</td><td>518.98–955.94（436.95）</td><td>997.30–1329.39（332.09）</td><td>290.78</td><td>370.78</td></tr>
+    <tr><td>1024</td><td>16 / 1008（992）</td><td>52.70–328.97（276.27）</td><td>360.70–689.59（328.89）</td><td>721.33–971.28（249.95）</td><td>325.97</td><td>405.97</td></tr>
+    <tr><td>1920</td><td>92.80 / 1827.19（1734.39）</td><td>129.80–636.50（506.70）</td><td>682.50–1285.73（603.23）</td><td>1331.73–1790.19（458.45）</td><td>290.78</td><td>370.78</td></tr>
+    <tr><td>390</td><td>8 / 382（374）</td><td colspan="3">单列堆叠 23.39–366.61（343.22），块序：签名→诗句→导航→社交→最近更新→四格统计→运行时长→分隔线→技术栈→版权</td><td>543.77</td><td>619.77</td></tr>
+  </table>
+  <p>1440 三段列宽 + 两段列间距（各 41.37）= <b>367.03 + 41.37 + 436.95 + 41.37 + 332.09 = 1218.81</b>，等于卡片内容区宽度；此前内容挤在中间约 700，是因为容器查询阈值是 1400（1440 下容器 1292.8 不达标，退回单列居中）。现在阈值改到 <code>@container (min-width: 901px)</code>，三栏按 <code>1.05fr : 1.25fr : .95fr</code> 铺满。</p>
+
+  <h3>1.2 诗句行</h3>
+  <p>取站点配置 <code>webInfo.footer</code>（后台「站点设置 → 页脚」），位置在签名正下方、图标导航上方，<b>14px / 行高 22.4px</b>，未配置时 <code>v-if</code> 整行不渲染。实测：配置时 <code>.sf-poem</code> 1 个、左栏高 150.80；把 store 里 footer 置空后 <code>.sf-poem</code> 0 个、左栏高 123.59（正好去掉一行 + 4.8 间距，无空行）。</p>
+
+  <h3>1.3 动物图（按 f4f58e2 原版恢复）</h3>
+  <table>
+    <tr><th>项</th><th>实测</th></tr>
+    <tr><td>资源路径</td><td><code>/images/pets-line.webp</code>（原版单张整条动物图，另有 <code>.png</code> 同图）</td></tr>
+    <tr><td>数量</td><td><code>.pets-bar</code> 1 个、<code>.pets-img</code> 1 张、<code>.pets-item</code> 0 个（不再用站点头像重复拼）</td></tr>
+    <tr><td>排列</td><td>单行居中，显示 660×80（原图 1320×160），<code>top:25px</code> 下移，爪尖越线压在卡片上沿；<code>&lt;768px</code> 按原版 <code>display:none</code>（390 实测 none）</td></tr>
+  </table>
+
+  <h3>1.4 最近更新与社交</h3>
+  <p>中栏 <code>POST /article/listArticleBrief</code>（<code>current:1, size:4</code>）取前 4 条，标题单行截断、日期取 <code>createTime</code> 前 10 位、点击进 <code>/article/{slug||id}</code>；左栏社交图标按 <code>webInfo.github / bilibili / email</code> 有配置才渲染（只认 http(s) 绝对地址与邮箱），当前 mock 配置下渲染 2 个。</p>
+
+  <div class="row2">
+    <figure><img src="../footer-3col/footer-1440-light.png" alt="1440 亮色页脚"><figcaption>1440 亮色：动物条压卡片上沿 + 三栏铺满</figcaption></figure>
+    <figure><img src="../footer-3col/footer-1920-dark.png" alt="1920 页脚"><figcaption>1920：同比例三栏变宽（左 506.7 / 中 603.2 / 右 458.5）</figcaption></figure>
+  </div>
+  <div class="row2">
+    <figure><img src="../footer-3col/footer-1024-dark.png" alt="1024 页脚"><figcaption>1024：三栏（左 276.3 / 中 328.9 / 右 250）</figcaption></figure>
+    <figure><img src="../footer-3col/footer-390-light.png" alt="390 页脚"><figcaption>390：单列堆叠、动物条隐藏、列表标题左对齐</figcaption></figure>
+  </div>
+  <figure><img src="../footer-3col/footer-1440-dark-music.png" alt="暗色 /music 页脚"><figcaption>暗色 /music：页脚卡片沿用夜间令牌 <code>rgba(46,46,46,.97)</code>，三栏结构与亮色一致</figcaption></figure>
+
+  <h2>2. /music 播放条：按 TRANSPORT.md 照抄重排</h2>
+  <table>
+    <tr><th>项</th><th>1440 实测</th><th>390 实测</th><th>规格</th></tr>
+    <tr><td>容器</td><td>74.6→1365.4（1290.8 × 118）<br>padding 16 / 36 / 20<br>bg <code>rgba(255,255,255,.58)</code>、<code>blur(24px)</code>、上描边 <code>rgba(125,211,252,.25)</code>、底部圆角 35</td><td>17→373（<b>356 × 224</b>）<br>padding 16 / 20 / 20</td><td>356×224（390）、118（桌面）</td></tr>
+    <tr><td>进度条</td><td>左时间 110.6–150.6、右 1289.4–1329.4（各 40×17，mono 11/600）；轨道 162.6→1277.4（1114.8 × 6）；圆点 12（白边 2）</td><td>左 37–77、右 313–353；轨道 89→301（<b>212 × 6</b>）；圆点 12</td><td>轨道 flex-1、左右时间 40</td></tr>
+    <tr><td>第二行</td><td>1218.8 宽，三组 space-between：<br>左组 110.6–298.6（188）｜间距 209.4｜控制组 508–706（198）｜间距 209.4｜右组 915.4–1329.4（414）</td><td>竖排三行，高 154：左组居中 40 高、控制组 186（gap 10）、音量组 262×34</td><td>1440 行高 48；390 行 2 竖排</td></tr>
+    <tr><td>左组</td><td>封面 40（r12）；标题 12/800、歌手 10；收藏 32；词 32（本页自有功能，按同尺寸小键保留）</td><td>同左，居中</td><td>封面 40 / 收藏 32</td></tr>
+    <tr><td>控制组</td><td>模式 36、上一首 36、播放 48（渐变 + 阴影）、下一首 36，gap 14，图标 16/20</td><td>同尺寸，gap 10</td><td>36 / 48</td></tr>
+    <tr><td>频谱</td><td><b>124 × 26</b>（位图 140×28），24 条、宽 4、间距 1、单色 <code>#38bdf8</code>，canvas rAF 逐帧；不拉伸，剩余宽度由 space-between 吸收</td><td><code>display:none</code>（&lt;1280 一直隐藏，不占位）</td><td>定宽 124，&lt;1280 隐藏</td></tr>
+    <tr><td>音量胶囊</td><td><b>278 × 34</b>：喇叭 16、− 20、滑块 <b>128</b>、＋ 20、百分比 mono 11/700（45%）</td><td><b>262 × 34</b>，滑块 <b>112</b></td><td>278/262、128/112</td></tr>
+  </table>
+  <p>对照参考站：桌面中间两段留白各 209.4px（参考站 287 / 131，因其面板仅 936 宽、本页 1290.8），节奏一致；<b>频谱固定 124 宽不参与拉伸</b>，没有用 DOM 柱去近似。</p>
+  <div class="row2">
+    <figure><img src="../player-transport/t-1440-bar-playing.png" alt="1440 播放条"><figcaption>1440 播放态：整条横跨、左 00:02 / 右 03:12、频谱 + 音量胶囊</figcaption></figure>
+    <figure><img src="../player-transport/t-390-bar-playing.png" alt="390 播放条"><figcaption>390：三组竖排（左组 → 控制组 → 音量组），容器 356×224</figcaption></figure>
+  </div>
+  <figure><img src="../player-transport/t-1440-spectrum.png" alt="频谱放大"><figcaption>1440 频谱 4×：canvas 124×26、24 条、单色 #38bdf8</figcaption></figure>
+
+  <h2>3. 悬浮胶囊：副行恒定歌手 + 右侧时间 + 箭头收进内部</h2>
+  <table>
+    <tr><th>项</th><th>实测（1440）</th><th>实测（390）</th></tr>
+    <tr><td>尺寸</td><td>暂停 <b>193 × 54</b>、播放 <b>223 × 54</b>、收起 <b>78 × 54</b></td><td>都固定 <b>82 × 50</b>（≤639 原规格）</td></tr>
+    <tr><td>副行文案</td><td>暂停 <code>Vates</code>、播放 <code>Vates</code>（恒为歌手，不再显示歌名）</td><td><code>Vates</code></td></tr>
+    <tr><td>时间</td><td>mono 9px，位于右侧收起按钮前：暂停 <code>00:02/03:12</code>、播放 <code>00:02/03:12</code>（播放逐秒走，暂停后多次采样不变）</td><td><code>00:01/03:12</code> 随播放更新</td></tr>
+    <tr><td>收起态箭头</td><td>距右边缘 <b>4px</b>、垂直居中偏差 <b>0px</b>；胶囊外无任何悬空按钮（点封面、点箭头都能展开，均已实测）</td><td>同（≤639 也收在内部）</td></tr>
+  </table>
+  <p class="note">为把时间塞进锁死的 193/223，胶囊内已把「展开面板」键去掉（原位置让给时间）：点歌名/歌手区域本来就展开面板，功能没有损失；行内 gap 8→5、时间 9px，让标题保持可读、歌手名先省略。</p>
+  <div class="row2">
+    <figure><img src="../player-transport/c-1440-paused.png" alt="胶囊暂停"><figcaption>暂停 193×54：副行 EQ + 歌手，右侧 00:02/03:12</figcaption></figure>
+    <figure><img src="../player-transport/c-1440-puck.png" alt="胶囊收起"><figcaption>收起 78×54：箭头在内部右缘垂直居中</figcaption></figure>
+  </div>
+
+  <h2>4. 导航焦点：去掉黑框，只留蓝描边</h2>
+  <table>
+    <tr><th>场景</th><th>实测</th></tr>
+    <tr><td>鼠标悬停菜单项</td><td class="ok">outline-style: none（无黑色方框），仅保留原有浅底高亮</td></tr>
+    <tr><td>鼠标点击菜单项后</td><td class="ok">outline-style: none（点击不出框）</td></tr>
+    <tr><td>Tab 键盘切换</td><td class="ok">outline: 2px solid rgba(56,189,248,.85) 主题蓝（品牌名 / 主页 / 文章 / 社交 逐项验证）</td></tr>
+  </table>
+  <p>覆盖范围：<code>.sn-bar</code> 内所有 a/button、下拉面板 <code>.sn-panel</code>、抽屉 <code>.sn-drawer</code>、右上头像下拉 <code>.nav-user-popper</code>（含 <code>.nav-user-item</code>）；同时关掉 <code>-webkit-tap-highlight-color</code>。</p>
+  <div class="row2">
+    <figure><img src="../player-transport/nav-hover.png" alt="悬停"><figcaption>悬停：只有浅底高亮，无黑框</figcaption></figure>
+    <figure><img src="../player-transport/nav-tab-focus.png" alt="Tab 焦点"><figcaption>Tab：2px 主题蓝描边</figcaption></figure>
+  </div>
+
+  <h2>5. 出包</h2>
+  <table>
+    <tr><th>包</th><td><code>vates-ui-v3/deploy/frontend-dist-footer-transport.tar.gz</code></td></tr>
+    <tr><th>sha256</th><td><code>411546333d466a01fe2197aa1654e83234345e0535989ad7ae07a5b448b720c9</code></td></tr>
+    <tr><th>体积</th><td>11,665,390 字节（560 项）</td></tr>
+    <tr><th>状态</th><td>未部署；副本在 <code>/home/trae/shared/jsnws-blog/deploy/</code></td></tr>
+  </table>
+  <p>改动文件：<code>src/components/common/MyFooter.vue</code>（三栏 / 诗句 / 社交 / 最近更新 / 动物图）、<code>src/views/MusicView.vue</code>（播放条重排 + canvas 频谱）、<code>src/components/common/FloatingMusicPlayer.vue</code>（胶囊副行 / 时间 / 内部箭头）、<code>src/layout/HomeLayout.vue</code>（焦点样式）。分支 <code>admin-redesign</code>，未提交。</p>
+</div>
+</body>
+</html>
