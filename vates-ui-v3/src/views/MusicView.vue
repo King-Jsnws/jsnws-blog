@@ -1,16 +1,10 @@
 <template>
   <div class="mv-page">
-    <!-- 背景：与全站一致的随机背景（后台指定图 / 资源管理「随机背景」/ 本地默认图），入场沿用 hero-fade -->
-    <div class="mv-bg my-animation-hero-fade" aria-hidden="true">
-      <img class="mv-bg__img"
-           :class="{ 'is-ready': backgroundReady }"
-           :src="pageBackground"
-           alt=""
-           decoding="async"
-           fetchpriority="high"
-           @load="backgroundReady = true"
-           @error="onBackgroundError">
-    </div>
+    <!-- 背景：单层固定图层，背景图直接由 CSS background 绘制（cover / 居中 / 不重复），
+         避免 <img> 与容器各有图层时出现接缝或双层叠加；入场沿用全站 hero-fade -->
+    <div class="mv-bg my-animation-hero-fade"
+         :style="backgroundStyle"
+         aria-hidden="true"></div>
 
     <!-- 内容入场沿用全站 slide-bottom（1s / ease-out / translateY 20%→0 + 渐显），与其它前台页同一套 -->
     <div class="mv-wrap my-animation-slide-bottom">
@@ -376,27 +370,42 @@
         likes: this.readLikes(),
         // 随机背景：规则与全站一致（后台指定图 > 资源管理「随机背景」> 本地默认图）
         pageBackground: '',
-        backgroundReady: false,
         backgroundFallbackUsed: false
       }
     },
 
     created() {
-      this.pageBackground = pickSiteBackground(this.$store.state.webInfo || {}, DEFAULT_BACKGROUND)
+      this.resolveBackground()
     },
 
     mounted() {
-      // 标记当前在 /music：窄屏下由播放器样式隐藏右下角浮窗，避免压住传输条控件
+      // 标记当前在 /music：窄屏下由播放器样式隐藏右下角浮窗，避免压住传输条控件；
+      // 同时挂到 html 上，让页面滚动条也切成深色版（默认亮蓝滚动条在深色背景上像一道竖线）
       document.body.classList.add('music-page-active')
+      document.documentElement.classList.add('music-page-active')
       // 首次渲染后把歌词定位到垂直中心
       this.$nextTick(() => this.centerActiveLyric())
     },
 
     beforeUnmount() {
       document.body.classList.remove('music-page-active')
+      document.documentElement.classList.remove('music-page-active')
     },
 
     computed: {
+      // 单层全屏背景：只由这一个 background-image 绘制，cover + center + no-repeat
+      backgroundStyle() {
+        return this.pageBackground
+          ? {backgroundImage: 'url("' + this.pageBackground + '")'}
+          : {}
+      },
+
+      // 随机背景池（后台「资源管理 → 随机背景」）：站点信息异步落地后据此再选一次
+      backgroundPool() {
+        const info = this.$store.state.webInfo || {}
+        return info.randomBackground
+      },
+
       tracks() {
         return this.state.tracks || []
       },
@@ -486,6 +495,15 @@
     },
 
     watch: {
+      // 站点信息在 HomeLayout 里异步写入 store，比本页 created 晚：
+      // 首次访问时 created 只拿到缓存（可能为空），等随机背景池落地后再选一次
+      backgroundPool: {
+        deep: true,
+        handler() {
+          this.resolveBackground()
+        }
+      },
+
       // 曲目就绪或切歌后，用主 audio 预载一次元数据，让总时长立刻有值（不播放）
       'state.track': {
         immediate: true,
@@ -529,14 +547,24 @@
     },
 
     methods: {
-      /** 随机背景加载失败：退回站点默认背景，只兜底一次，避免死循环 */
-      onBackgroundError() {
-        if (this.backgroundFallbackUsed || this.pageBackground === DEFAULT_BACKGROUND) {
+      /** 随机背景：先预加载再上屏（加载失败回落站点默认图，只兜底一次） */
+      resolveBackground() {
+        const picked = pickSiteBackground(this.$store.state.webInfo || {}, DEFAULT_BACKGROUND)
+        if (!picked) {
           return
         }
-        this.backgroundFallbackUsed = true
-        this.backgroundReady = false
-        this.pageBackground = DEFAULT_BACKGROUND
+        const probe = new Image()
+        probe.onload = () => {
+          this.pageBackground = picked
+        }
+        probe.onerror = () => {
+          if (this.backgroundFallbackUsed || picked === DEFAULT_BACKGROUND) {
+            return
+          }
+          this.backgroundFallbackUsed = true
+          this.pageBackground = DEFAULT_BACKGROUND
+        }
+        probe.src = picked
       },
 
       pad(value) {
@@ -717,22 +745,11 @@
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
-    /* 底色先铺深蓝，随机背景图加载完成前不会闪白 */
-    background: #0a1a33;
-  }
-
-  .mv-bg__img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0;
-    transition: opacity 0.6s ease;
-  }
-
-  .mv-bg__img.is-ready {
-    opacity: 1;
+    /* 单层全屏随机背景：底色 + cover 居中 + 不重复，任何比例的图都不会留缝 */
+    background-color: #071226;
+    background-position: center center;
+    background-size: cover;
+    background-repeat: no-repeat;
   }
 
   .mv-bg::after {
@@ -740,10 +757,10 @@
     position: absolute;
     inset: 0;
     z-index: 1;
-    /* 随机背景可能是明亮照片，这里压深一档（底部再深一点，保证页脚浅色文字可读） */
+    /* 三层压暗：顶部护住导航、中间护住卡片、底部护住页脚浅色文字，再叠一层暗角 */
     background:
-      linear-gradient(180deg, rgba(8, 25, 60, 0.72), rgba(11, 34, 70, 0.58) 52%, rgba(6, 20, 44, 0.80)),
-      radial-gradient(125% 105% at 50% 42%, rgba(4, 14, 34, 0.12) 42%, rgba(4, 14, 34, 0.62) 100%);
+      linear-gradient(180deg, rgba(4, 12, 30, 0.86) 0%, rgba(7, 22, 52, 0.74) 34%, rgba(6, 20, 46, 0.80) 70%, rgba(3, 10, 26, 0.94) 100%),
+      radial-gradient(118% 98% at 50% 40%, rgba(3, 10, 24, 0.06) 38%, rgba(2, 8, 20, 0.74) 100%);
   }
 
   :global(html.dark) .mv-bg {
@@ -751,9 +768,10 @@
   }
 
   :global(html.dark) .mv-bg::after {
+    /* 深色主题沿用同一套压暗强度，避免主题切换后背景又变亮 */
     background:
-      linear-gradient(180deg, rgba(4, 14, 34, 0.72), rgba(6, 22, 46, 0.55)),
-      radial-gradient(125% 105% at 50% 42%, rgba(2, 8, 20, 0) 38%, rgba(2, 8, 20, 0.68) 100%);
+      linear-gradient(180deg, rgba(4, 12, 30, 0.88) 0%, rgba(7, 22, 52, 0.78) 34%, rgba(6, 20, 46, 0.84) 70%, rgba(3, 10, 26, 0.95) 100%),
+      radial-gradient(118% 98% at 50% 40%, rgba(3, 10, 24, 0.08) 38%, rgba(2, 8, 20, 0.76) 100%);
   }
 
   .mv-wrap {
@@ -769,8 +787,8 @@
     padding: 32px;
     border: 1px solid rgba(56, 189, 248, 0.45);
     border-radius: 35px;
-    /* 更亮的冰玻璃：上白下淡冰蓝，避免整体发灰 */
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(232, 244, 255, 0.72));
+    /* 冰玻璃：不透明度提高，背景再亮也不会从卡片里透出来（此前 .72 底部会发灰） */
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(235, 246, 255, 0.89));
     box-shadow: 0 34px 90px -32px rgba(34, 211, 238, 0.62),
       0 12px 36px -22px rgba(14, 165, 233, 0.4),
       inset 0 1px 0 rgba(255, 255, 255, 0.9);
@@ -1106,25 +1124,27 @@
     font-size: 17px;
     line-height: 38px;
     font-weight: 500;
-    color: rgba(51, 65, 85, 0.55);
+    /* 非当前行：比原先加深，浅色随机背景下也能读清 */
+    color: rgba(30, 41, 59, 0.72);
     cursor: pointer;
     transition: color 0.35s ease, font-size 0.35s ease, transform 0.35s ease;
   }
 
   .mv-lyric:hover {
-    color: rgba(51, 65, 85, 0.8);
+    color: rgba(15, 23, 42, 0.92);
   }
 
   .mv-lyric.is-active {
     font-size: 20px;
     font-weight: 700;
-    color: #0ea5e9;
+    /* 比天空蓝 #0ea5e9 再深一档：白卡上对比度从 2.4 提到 3.6，大字也够看 */
+    color: #0284c7;
     transform: scale(1.02);
   }
 
   .mv-lyric--empty {
     cursor: default;
-    color: rgba(51, 65, 85, 0.45);
+    color: rgba(30, 41, 59, 0.6);
   }
 
   /* 歌词收起后的占位 */
@@ -1136,7 +1156,7 @@
     gap: 6px;
     max-height: none;
     padding: 0;
-    color: rgba(51, 65, 85, 0.45);
+    color: rgba(30, 41, 59, 0.62);
     -webkit-mask-image: none;
     mask-image: none;
   }
@@ -1148,7 +1168,7 @@
 
   .mv-lyrics--hidden small {
     font-size: 11px;
-    color: rgba(51, 65, 85, 0.35);
+    color: rgba(30, 41, 59, 0.5);
   }
 
   :global(html.dark) .mv-lyrics--hidden,
@@ -1448,7 +1468,7 @@
     padding: 18px;
     border: 1px solid rgba(56, 189, 248, 0.28);
     border-radius: 26px;
-    background: rgba(255, 255, 255, 0.82);
+    background: rgba(255, 255, 255, 0.92);
     box-shadow: 0 18px 44px -28px rgba(14, 116, 144, 0.42);
     backdrop-filter: blur(14px) saturate(140%);
     -webkit-backdrop-filter: blur(14px) saturate(140%);
@@ -1750,7 +1770,7 @@
     margin: 16px 0 0;
     font-size: 11.5px;
     text-align: center;
-    color: rgba(226, 240, 255, 0.78);
+    color: rgba(226, 240, 255, 0.9);
   }
 
   /* 站点页脚：复用 MyFooter，但把它的主题变量在本页改成夜色玻璃配色（自定义属性可穿透 scoped） */
@@ -1779,7 +1799,7 @@
 
   .mv-footer :deep(.myFooter) {
     background: transparent;
-    color: rgba(226, 240, 255, 0.82);
+    color: rgba(226, 240, 255, 0.9);
     max-width: 100%;
     box-sizing: border-box;
   }
@@ -1787,7 +1807,7 @@
   /* 页脚内的浅色分隔线、阴影在深色底上不可见，改成冷白细线 */
   .mv-footer :deep(.footer-divider),
   .mv-footer :deep(.footer-meta) {
-    color: rgba(226, 240, 255, 0.72);
+    color: rgba(226, 240, 255, 0.82);
   }
 
   /* ===== 响应式 ===== */
@@ -1930,6 +1950,53 @@
 
     .mv-search input {
       width: 100%;
+    }
+  }
+</style>
+
+<style>
+  /* /music 整页压在深色随机背景上，而顶栏静止时是透明的：
+     导航文字必须切成冷白 + 投影，否则深色字压在深色背景上几乎读不出来。
+     与首页「导航压在头图」的处理保持同一套变量，且只在桌面宽度生效——
+     窄屏顶栏的站名 / 菜单按钮自带玻璃底，仍用深色字。 */
+  body.music-page-active {
+    background: #061224;
+  }
+
+  /* 页面滚动条：默认的亮蓝滚动条压在深色背景上像一道竖向亮线，本页改成暗色细条。
+     只改 webkit 伪元素，不设置 scrollbar-color——后者会让浏览器改用 15px 的原生粗滚动条。 */
+  html.music-page-active::-webkit-scrollbar-track {
+    background-color: rgba(148, 197, 233, 0.12);
+  }
+
+  html.music-page-active::-webkit-scrollbar-thumb {
+    background-color: rgba(125, 211, 252, 0.5);
+    background-image: none;
+  }
+
+  @media screen and (min-width: 768px) {
+    body.music-page-active .toolbar-content {
+      color: #eaf6ff;
+    }
+
+    body.music-page-active .toolbar-content .toolbar-title,
+    body.music-page-active .toolbar-content .toolbar-title h2,
+    body.music-page-active .toolbar-content .nav-pill,
+    body.music-page-active .toolbar-content .nav-dropdown-trigger {
+      color: #eaf6ff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+    }
+
+    body.music-page-active .toolbar-content .nav-pill:hover,
+    body.music-page-active .toolbar-content .nav-dropdown-trigger:hover,
+    body.music-page-active .toolbar-content .nav-dropdown-trigger.is-open {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    body.music-page-active .toolbar-content .nav-pill.is-active,
+    body.music-page-active .toolbar-content .nav-dropdown-trigger.is-active {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.22);
     }
   }
 </style>
