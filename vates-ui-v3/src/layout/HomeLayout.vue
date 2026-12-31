@@ -87,26 +87,18 @@
                        class="sn-panel-wrap"
                        :class="{ 'is-right': item.align === 'right' }">
                     <div class="sn-panel" role="menu" :aria-label="item.label" @keydown="onPanelKeydown(item, $event)">
-                      <div class="sn-panel__head">
-                        <span class="sn-panel__title">// {{ item.en }}</span>
-                        <span class="sn-panel__count">01 — {{ pad(item.children.length) }}</span>
-                      </div>
-
                       <div class="sn-panel__list">
-                        <a v-for="(child, index) in item.children"
+                        <a v-for="child in item.children"
                            :key="child.href"
                            class="sn-card"
                            role="menuitem"
                            :href="child.href"
                            @click.prevent="goNav(child.href)">
-                          <span class="sn-card__icon" :style="{ background: item.gradient }">
+                          <span class="sn-card__icon">
                             <span class="sn-icon sn-icon--card" v-html="icons[child.icon]"></span>
                           </span>
                           <span class="sn-card__text">
-                            <span class="sn-card__title">
-                              {{ child.label }}
-                              <em class="sn-card__idx">{{ pad(index + 1) }}</em>
-                            </span>
+                            <span class="sn-card__title">{{ child.label }}</span>
                             <span class="sn-card__desc">{{ child.desc }}</span>
                           </span>
                           <span class="sn-card__arrow sn-icon" v-html="icons['arrow-up-right']"></span>
@@ -408,8 +400,6 @@
       label: '文章',
       icon: 'file-text',
       href: '/sort',
-      en: 'ARCHIVE INDEX',
-      gradient: 'linear-gradient(135deg, #38bdf8, #6366f1)',
       children: [
         {label: '文章列表', desc: '按发布时间浏览全部文章', href: '/sort', icon: 'layers'},
         {label: '分类', desc: '按分类目录查找', href: '/categories', icon: 'folder'},
@@ -423,8 +413,6 @@
       label: '社交',
       icon: 'users',
       href: '/message',
-      en: 'SOCIAL',
-      gradient: 'linear-gradient(135deg, #22d3ee, #14b8a6)',
       children: [
         {label: '友链', desc: '常来常往的站点', href: '/favorite', icon: 'link'},
         {label: '朋友圈', desc: '动态与碎碎念', href: '/moments', icon: 'message'},
@@ -439,8 +427,6 @@
       label: '我的',
       icon: 'user',
       href: '/user',
-      en: 'PROFILE',
-      gradient: 'linear-gradient(135deg, #a78bfa, #f472b6)',
       children: [
         {label: '个人中心', desc: '账号与资料', href: '/user', icon: 'user'},
         {label: '随笔', desc: '短想法与片段', href: '/jotting', icon: 'pen'},
@@ -454,8 +440,6 @@
       label: '关于',
       icon: 'info',
       href: '/about',
-      en: 'ABOUT SITE',
-      gradient: 'linear-gradient(135deg, #fbbf24, #f472b6)',
       children: [
         {label: '关于我', desc: '站点与作者', href: '/about', icon: 'info'},
         {label: '打赏', desc: '请我喝一杯茶', href: '/sponsor', icon: 'heart'},
@@ -2120,25 +2104,6 @@
     box-shadow: var(--sn-panel-shadow);
   }
 
-  .sn-panel__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 2px 6px 8px;
-    font-family: var(--sn-mono);
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    color: var(--sn-muted);
-  }
-
-  .sn-panel__title {
-    text-transform: uppercase;
-  }
-
-  .sn-panel__count {
-    letter-spacing: 0.06em;
-  }
-
   .sn-panel__list {
     display: flex;
     flex-direction: column;
@@ -2159,20 +2124,27 @@
       border-color 150ms var(--sn-ease-std), box-shadow 150ms var(--sn-ease-std);
   }
 
+  /* 与旧版 NavDropdown 一致：24×24、7px 圆角、浅灰图标底，hover 换底色与文字色 */
   .sn-card__icon {
-    width: 32px;
-    height: 32px;
+    width: 24px;
+    height: 24px;
     flex-shrink: 0;
     display: grid;
     place-items: center;
-    border-radius: 12px;
-    color: #fff;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    border-radius: 7px;
+    background: var(--panelIconBg);
+    color: var(--panelTextSecondary);
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+
+  .sn-card:hover .sn-card__icon {
+    background: var(--panelIconHoverBg);
+    color: var(--panelText);
   }
 
   .sn-icon--card {
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     opacity: 1;
   }
 
@@ -2192,14 +2164,6 @@
     font-weight: 700;
     color: var(--sn-title);
     white-space: nowrap;
-  }
-
-  .sn-card__idx {
-    font-family: var(--sn-mono);
-    font-size: 10px;
-    font-style: normal;
-    font-weight: 500;
-    color: var(--sn-muted);
   }
 
   .sn-card__desc {
