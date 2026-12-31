@@ -112,13 +112,6 @@
                           <span class="sn-card__arrow sn-icon" v-html="icons['arrow-up-right']"></span>
                         </a>
                       </div>
-
-                      <div class="sn-panel__foot">
-                        <a class="sn-panel__btn" :href="item.foot.href" @click.prevent="goNav(item.foot.href)">
-                          <span class="sn-icon" v-html="icons[item.foot.icon]"></span>
-                          {{ item.foot.label }}
-                        </a>
-                      </div>
                     </div>
                   </div>
                 </transition>
@@ -424,7 +417,6 @@
         {label: '知识图谱', desc: '文章之间的关联', href: '/graph', icon: 'graph'},
         {label: '时光归档', desc: '按年月回溯旧文', href: '/archive', icon: 'archive'}
       ],
-      foot: {label: '查看归档', href: '/archive', icon: 'archive'}
     },
     social: {
       key: 'social',
@@ -439,7 +431,6 @@
         {label: '留言', desc: '给站长留一句话', href: '/message', icon: 'mail'},
         {label: '留言墙', desc: '公开留言展示', href: '/wall', icon: 'grid'}
       ],
-      foot: {label: '去留言', href: '/message', icon: 'mail'}
     },
     music: {key: 'music', label: '音乐', icon: 'music', href: '/music'},
     chat: {key: 'chat', label: '茶室', icon: 'coffee', href: '/chat/'},
@@ -457,7 +448,6 @@
         {label: '哔哩哔哩', desc: '追番与评分', href: '/anime', icon: 'clapper'},
         {label: '我的设备', desc: '常用硬件清单', href: '/devices', icon: 'drive'}
       ],
-      foot: {label: '个人中心', href: '/user', icon: 'user'}
     },
     about: {
       key: 'about',
@@ -472,7 +462,6 @@
         {label: '站点统计', desc: '访问与趋势', href: '/analytics', icon: 'chart'},
         {label: '博客日志', desc: '站长手记', href: '/blog-log', icon: 'file-text'}
       ],
-      foot: {label: '关于我', href: '/about', icon: 'info'}
     },
     explore: {
       key: 'explore',
@@ -488,7 +477,6 @@
         {label: 'Atom 订阅', desc: '另一种订阅格式', href: '/atom', icon: 'atom'},
         {label: '项目更新日志', desc: '版本与变更记录', href: '/changelog', icon: 'history'}
       ],
-      foot: {label: '回到博客首页', href: '/', icon: 'house'}
     }
   }
 
@@ -2113,7 +2101,6 @@
 
   .sn-item:focus-visible,
   .sn-card:focus-visible,
-  .sn-panel__btn:focus-visible,
   .sn-icon-btn:focus-visible,
   .sn-login:focus-visible,
   .sn-burger:focus-visible,
@@ -2259,35 +2246,6 @@
     .sn-card:hover .sn-card__arrow {
       opacity: 1;
       transform: translate(2px, -2px);
-    }
-  }
-
-  .sn-panel__foot {
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px solid var(--sn-divider);
-  }
-
-  .sn-panel__btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 34.5px;
-    border-radius: 12px;
-    background: var(--sn-btn-bg);
-    border: 1px solid var(--sn-btn-border);
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--sn-control-fg);
-    text-decoration: none;
-    transition: background-color 150ms var(--sn-ease-std), border-color 150ms var(--sn-ease-std);
-  }
-
-  @media (hover: hover) {
-    .sn-panel__btn:hover {
-      background: var(--sn-btn-bg-hover);
-      border-color: var(--sn-card-border-hover);
     }
   }
 
