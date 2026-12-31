@@ -54,8 +54,8 @@
           <button type="button"
                   class="bgm-tool bgm-tool--word"
                   :class="{ 'is-active': lyricsOn }"
-                  title="开关歌词行"
-                  aria-label="开关歌词行"
+                  title="显示 / 收起页面歌词条"
+                  aria-label="显示或收起页面歌词条"
                   @click="toggleLyrics">词</button>
           <button type="button"
                   class="bgm-tool bgm-tool--icon"
@@ -185,12 +185,6 @@
         </div>
       </div>
 
-      <!-- 歌词行：替代参考站的全站歌词条，仅在面板内展示当前句 -->
-      <p v-if="lyricsOn" class="bgm-deck__lyric">
-        <span aria-hidden="true">♪</span>
-        <span>{{ currentLyric || '纯音乐 · 暂无歌词' }}</span>
-      </p>
-
       <!-- ⑤ 歌单列表 + 定制滚动条 -->
       <div v-show="playlistOpen" class="bgm-deck__listbox">
         <div ref="list" class="bgm-deck__list" @scroll="updateScrollbar">
@@ -314,6 +308,22 @@
         <span :style="{ width: progressPercent + '%' }"></span>
       </div>
     </div>
+
+    <!-- 页面级歌词条：点面板「词」浮出，520×38、距底 16，当前行高亮并随进度跳行 -->
+    <transition name="bgm-lyric-pop">
+      <div v-if="lyricsOn" class="bgm-lyric-bar" role="status" aria-live="polite" aria-label="当前歌词">
+        <span class="bgm-lyric-bar__note" aria-hidden="true">♪</span>
+        <span class="bgm-lyric-bar__viewport">
+          <transition name="bgm-lyric-slide" mode="out-in">
+            <span :key="lyricIndex" class="bgm-lyric-bar__line">{{ currentLyric || '纯音乐 · 暂无歌词' }}</span>
+          </transition>
+        </span>
+        <span class="bgm-lyric-bar__time">{{ currentText }}/{{ durationText }}</span>
+        <span class="bgm-lyric-bar__progress" aria-hidden="true">
+          <i :style="{ width: progressPercent + '%' }"></i>
+        </span>
+      </div>
+    </transition>
   </div>
 </template>
 
@@ -322,8 +332,6 @@
   import { createBgmSynth } from '../../utils/bgmSynth'
   import { bgmState, registerBgmController, unregisterBgmController } from '../../utils/bgmShared'
 
-  // 胶囊暂停态的副行文案（对齐 makicat 的「冬日 BGM」氛围标签）
-  const CAPSULE_TAG = '冬日 BGM'
   // 收起态持久化：刷新后保持用户上次的胶囊 / 迷你唱片形态
   const MODE_KEY = 'vates-bgm-mode'
 
@@ -444,13 +452,11 @@
         return this.formatTime(this.currentTime)
       },
 
-      // 胶囊副行：EQ + 文案（暂停显示氛围标签，播放显示歌手），不再带 00:00 时间
+      // 胶囊副行：EQ +「歌手 · 当前/总时长」，播放走秒、暂停停在当前位置
       capsuleSubText() {
         const artist = (this.track && this.track.artist) || ''
-        if (this.playing) {
-          return artist || CAPSULE_TAG
-        }
-        return CAPSULE_TAG
+        const clock = `${this.currentText}/${this.durationText}`
+        return artist ? `${artist} · ${clock}` : clock
       },
 
       durationText() {
@@ -1474,9 +1480,11 @@
   /* —— 胶囊 / 纯唱片 —— */
   .bgm-capsule {
     position: relative;
-    /* 桌面暂停 193 × 54、播放 223 × 54（副行由「氛围标签」换成歌手名，宽度 +30 并做 .3s 过渡）；
-       puck 收起态由 .is-puck 覆盖为 78px，窄屏由下方媒体查询覆盖为 82px */
-    width: 193px;
+    /* 宽度按内容自适应：副行是「歌手 · 当前/总时长」，长度随歌名/歌手变化，不做截断；
+       puck 收起态由 .is-puck 固定为 78px，窄屏由下方媒体查询固定为 82px */
+    width: max-content;
+    min-width: 178px;
+    max-width: min(320px, calc(100vw - 48px));
     height: 54px;
     overflow: hidden;
     border-radius: 16px;
@@ -1493,7 +1501,6 @@
   }
 
   .bgm-capsule.is-playing {
-    width: 223px;
     border-color: rgba(56, 189, 248, .55);
     box-shadow: var(--bgm-shadow-play);
   }
@@ -1676,10 +1683,9 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    /* 与 makicat 一致：文字列最多 116px，超出省略；宽度不再撑开胶囊 */
-    flex: 0 1 auto;
+    /* 文字列由内容决定宽度（不设 max-width，避免「…」截断） */
+    flex: 0 0 auto;
     min-width: 0;
-    max-width: 116px;
     padding: 0;
     border: 0;
     background: none;
@@ -1734,12 +1740,11 @@
     background: linear-gradient(to top, #0ea5e9, #22d3ee, #818cf8);
   }
 
-  /* 副行文案（暂停＝氛围标签，播放＝歌手）：超长省略 */
+  /* 副行文案「歌手 · 当前/总时长」：不省略，宽度由内容撑开 */
   .bgm-capsule__tag {
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
     font-size: 10px;
+    font-variant-numeric: tabular-nums;
   }
 
   .bgm-capsule__actions {
@@ -1796,6 +1801,112 @@
     height: 100%;
     background: linear-gradient(to right, #38bdf8, #22d3ee, #818cf8);
     transition: width .3s;
+  }
+
+  /* —— 页面级歌词条：520×38、距底 16，居中浮在页面层 —— */
+  .bgm-lyric-bar {
+    pointer-events: none;
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    z-index: 95;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    width: min(520px, calc(100vw - 24px));
+    height: 38px;
+    padding: 0 14px;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid var(--bgm-border);
+    background: var(--bgm-glass);
+    box-shadow: 0 10px 24px -14px rgba(15, 23, 42, .34);
+    backdrop-filter: blur(10px) saturate(1.2);
+    transform: translateX(-50%);
+    color: var(--bgm-fg-2);
+  }
+
+  .bgm-lyric-bar__note {
+    flex: none;
+    font-size: 12px;
+    color: #0ea5e9;
+  }
+
+  .bgm-lyric-bar__viewport {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 20px;
+    overflow: hidden;
+  }
+
+  .bgm-lyric-bar__line {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    /* 当前行高亮：统一用主题蓝，深浅两套各自取色 */
+    color: #0284c7;
+  }
+
+  :global(html.dark) .bgm-lyric-bar__line {
+    color: #7dd3fc;
+  }
+
+  .bgm-lyric-bar__time {
+    flex: none;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: var(--bgm-sub);
+  }
+
+  .bgm-lyric-bar__progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: rgba(56, 189, 248, .14);
+  }
+
+  .bgm-lyric-bar__progress i {
+    display: block;
+    height: 100%;
+    background: linear-gradient(to right, #38bdf8, #22d3ee, #818cf8);
+    transition: width .25s linear;
+  }
+
+  .bgm-lyric-pop-enter-active,
+  .bgm-lyric-pop-leave-active {
+    transition: opacity .2s ease, transform .22s cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .bgm-lyric-pop-enter-from,
+  .bgm-lyric-pop-leave-to {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+
+  .bgm-lyric-slide-enter-active,
+  .bgm-lyric-slide-leave-active {
+    transition: transform .28s cubic-bezier(.22, 1, .36, 1), opacity .22s ease;
+  }
+
+  .bgm-lyric-slide-enter-from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  .bgm-lyric-slide-leave-to {
+    opacity: 0;
+    transform: translateY(-10px);
   }
 
   @media (max-width: 639px) {
@@ -1980,14 +2091,19 @@
     color: var(--bgm-chip-fg);
   }
 
-  /* 歌单名可能较长：超出省略，避免把卡头工具区挤开；整体 48×21，与 makicat 头部一致 */
+  /* 播放模式/歌单名按钮：宽度按内容自适应，完整显示（不再出现「全…」）；其余按钮宽度不变，
+     工具区右对齐，所以本按钮变宽只向左扩展，不挪动右侧图标按钮 */
   .bgm-tool--pl {
+    flex: 0 0 auto;
     border: 1px solid var(--bgm-card-border);
     background: var(--bgm-chip-bg);
     color: var(--bgm-fg-2);
-    width: 48px;
-    padding: 0 4px;
+    width: auto;
+    min-width: 48px;
+    height: 21px;
+    padding: 0 6px 0 5px;
     gap: 3px;
+    white-space: nowrap;
   }
 
   .bgm-tool--pl svg {
@@ -1997,11 +2113,7 @@
     height: 9px;
   }
 
-  /* 歌单名可能较长：超出省略，避免把卡头工具区挤开 */
   .bgm-tool--pl span {
-    max-width: 26px;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
@@ -2294,26 +2406,6 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--bgm-muted);
-  }
-
-  .bgm-deck__lyric {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 12px 0 0;
-    padding: 6px 10px;
-    overflow: hidden;
-    border-radius: 10px;
-    background: rgba(14, 165, 233, .08);
-    color: var(--bgm-fg-2);
-    font-size: 11px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .bgm-deck__lyric span:first-child {
-    color: #0ea5e9;
-    font-weight: 700;
   }
 
   /* —— 歌单 + 定制滚动条 —— */

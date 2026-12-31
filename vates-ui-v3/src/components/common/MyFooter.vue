@@ -1,22 +1,21 @@
 <template>
   <div class="myFooter-wrap" v-show="showFooter">
-    <!-- 顶部动物条（对应 rainzt 页脚的 friends 角色条）：单张 webp，下沿压进卡片 -->
-    <div class="pets-bar">
-      <img class="pets-img" src="/images/pets-line.webp" alt="动物" width="660" height="80">
+    <!-- 顶部角色条（对应 rainzt 页脚的 friends 角色条）：先用站点头像占位，行底压进卡片上沿 -->
+    <div class="pets-bar" aria-hidden="true">
+      <div class="pets-row">
+        <span v-for="(pet, i) in petAvatars" :key="i" class="pets-item" :style="{ '--jitter': pet.jitter }">
+          <img :src="pet.src" alt="" loading="lazy">
+        </span>
+      </div>
     </div>
 
-    <!-- 页脚卡片：极浅蓝白渐变 + 18px 圆角 + 1px 描边，内容全部居中 -->
+    <!-- 页脚卡片：圆角 + 1px 描边，左栏签名/导航，右栏运行时长/统计 -->
     <footer class="site-footer">
-      <!-- ① 签名：站点名渐变字（手写倾斜）+ 诗句 -->
-      <div class="sf-intro">
-        <router-link class="sf-sign" to="/">{{ siteOwner }}</router-link>
-        <p v-if="!$common.isEmpty($store.state.webInfo.footer)" class="sf-desc">
-          {{ $store.state.webInfo.footer }}
-        </p>
-      </div>
-
-      <!-- ② 图标导航：博客 / RSS / Atom / 站点地图 / 关于 -->
-      <nav class="sf-nav" aria-label="页脚导航">
+      <div class="sf-cols">
+        <!-- ① 左栏：手写签名 + 5 个图标导航 -->
+        <div class="sf-col sf-col--left">
+          <router-link class="sf-sign" to="/">{{ siteOwner }}</router-link>
+          <nav class="sf-nav" aria-label="页脚导航">
         <router-link class="sf-link" to="/" title="返回博客首页">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 9.6 12 3l9 6.6V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"
@@ -66,47 +65,48 @@
           <span>关于</span>
         </router-link>
       </nav>
+        </div>
 
-      <!-- ③ 运行时长 + 行星：起点取站点信息里的 createTime，按秒实时更新 -->
-      <div v-if="hasSiteStart" class="sf-runtime">
-        <span class="sf-planet">
-          <FooterOrbit></FooterOrbit>
-        </span>
-        <time>本站已运行
-          <strong>{{ uptime.days }}</strong> 天
-          <strong>{{ uptime.hours }}</strong> 小时
-          <strong>{{ uptime.minutes }}</strong> 分
-          <strong>{{ uptime.seconds }}</strong> 秒
-        </time>
+        <!-- ② 右栏：运行时长 + 四格统计 -->
+        <div class="sf-col sf-col--right">
+          <!-- 运行时长 + 行星：起点取站点信息里的 createTime，按秒实时更新 -->
+          <div v-if="hasSiteStart" class="sf-runtime">
+            <span class="sf-planet">
+              <FooterOrbit></FooterOrbit>
+            </span>
+            <time>本站已运行
+              <strong>{{ uptime.days }}</strong> 天
+              <strong>{{ uptime.hours }}</strong> 小时
+              <strong>{{ uptime.minutes }}</strong> 分
+              <strong>{{ uptime.seconds }}</strong> 秒
+            </time>
+          </div>
+
+          <!-- 访问统计：在线 / 今日访客 / 今日访问 / 本站访客 -->
+          <div class="sf-traffic">
+            <div class="sf-traffic-cell">
+              <span class="sf-cell-label stat-online" title="点击查看在线列表" @click="openOnline">
+                <span class="online-dot"></span>在线
+              </span>
+              <span class="sf-cell-value">{{ onlineCount }}<i class="sf-cell-unit">人</i></span>
+            </div>
+            <div class="sf-traffic-cell">
+              <span class="sf-cell-label">今日访客</span>
+              <span class="sf-cell-value">{{ displayStat(historyInfo.ip_count_today) }}</span>
+            </div>
+            <div class="sf-traffic-cell">
+              <span class="sf-cell-label">今日访问</span>
+              <span class="sf-cell-value">{{ displayStat(historyInfo.page_view_today) }}</span>
+            </div>
+            <div class="sf-traffic-cell">
+              <span class="sf-cell-label">本站访客</span>
+              <span class="sf-cell-value">{{ displayStat(historyInfo.ip_history_count) }}</span>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- ④ 访问统计：在线 / 今日访客 / 今日访问 / 本站访客 / 本站访问 -->
-      <div class="sf-traffic">
-        <div class="sf-traffic-cell">
-          <span class="sf-cell-label stat-online" title="点击查看在线列表" @click="openOnline">
-            <span class="online-dot"></span>在线
-          </span>
-          <span class="sf-cell-value">{{ onlineCount }}<i class="sf-cell-unit">人</i></span>
-        </div>
-        <div class="sf-traffic-cell">
-          <span class="sf-cell-label">今日访客</span>
-          <span class="sf-cell-value">{{ displayStat(historyInfo.ip_count_today) }}</span>
-        </div>
-        <div class="sf-traffic-cell">
-          <span class="sf-cell-label">今日访问</span>
-          <span class="sf-cell-value">{{ displayStat(historyInfo.page_view_today) }}</span>
-        </div>
-        <div class="sf-traffic-cell">
-          <span class="sf-cell-label">本站访客</span>
-          <span class="sf-cell-value">{{ displayStat(historyInfo.ip_history_count) }}</span>
-        </div>
-        <div class="sf-traffic-cell">
-          <span class="sf-cell-label">本站访问</span>
-          <span class="sf-cell-value">{{ displayStat(historyInfo.page_view_total) }}</span>
-        </div>
-      </div>
-
-      <!-- ⑤ 星光分隔线：两段渐变细线 + 中心星光 SVG -->
+      <!-- ③ 星光分隔线：两段渐变细线 + 中心星光 SVG -->
       <div class="sf-divider" aria-hidden="true">
         <svg width="24" height="16" viewBox="0 0 24 16" fill="currentColor">
           <path d="M12 0Q13 7 20 8Q13 9 12 16Q11 9 4 8Q11 7 12 0Z"/>
@@ -252,6 +252,13 @@
       currentYear() {
         return new Date().getFullYear()
       },
+      // 角色条占位：rainzt 的 friends 角色图先用站点头像顶替，等有素材逐张换
+      petAvatars() {
+        const webInfo = this.$store.state.webInfo || {}
+        const src = !this.$common.isEmpty(webInfo.avatar) ? webInfo.avatar : '/images/default-avatar.jpg'
+        const jitter = [0, 6, 2, 9, 4, 10, 3, 7, 1]
+        return jitter.map((offset) => ({ src, jitter: offset + 'px' }))
+      },
       // 是否配置了任一备案号：都没有时不渲染备案行
       hasRecord() {
         const cfg = this.$store.state.sysConfig || {}
@@ -365,31 +372,50 @@
     background: var(--footerSurface, var(--favoriteBg));
   }
 
-  /* 容器尺寸与动物条一致（660×80），只负责定位，不铺任何背景色：
-     背景交给页面本身，避免动物两侧/上方多出一块比动物条更宽的色块 */
+  /* 角色条：行底压进卡片上沿 20px，高度仍占 80px（页脚总高预算不变） */
   .pets-bar {
     position: relative;
     z-index: 3;
     display: flex;
     justify-content: center;
     align-items: flex-end;
-    width: 660px;
-    max-width: 100%;
+    width: 100%;
+    max-width: 660px;
     height: 80px;
     margin: 0 auto;
     overflow: visible;
     background: transparent;
   }
 
-  /* 整组下移 25px：鳄鱼脚补到线上，主体爪尖越线 8–13.5px，阴影落在线下 */
-  .pets-img {
-    position: relative;
-    top: 25px;
-    z-index: 2;
-    flex: none;
-    width: 660px;
-    height: auto;
-    max-width: 100%;
+  .pets-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    transform: translateY(20px);
+  }
+
+  .pets-item {
+    display: block;
+    width: 40px;
+    height: 40px;
+    margin-bottom: var(--jitter, 0);
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--cardBg, #fff);
+    box-shadow: 0 0 0 2px var(--footerSurface, rgba(255, 255, 255, .92)),
+                0 6px 14px -6px rgba(15, 23, 42, .28);
+    transition: transform .2s cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .pets-item:hover {
+    transform: translateY(-4px);
+  }
+
+  .pets-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 12%;
     display: block;
   }
 
@@ -416,12 +442,30 @@
     transition: border-color .22s, background-color .15s;
   }
 
-  /* ① 签名 + 诗句 */
-  .sf-intro {
+  /* ① 双栏：左签名 + 图标导航，右运行时长 + 四格统计 */
+  .sf-cols {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    width: 100%;
+    text-align: left;
+  }
+
+  .sf-col {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    min-width: 0;
+  }
+
+  .sf-col--left {
+    align-items: flex-start;
     gap: 2px;
+  }
+
+  .sf-col--right {
+    align-items: flex-end;
+    gap: 4px;
   }
 
   .sf-sign {
@@ -448,25 +492,12 @@
     background-clip: text;
   }
 
-  .sf-desc {
-    max-width: 648px;
-    margin: 0;
-    font-size: 14px;
-    line-height: 22.4px;
-    color: var(--maxGreyFont);
-    white-space: pre-line;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-  }
-
-  /* ② 图标导航 */
+  /* ② 图标导航（左栏内左对齐） */
   .sf-nav {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: .2rem 12.6px;
     margin-top: 4px;
     font-size: max(.8rem, 12px);
@@ -496,11 +527,11 @@
     height: 16.63px;
   }
 
-  /* ③ 运行时长 + 行星 */
+  /* ③ 运行时长 + 行星（右栏内右对齐） */
   .sf-runtime {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
     gap: 2px;
     margin-top: 2px;
     font-size: 14px;
@@ -542,13 +573,13 @@
     transform: none;
   }
 
-  /* ④ 访问统计：5 格等宽 + 1px 竖线 */
+  /* ④ 访问统计：4 格等宽 + 1px 竖线（右栏内右对齐） */
   .sf-traffic {
     display: flex;
     align-items: stretch;
-    justify-content: center;
-    width: min(100%, 520px);
-    margin: 2px auto 0;
+    justify-content: flex-end;
+    width: 100%;
+    margin: 2px 0 0;
     font-size: max(.75rem, 12px);
     line-height: 18px;
     color: var(--maxGreyFont);
@@ -559,7 +590,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    flex: 1 1 0;
+    flex: 0 1 96px;
     min-width: 0;
     padding: 0 8px;
   }
@@ -852,13 +883,22 @@
       font-size: 20.3px;
     }
 
-    .sf-desc {
-      font-size: 12px;
-      line-height: 19.2px;
+    /* 窄屏：双栏改上下堆叠并居中 */
+    .sf-cols {
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+    }
+
+    .sf-col--left,
+    .sf-col--right {
+      align-items: center;
     }
 
     /* 窄屏导航：图标在上、文字在下（11px / 图标 18） */
     .sf-nav {
+      justify-content: center;
       column-gap: 7.52px;
       font-size: 11px;
     }
@@ -876,6 +916,7 @@
     }
 
     .sf-runtime {
+      justify-content: center;
       font-size: 12.6px;
       line-height: 18.9px;
       gap: 0;
@@ -886,8 +927,9 @@
       display: none;
     }
 
-    /* 窄屏统计：5 格换 2 行，标签 12 / 数值 13 */
+    /* 窄屏统计：4 格排成一行（标签 12 / 数值 13） */
     .sf-traffic {
+      justify-content: center;
       flex-wrap: wrap;
       row-gap: 2px;
       font-size: 12px;
@@ -895,12 +937,8 @@
     }
 
     .sf-traffic-cell {
-      flex: 0 0 33.333%;
+      flex: 1 1 0;
       padding: 0 4px;
-    }
-
-    .sf-traffic-cell:nth-child(4) {
-      border-left: 0;
     }
 
     .sf-cell-value {
