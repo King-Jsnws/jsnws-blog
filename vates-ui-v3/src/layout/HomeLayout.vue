@@ -3175,14 +3175,16 @@
     backdrop-filter: grayscale(1);
   }
 
-  /* 窄屏底部有 Dock 时，悬浮播放器与返回顶部整体上移，避免与 Dock 互相遮挡 */
+  /* 窄屏底部有 Dock 时，悬浮播放器与返回顶部整体上移，避免与 Dock 互相遮挡；
+     播放器在 ≤639 固定 right 12 / bottom 86（与 Dock 顶部仍留 20px 以上），
+     返回顶部保持「胶囊上方 12px」：86 + 50 + 12 = 148 */
   @media (max-width: 1023px) {
     body.sn-dock-on .bgm-dock {
-      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(86px + env(safe-area-inset-bottom, 0px));
     }
 
     body.sn-dock-on .bgm-top {
-      bottom: calc(146px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(148px + env(safe-area-inset-bottom, 0px));
     }
   }
 </style>

@@ -1,7 +1,5 @@
 <template>
   <div class="bgm-dock"
-       :class="{ 'is-dodging': dodging }"
-       :style="dockRight !== null ? { right: dockRight + 'px' } : null"
        data-testid="bgm-floating-dock">
     <!-- 全站唯一的音频节点：只创建一次，三态切换只替换它后面的兄弟节点 -->
     <audio ref="audio"
@@ -406,9 +404,7 @@
         playing: false,
         // 点播放到真正出声之间的等待态（43MB WAV 首播约 5.7s），用于立刻给出加载反馈
         loading: false,
-        // 播放器与右侧栏卡片避让时写入的右偏移量（px）；null 表示按 CSS 默认贴视口右缘
-        dodging: false,
-        dockRight: null,
+        // 播放器固定贴视口右下角（桌面 24/76，≤639 12/86），不再按右侧栏避让
         currentTime: 0,
         duration: 0,
         volume: 45,
@@ -493,10 +489,8 @@
       this.meterRaf = null
       this.lastSynthSeek = 0
       this.stopSharedWatch = null
-      this.dodgeRaf = null
       this.onKeydown = this.onKeydown.bind(this)
       this.onResize = this.updateScrollbar.bind(this)
-      this.onViewportChange = this.onViewportChange.bind(this)
       // 上次收起到迷你唱片 / 保持胶囊：刷新后沿用，避免每次都弹回完整胶囊
       this.restoreMode()
       this.loadTrack(0)
@@ -507,9 +501,6 @@
     mounted() {
       window.addEventListener('keydown', this.onKeydown)
       window.addEventListener('resize', this.onResize)
-      // 滚动 / 尺寸变化时检查与右侧栏卡片的碰撞（避让）
-      window.addEventListener('scroll', this.onViewportChange, { passive: true })
-      this.onViewportChange()
       // 注册为全站唯一的播放控制器：音乐页 /music 通过它驱动同一个 audio
       registerBgmController(this)
       this.stopSharedWatch = this.$watch(
@@ -526,11 +517,6 @@
     beforeUnmount() {
       window.removeEventListener('keydown', this.onKeydown)
       window.removeEventListener('resize', this.onResize)
-      window.removeEventListener('scroll', this.onViewportChange)
-      if (this.dodgeRaf) {
-        cancelAnimationFrame(this.dodgeRaf)
-        this.dodgeRaf = null
-      }
       if (this.stopSharedWatch) {
         this.stopSharedWatch()
         this.stopSharedWatch = null
@@ -570,45 +556,6 @@
           window.localStorage.setItem(MODE_KEY, this.mode === 'puck' ? 'puck' : 'capsule')
         } catch (e) {
           // 隐私模式下 localStorage 不可写，忽略即可
-        }
-      },
-
-      onViewportChange() {
-        if (this.dodgeRaf) {
-          return
-        }
-        this.dodgeRaf = requestAnimationFrame(() => {
-          this.dodgeRaf = null
-          this.checkDodge()
-        })
-      },
-
-      /**
-       * 与右侧栏避让：1440 下右栏（.index-side / .archive-side）的卡片会从播放器下方滚过，
-       * 胶囊贴着视口右缘就会盖住卡片文字。这里把播放器的右偏移量改成「右栏左缘 - 12px」，
-       * 使其整体落在主内容栏的右缘，尺寸保持暂停 193 / 播放 223，右栏卡片不再被遮挡；
-       * 没有右栏的页面（含 /music、窄屏）仍贴视口右缘 24px。
-       */
-      checkDodge() {
-        if (typeof document === 'undefined') {
-          return
-        }
-        if (window.innerWidth < 1280) {
-          this.dodging = false
-          this.dockRight = null
-          return
-        }
-        const rail = document.querySelector('.index-side, .archive-side')
-        const box = rail ? rail.getBoundingClientRect() : null
-        if (!box || !box.width) {
-          this.dodging = false
-          this.dockRight = null
-          return
-        }
-        const next = Math.max(24, Math.round(window.innerWidth - box.left + 12))
-        this.dodging = true
-        if (next !== this.dockRight) {
-          this.dockRight = next
         }
       },
 
@@ -1142,7 +1089,6 @@
         this.playlistOpen = false
         this.mode = 'capsule'
         this.persistMode()
-        this.onViewportChange()
       },
 
       collapseToPuck() {
@@ -1154,7 +1100,6 @@
       expandCapsule() {
         this.mode = 'capsule'
         this.persistMode()
-        this.onViewportChange()
       },
 
       togglePlaylist() {
