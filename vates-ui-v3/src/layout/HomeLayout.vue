@@ -87,10 +87,6 @@
                        class="sn-panel-wrap"
                        :class="{ 'is-right': item.align === 'right' }">
                     <div class="sn-panel" role="menu" :aria-label="item.label" @keydown="onPanelKeydown(item, $event)">
-                      <div class="sn-panel__head">
-                        <span class="sn-panel__title">// {{ item.en }}</span>
-                      </div>
-
                       <div class="sn-panel__list">
                         <a v-for="child in item.children"
                            :key="child.href"
@@ -401,7 +397,6 @@
       label: '文章',
       icon: 'file-text',
       href: '/sort',
-      en: 'ARCHIVE INDEX',
       children: [
         {label: '文章列表', href: '/sort', icon: 'layers'},
         {label: '分类', href: '/categories', icon: 'folder'},
@@ -415,7 +410,6 @@
       label: '社交',
       icon: 'users',
       href: '/message',
-      en: 'SOCIAL',
       children: [
         {label: '友链', href: '/favorite', icon: 'link'},
         {label: '朋友圈', href: '/moments', icon: 'message'},
@@ -430,7 +424,6 @@
       label: '我的',
       icon: 'user',
       href: '/user',
-      en: 'PROFILE',
       children: [
         {label: '个人中心', href: '/user', icon: 'user'},
         {label: '随笔', href: '/jotting', icon: 'pen'},
@@ -444,7 +437,6 @@
       label: '关于',
       icon: 'info',
       href: '/about',
-      en: 'ABOUT SITE',
       children: [
         {label: '关于我', href: '/about', icon: 'info'},
         {label: '打赏', href: '/sponsor', icon: 'heart'},
@@ -2106,19 +2098,6 @@
     background: var(--sn-panel-bg);
     border: 1px solid var(--sn-panel-border);
     box-shadow: var(--sn-panel-shadow);
-  }
-
-  /* 分组标题：只保留栏目英文代号，不再显示数量标记 */
-  .sn-panel__head {
-    padding: 2px 6px 8px;
-    font-family: var(--sn-mono);
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    color: var(--sn-muted);
-  }
-
-  .sn-panel__title {
-    text-transform: uppercase;
   }
 
   .sn-panel__list {
