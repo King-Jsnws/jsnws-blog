@@ -1,9 +1,10 @@
 <template>
   <div class="mv-page">
-    <!-- 背景：站点默认风景底图 + 冰蓝渐变，只作用于本页 -->
-    <div class="mv-bg" aria-hidden="true"></div>
+    <!-- 背景：站点默认风景底图 + 冰蓝渐变，只作用于本页；入场沿用全站 hero-fade（仅渐显，不位移） -->
+    <div class="mv-bg my-animation-hero-fade" aria-hidden="true"></div>
 
-    <div class="mv-wrap">
+    <!-- 内容入场沿用全站 slide-bottom（1s / ease-out / translateY 20%→0 + 渐显），与其它前台页同一套 -->
+    <div class="mv-wrap my-animation-slide-bottom">
       <!-- ===== 主卡：冰蓝玻璃 ===== -->
       <section class="mv-card" aria-label="冰晶唱片室">
         <header class="mv-head">
