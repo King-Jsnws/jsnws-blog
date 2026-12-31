@@ -315,7 +315,7 @@
         <span class="bgm-lyric-bar__note" aria-hidden="true">♪</span>
         <span class="bgm-lyric-bar__viewport">
           <transition name="bgm-lyric-slide" mode="out-in">
-            <span :key="lyricIndex" class="bgm-lyric-bar__line">{{ currentLyric || '纯音乐 · 暂无歌词' }}</span>
+            <span :key="lyricIndex" class="bgm-lyric-bar__line">{{ lyricBarText }}</span>
           </transition>
         </span>
         <span class="bgm-lyric-bar__time">{{ currentText }}/{{ durationText }}</span>
@@ -480,6 +480,18 @@
       currentLyric() {
         const line = this.lyricLines[this.lyricIndex]
         return line ? line.text : ''
+      },
+
+      // 歌词条文案：有歌词就一定显示歌词行（前奏未到第一句时显示第一句），
+      // 只有整首歌确实没有 LRC 时才显示「纯音乐 · 暂无歌词」
+      lyricBarText() {
+        if (this.currentLyric) {
+          return this.currentLyric
+        }
+        if (this.lyricLines.length > 0) {
+          return this.lyricLines[0].text
+        }
+        return '纯音乐 · 暂无歌词'
       }
     },
 
@@ -1913,18 +1925,27 @@
 
     .bgm-capsule__actions {
       display: flex;
-      padding-left: 0;
-      border-left: 0;
+      /* 竖排两枚小图标（展开面板 / 收起），在 82×50 内不挤压封面 */
+      flex-direction: column;
+      gap: 0;
+      padding-left: 4px;
+      border-left: 1px solid var(--bgm-divider);
     }
 
-    /* 手机上胶囊本身就是 82px，迷你态无意义，收起按钮隐藏 */
+    /* 手机上也要能收起：不再隐藏，只把图标缩到 22×18 */
     .bgm-capsule__actions .bgm-capsule__collapse {
-      display: none;
+      display: flex;
     }
 
     .bgm-capsule__icon-btn {
-      width: 24px;
-      height: 28px;
+      width: 22px;
+      height: 18px;
+      border-radius: 7px;
+    }
+
+    .bgm-capsule__icon-btn svg {
+      width: 12px;
+      height: 12px;
     }
 
     /* 收起态固定 78×50 正圆，与播放状态无关 */

@@ -202,17 +202,21 @@
                        maxlength="32"
                        placeholder="搜索文章标题"
                        aria-label="搜索文章标题"
-                       @keydown.enter.prevent="runSearch"
+                       @keydown.enter.prevent="submitSearch"
+                       @keydown.down.prevent="moveSearch(1)"
+                       @keydown.up.prevent="moveSearch(-1)"
                        @keydown.esc.prevent="closeSearch">
-                <button type="button" class="sn-search__go" @click="runSearch">搜索</button>
+                <button type="button" class="sn-search__go" @click="runSearch()">搜索</button>
               </div>
               <div v-if="searchLoading" class="sn-search__empty">正在检索…</div>
               <div v-else-if="searchDone && !searchResults.length" class="sn-search__empty">没有匹配的文章</div>
               <div v-else-if="searchResults.length" class="sn-search__list scroll-thin">
-                <a v-for="item in searchResults"
+                <a v-for="(item, index) in searchResults"
                    :key="item.href"
                    class="sn-search__item"
+                   :class="{ 'is-active': index === searchIndex }"
                    :href="item.href"
+                   @mouseenter="searchIndex = index"
                    @click.prevent="goNav(item.href)">
                   <span class="sn-search__item-title">{{ item.title }}</span>
                   <span class="sn-search__item-desc">{{ item.desc }}</span>
@@ -558,6 +562,11 @@
         searchOpen: false,
         searchKey: '',
         searchResults: [],
+        // 结果对应的关键字：回车时只有结果与当前输入一致才直接打开
+        searchKeyDone: '',
+        // 键盘高亮的下标（上下键移动，回车打开）
+        searchIndex: 0,
+        searchDebounce: null,
         searchLoading: false,
         searchDone: false,
         // 品牌头像加载失败时回退站名首字，避免出现破图
@@ -591,7 +600,8 @@
       document.addEventListener('keydown', this.onDocumentKeydown)
 
       this.$nextTick(() => this.settlePill(false))
-      if ('ResizeObserver' in window && this.$refs.menuRef) {
+      // 窄屏导航不渲染 menuRef，ref 可能为空或不是元素：先判断再 observe，避免控制台报错
+      if ('ResizeObserver' in window && this.$refs.menuRef instanceof Element) {
         this.navResizeObserver = new ResizeObserver(() => this.settlePill(false))
         this.navResizeObserver.observe(this.$refs.menuRef)
       }
@@ -602,6 +612,10 @@
     unmounted() {
       window.removeEventListener('scroll', this.onNavScroll)
       clearInterval(this.grayTimer)
+      if (this.searchDebounce) {
+        clearTimeout(this.searchDebounce)
+        this.searchDebounce = null
+      }
       document.removeEventListener('pointerdown', this.onDocumentPointerDown)
       document.removeEventListener('keydown', this.onDocumentKeydown)
       if (this.navMobileQuery) {
@@ -617,6 +631,25 @@
       document.documentElement.classList.remove('avatar-glow')
     },
     watch: {
+      // 输入即检索（260ms 防抖）：结果先在面板里就绪，回车才能直接打开高亮项
+      searchKey(value) {
+        if (this.searchDebounce) {
+          clearTimeout(this.searchDebounce)
+          this.searchDebounce = null
+        }
+        const key = String(value || '').trim()
+        if (!key) {
+          this.searchResults = []
+          this.searchKeyDone = ''
+          this.searchIndex = 0
+          this.searchDone = false
+          return
+        }
+        this.searchDebounce = setTimeout(() => {
+          this.searchDebounce = null
+          this.runSearch()
+        }, 260)
+      },
       // 关闭/取消登录框：带合法 redirect 时回跳目标页，否则只清掉 login、redirect
       loginDialogVisible(value) {
         if (value || this.loginRedirecting) {
@@ -1191,6 +1224,7 @@
       openSearch() {
         this.openKey = ''
         this.searchOpen = true
+        this.searchIndex = 0
         this.$nextTick(() => {
           if (this.$refs.searchInput) {
             this.$refs.searchInput.focus()
@@ -1205,15 +1239,17 @@
       },
 
       // 站内搜索：沿用文章列表接口的 articleSearch 关键字
-      runSearch() {
+      // autoOpen=true 时（输入框回车）在结果回来后直接打开第一条
+      runSearch(autoOpen) {
         const key = String(this.searchKey || '').trim()
         if (!key) {
           this.searchResults = []
+          this.searchKeyDone = ''
           this.searchDone = false
-          return
+          return Promise.resolve()
         }
         this.searchLoading = true
-        this.$http.post('/article/listArticle', {current: 1, size: 8, articleSearch: key})
+        return this.$http.post('/article/listArticle', {current: 1, size: 8, articleSearch: key})
           .then((res) => {
             const records = (res.data && res.data.records) || []
             this.searchResults = records.map((item) => {
@@ -1223,15 +1259,51 @@
                 desc: item.createTime || ''
               }
             })
+            this.searchKeyDone = key
+            this.searchIndex = 0
             this.searchDone = true
+            if (autoOpen === true && this.searchResults.length > 0) {
+              this.openSearchResult()
+            }
           })
           .catch(() => {
             this.searchResults = []
+            this.searchKeyDone = ''
+            this.searchIndex = 0
             this.searchDone = true
           })
           .finally(() => {
             this.searchLoading = false
           })
+      },
+
+      // 回车：结果已是最新就直接打开高亮项；否则先检索再打开第一条
+      submitSearch() {
+        const key = String(this.searchKey || '').trim()
+        if (!key) {
+          return
+        }
+        if (this.searchResults.length > 0 && this.searchKeyDone === key) {
+          this.openSearchResult()
+          return
+        }
+        this.runSearch(true)
+      },
+
+      // 上下键移动高亮，循环选择
+      moveSearch(step) {
+        if (!this.searchResults.length) {
+          return
+        }
+        const total = this.searchResults.length
+        this.searchIndex = (this.searchIndex + step + total) % total
+      },
+
+      openSearchResult() {
+        const item = this.searchResults[this.searchIndex] || this.searchResults[0]
+        if (item) {
+          this.goNav(item.href)
+        }
       },
 
       /* ---------------- 全局关闭：点外部 / Esc ---------------- */
@@ -2431,6 +2503,13 @@
     background: var(--sn-card-bg);
     text-decoration: none;
     transition: background-color 150ms var(--sn-ease-std), border-color 150ms var(--sn-ease-std);
+  }
+
+  .sn-search__item.is-active {
+    background: var(--sn-card-bg-hover);
+    border-color: var(--sn-card-border-hover);
+    outline: 1px solid rgba(56, 189, 248, 0.45);
+    outline-offset: -1px;
   }
 
   .sn-search__item-title {

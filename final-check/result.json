@@ -1,0 +1,159 @@
+{
+  "results": [
+    {
+      "name": "搜索面板打开",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "输入即检索出结果",
+      "pass": true,
+      "detail": "[\"胶囊时间：播放态显示当前与总时长2027-01-01 01:20:00\",\"胶囊 390 也能一键收起：82×50 里的两个小箭头2027-01-01 01:19:00\"]"
+    },
+    {
+      "name": "上下键可移动高亮",
+      "pass": true,
+      "detail": "active=1 total=2"
+    },
+    {
+      "name": "回车打开高亮结果",
+      "pass": true,
+      "detail": "url=/article/capsule-collapse-390 expect=/article/capsule-collapse-390"
+    },
+    {
+      "name": "无结果时回车不跳转并保留提示",
+      "pass": true,
+      "detail": "url=/ hint=没有匹配的文章"
+    },
+    {
+      "name": "/music 载入站内曲目《别话》",
+      "pass": true,
+      "detail": "别话"
+    },
+    {
+      "name": "歌词条显示当前行（不是「暂无歌词」）",
+      "pass": true,
+      "detail": "bar=但觉心路极迷乱"
+    },
+    {
+      "name": "歌词条与页面高亮一致",
+      "pass": true,
+      "detail": "bar=但觉心路极迷乱 page=但觉心路极迷乱"
+    },
+    {
+      "name": "歌词条随播放进度更新",
+      "pass": true,
+      "detail": "但觉心路极迷乱 -> 世界在转"
+    },
+    {
+      "name": "1440 暂停：193×54 且不显示时间",
+      "pass": true,
+      "detail": "{\"w\":193,\"h\":54,\"time\":null}"
+    },
+    {
+      "name": "1440 锚点 right 24 / bottom 76",
+      "pass": true,
+      "detail": "24/76"
+    },
+    {
+      "name": "1440 播放：223×54 且显示 当前/总时长",
+      "pass": true,
+      "detail": "00:02/04:04"
+    },
+    {
+      "name": "时间在分隔竖线之前且未被裁切",
+      "pass": true,
+      "detail": "{\"time\":{\"l\":1281.2,\"r\":1338,\"t\":801.5,\"b\":811.5,\"w\":56.8,\"h\":10},\"actionsLeft\":1346}"
+    },
+    {
+      "name": "副行不溢出（歌手名省略优先）",
+      "pass": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "时间随播放进度刷新",
+      "pass": true,
+      "detail": "00:02/04:04 -> 00:04/04:04"
+    },
+    {
+      "name": "超长歌手名仍不溢出胶囊",
+      "pass": true,
+      "detail": "{\"overflow\":0,\"w\":223,\"tagW\":33.2}"
+    },
+    {
+      "name": "暂停后时间隐藏且回到 193×54",
+      "pass": true,
+      "detail": "{\"mode\":\"paused\",\"w\":193}"
+    },
+    {
+      "name": "1440 收起态 78×54",
+      "pass": true,
+      "detail": "78×54"
+    },
+    {
+      "name": "展开回胶囊 193×54",
+      "pass": true,
+      "detail": "193 paused"
+    },
+    {
+      "name": "1200 播放：223×54、时间与锚点正常",
+      "pass": true,
+      "detail": "{\"w\":223,\"h\":54,\"time\":\"00:01/04:04\",\"gaps\":[24,76]}"
+    },
+    {
+      "name": "390 展开 82×50 且 right 12 / bottom 86",
+      "pass": true,
+      "detail": "{\"w\":82,\"h\":50,\"gaps\":[12,86]}"
+    },
+    {
+      "name": "390 收起按钮可见且不溢出",
+      "pass": true,
+      "detail": "{\"display\":\"flex\",\"collapse\":{\"l\":350,\"r\":372,\"t\":733,\"b\":751,\"w\":22,\"h\":18},\"overflow\":0}"
+    },
+    {
+      "name": "390 点收起后 78×50",
+      "pass": true,
+      "detail": "78×50"
+    },
+    {
+      "name": "390 再展开回 82×50 且无时间行",
+      "pass": true,
+      "detail": "82×50"
+    },
+    {
+      "name": "390 播放态仍 82×50（文案行隐藏、不溢出）",
+      "pass": true,
+      "detail": "{\"w\":82,\"h\":50,\"overflow\":0}"
+    }
+  ],
+  "consoleErrors": [
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)",
+    "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)"
+  ],
+  "netErrors": []
+}

@@ -3,7 +3,7 @@
     {
       "name": "房间列表加载",
       "pass": true,
-      "detail": "[\"0💬闲聊大厅随便聊聊，欢迎冒泡732026-12-02 01:25编辑删除\",\"10☕代码茶话会贴代码、问问题、互相 review512026-12-11 01:25编辑删除\"]"
+      "detail": "[\"0💬闲聊大厅随便聊聊，欢迎冒泡732026-12-02 01:34编辑删除\",\"10☕代码茶话会贴代码、问问题、互相 review512026-12-11 01:34编辑删除\"]"
     },
     {
       "name": "房间列表无错误提示",
@@ -17,12 +17,12 @@
     {
       "name": "新增房间成功",
       "pass": true,
-      "detail": "[\"40🧪验证用房间自动化验收创建的房间702027-01-01 01:25编辑删除\"]"
+      "detail": "[\"40🧪验证用房间自动化验收创建的房间702027-01-01 01:38编辑删除\"]"
     },
     {
       "name": "编辑房间成功",
       "pass": true,
-      "detail": "[\"40🧪验证用房间-已改名自动化验收创建的房间702027-01-01 01:25编辑删除\"]"
+      "detail": "[\"40🧪验证用房间-已改名自动化验收创建的房间702027-01-01 01:38编辑删除\"]"
     },
     {
       "name": "排序模式载入全部房间",
@@ -47,7 +47,7 @@
     {
       "name": "排序已保存",
       "pass": true,
-      "detail": "期望首行=⋮⋮10☕代码茶话会贴代码、问问题、互相 review512026-12-11 01:25↑↓ 实际=⋮⋮0☕代码茶话会贴代码、问问题、互相 review512026-12-11 0"
+      "detail": "期望首行=⋮⋮10☕代码茶话会贴代码、问问题、互相 review512026-12-11 01:34↑↓ 实际=⋮⋮0☕代码茶话会贴代码、问问题、互相 review512026-12-11 0"
     },
     {
       "name": "删除房间二次确认",
@@ -62,7 +62,7 @@
     {
       "name": "匿名成员已隐藏",
       "pass": true,
-      "detail": "[\"Vates主理人房主在线2026-12-02 01:252027-01-01 01:24128正常禁言踢出\",\"小林管理员管理员在线2026-12-06 01:252027-01-01 01:1086正常禁言踢出\",\"阿岚成员离线2026-12-30 20:302027-01-01 00:2542 禁言至 2027-01-02 01:25解除禁言踢出\",\"错误用例成员离线2026-12-31 01:252026-12-31 01:250正常禁言踢出\"]"
+      "detail": "[\"Vates主理人房主在线2026-12-02 01:342027-01-01 01:33128正常禁言踢出\",\"小林管理员管理员在线2026-12-06 01:342027-01-01 01:1986正常禁言踢出\",\"阿岚成员离线2026-12-30 20:302027-01-01 00:3442 禁言至 2027-01-02 01:34解除禁言踢出\",\"错误用例成员离线2026-12-31 01:342026-12-31 01:340正常禁言踢出\"]"
     },
     {
       "name": "成员计数已扣掉匿名行",
@@ -72,12 +72,12 @@
     {
       "name": "加入时间格式统一 YYYY-MM-DD HH:mm",
       "pass": true,
-      "detail": "[\"2026-12-02 01:25\",\"2026-12-06 01:25\",\"2026-12-30 20:30\",\"2026-12-31 01:25\"]"
+      "detail": "[\"2026-12-02 01:34\",\"2026-12-06 01:34\",\"2026-12-30 20:30\",\"2026-12-31 01:34\"]"
     },
     {
       "name": "阿岚的 ISO 时间按本地时区渲染",
       "pass": true,
-      "detail": "[\"2026-12-02 01:25\",\"2026-12-06 01:25\",\"2026-12-30 20:30\",\"2026-12-31 01:25\"]"
+      "detail": "[\"2026-12-02 01:34\",\"2026-12-06 01:34\",\"2026-12-30 20:30\",\"2026-12-31 01:34\"]"
     },
     {
       "name": "踢出失败提示可读",
@@ -96,12 +96,12 @@
     {
       "name": "禁言成功（状态列显示禁言至）",
       "pass": true,
-      "detail": "[\"小林管理员管理员在线2026-12-06 01:252027-01-01 01:1086 禁言至 2027-01-01 02:25解除禁言踢出\"]"
+      "detail": "[\"小林管理员管理员在线2026-12-06 01:342027-01-01 01:1986 禁言至 2027-01-01 02:38解除禁言踢出\"]"
     },
     {
       "name": "解除禁言成功",
       "pass": true,
-      "detail": "[\"小林管理员管理员在线2026-12-06 01:252027-01-01 01:1086正常禁言踢出\"]"
+      "detail": "[\"小林管理员管理员在线2026-12-06 01:342027-01-01 01:1986正常禁言踢出\"]"
     },
     {
       "name": "消息列表加载",
@@ -111,7 +111,7 @@
     {
       "name": "消息检索命中 1 条",
       "pass": true,
-      "detail": "[\"代码茶话会阿岚这段排序逻辑我改成了整表提交2026-12-31 23:25正常删除\"]"
+      "detail": "[\"代码茶话会阿岚这段排序逻辑我改成了整表提交2026-12-31 23:34正常删除\"]"
     },
     {
       "name": "删除消息二次确认",
@@ -131,7 +131,7 @@
     {
       "name": "日志覆盖全部管理动作",
       "pass": true,
-      "detail": "missing=[] rows=[\"2027-01-01 01:25删除消息Vates代码茶话会消息：m_3删除消息：这段排序逻辑我改成了整表提交\",\"2027-01-01 01:25解除禁言Vates闲聊大厅成员：u_2解除禁言：小林\",\"2027-01-01 01:25禁言成员Vates闲聊大厅成员：u_2禁言成员：小林（60 分钟）\"]"
+      "detail": "missing=[] rows=[\"2027-01-01 01:38删除消息Vates代码茶话会消息：m_3删除消息：这段排序逻辑我改成了整表提交\",\"2027-01-01 01:38解除禁言Vates闲聊大厅成员：u_2解除禁言：小林\",\"2027-01-01 01:38禁言成员Vates闲聊大厅成员：u_2禁言成员：小林（60 分钟）\"]"
     },
     {
       "name": "403 显示可读提示",
@@ -162,7 +162,40 @@
       "pass": true
     }
   ],
-  "consoleErrors": [],
+  "consoleErrors": [
+    {
+      "type": "error",
+      "text": "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)"
+    },
+    {
+      "type": "error",
+      "text": "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)"
+    },
+    {
+      "type": "error",
+      "text": "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)"
+    },
+    {
+      "type": "error",
+      "text": "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)"
+    },
+    {
+      "type": "error",
+      "text": "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)"
+    },
+    {
+      "type": "error",
+      "text": "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)"
+    },
+    {
+      "type": "error",
+      "text": "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)"
+    },
+    {
+      "type": "error",
+      "text": "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.\n    at Proxy.mounted (http://127.0.0.1:8098/js/chunk-616587a9.e105812a.js:1:75632)\n    at http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32337\n    at Et (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2851)\n    at St (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:2943)\n    at t.__weh.t.__weh (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:32221)\n    at Ht (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:4805)\n    at qt (http://127.0.0.1:8098/js/chunk-vendors.e23f304e.js:63:5266)"
+    }
+  ],
   "networkErrors": [
     {
       "status": 403,
