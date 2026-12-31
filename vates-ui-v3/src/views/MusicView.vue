@@ -736,7 +736,8 @@
   .mv-page {
     position: relative;
     min-height: 100vh;
-    padding: 62px 0 150px;
+    /* 顶部间距与茶室一致：导航 fixed 顶部 12 + 条体 60 = 72，再留 18 → 首屏内容顶边约 90px */
+    padding: 90px 0 150px;
   }
 
   .mv-bg {
@@ -1830,7 +1831,8 @@
 
   @media (max-width: 720px) {
     .mv-page {
-      padding: 84px 0 180px;
+      /* 移动端导航同为 12 + 60，保持与桌面一致的 18px 安全距离 */
+      padding: 90px 0 180px;
     }
 
     .mv-wrap {
