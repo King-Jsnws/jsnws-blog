@@ -165,7 +165,7 @@
     /* 页面容器铺满视口：宽度 100%，只保留左右统一内边距（桌面端留白见文件末尾的媒体查询） */
     --ui-page-width: 100%;
     --ui-page-inline: 100%;
-    --ui-page-gutter: clamp(16px, 2vw, 32px);
+    --ui-page-gutter: 16px;
     --ui-page-gap: var(--space-4);
     /* 无诗句横幅的内容页需避让固定导航；有横幅的页面从横幅下方 24px 开始 */
     --ui-page-top: 76px;
@@ -275,28 +275,29 @@ html.dark {
 }
 
 /* ============================================================================
-   前台内容列左右留白（仅 ≥1201px 生效，≤1200 与移动端保持原样：满宽 + 原内边距）
+   前台内容列左右留白（仅 ≥1280px 收窄，以下与移动端保持满宽 + 16px 内边距）
 
-   口径与参考值全部来自对 https://rainzt.cn/ 的真实渲染测量
-   （headless Chrome + getBoundingClientRect / getComputedStyle，非截图目测）：
+   口径：参考站 https://rainzt.cn/ 的真实渲染测量（puppeteer，deviceScaleFactor=1，
+   getBoundingClientRect + getComputedStyle），数据见
+   /home/trae/shared/jsnws-blog/rainzt-metrics/METRICS.md
 
-     视口    rainzt 外壳  左/右留白   卡片列宽        本站改前（同口径）
-     1024    1024        16 / 16      992            —
-     1440    1325        58 / 58      1293（边到边 74） 1434 / 29 / 29 / 1376
-     1920    1766        77 / 77      1734（边到边 93） 1914 / 32 / 32 / 1850
+     视口    rainzt 左/右留白   内容列宽    栅格构成
+     1024    16.0 / 16.0        992.0      左 280 + 主列 696 + 间距 16（<1280 时 92vw 退化 100%）
+     1440    73.6 / 73.6        1292.8     左 280 + 主列 700.8 + 右 280 + 间距 16×2
+     1920    92.8 / 92.8        1734.4     左 280 + 主列 1142.4 + 右 280 + 间距 16×2
 
-   rainzt 外壳规则：width: 92vw，max-width: 1792px（html style --page-width: 112rem），
-   内层网格 padding 16px。这里把同一套规则映射到本站容器变量：
-     --ui-page-width  = min(92vw, 1792px)   → 容器外框
-     --ui-page-gutter = 16px                → 容器内边距（等价 rainzt 的内层 16px）
-   得到内容列 = min(92vw, 1792px) - 32px：
-     1440 → 1293（与 rainzt 实测 1293 一致，边到边 74）
-     1920 → 1734（与 rainzt 实测 1734 一致，边到边 93，靠 1792px 上限收住不过度拉宽）
-   两档都是可调参数，若要跟随新的实测值只改这两个变量即可。
+   rainzt 公式：外层 width = min(92vw, 1792px) 居中，栅格内 padding: 0 16px，
+   所以「边到边留白」= 居中留白 + 16。本站映射：容器 max-width = min(92vw, 1792px)，
+   容器 padding = 16px（--ui-page-gutter），居中由各页面的 margin: 0 auto 完成：
+     1440 → 容器 1324.8，内容列 1292.8，边到边 73.6
+     1920 → 容器 1766.4，内容列 1734.4，边到边 92.8（1792px 上限收住，不会无限拉宽）
+   侧栏仍是 280 + 280、间距 16，主列由内容列宽度自动得出（1440 → 700.8，1920 → 1142.4），
+   与参考站同比例，不做额外改写。
+
+   两个数值都是可调参数：要跟随新的实测值，只改 --ui-page-width / --ui-page-gutter。
    ============================================================================ */
-@media screen and (min-width: 1201px) {
+@media screen and (min-width: 1280px) {
     :root {
         --ui-page-width: min(92vw, 1792px);
-        --ui-page-gutter: 16px;
     }
 }
