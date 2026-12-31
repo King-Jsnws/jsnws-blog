@@ -17,12 +17,12 @@ export function resolveSiteName(webInfo = {}) {
   return isEmpty(title) ? FALLBACK_NAME : String(title).trim()
 }
 
-/** 站点 LOGO 图片地址：未配置时返回空串，由调用方回退首字母/默认图标 */
-export function resolveSiteLogo(webInfo = {}) {
-  return isEmpty(webInfo.logo) ? '' : String(webInfo.logo).trim()
+/** 站点头像地址（后台「网站设置 → 头像」）：未配置时返回空串，由调用方回退首字母 */
+export function resolveSiteAvatar(webInfo = {}) {
+  return isEmpty(webInfo.avatar) ? '' : String(webInfo.avatar).trim()
 }
 
-/** LOGO 回退：取站点名称首字母，名称缺失时用 V */
+/** 头像回退：取站点名称首字母，名称缺失时用 V */
 export function resolveSiteInitial(webInfo = {}) {
   const name = resolveSiteName(webInfo)
   return name ? name.charAt(0).toUpperCase() : 'V'

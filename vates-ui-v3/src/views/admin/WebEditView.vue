@@ -100,20 +100,6 @@
                            :maxSize="2"
                            :maxNumber="1"></UploadPicture>
           </el-form-item>
-
-          <!-- 站点 LOGO：顶栏独立展示，与头像分开存储；留空时顶栏回退文字站名 -->
-          <el-form-item label="站点 LOGO" prop="logo">
-            <div class="media-row">
-              <el-input v-model="webInfo.logo" placeholder="顶栏 LOGO 图片地址，留空则显示文字站名"></el-input>
-              <el-image lazy class="media-thumb"
-                        :preview-src-list="[webInfo.logo]"
-                        :src="webInfo.logo"
-                        fit="contain"></el-image>
-            </div>
-            <UploadPicture :isAdmin="true" :prefix="'webLogo'" class="media-upload" @addPicture="addLogo"
-                           :maxSize="2"
-                           :maxNumber="1"></UploadPicture>
-          </el-form-item>
         </div>
 
         <h3 class="form-subtitle">联系方式</h3>
@@ -425,9 +411,6 @@
       },
       addAvatar(res) {
         this.webInfo.avatar = res;
-      },
-      addLogo(res) {
-        this.webInfo.logo = res;
       },
       addRandomAvatar(res) {
         this.randomAvatar.push(res);

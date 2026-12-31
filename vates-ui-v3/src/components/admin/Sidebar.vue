@@ -4,8 +4,8 @@
                class="admin-brand"
                v-bind="brandAttrs"
                @click="$emit('navigate')">
-      <span class="admin-brand-mark" :class="{ 'is-logo': showLogoImage }">
-        <img v-if="showLogoImage" :src="siteLogo" :alt="siteName" @error="logoError = true">
+      <span class="admin-brand-mark" :class="{ 'is-logo': showAvatarImage }">
+        <img v-if="showAvatarImage" :src="siteAvatar" :alt="siteName" @error="avatarError = true">
         <span v-else>{{ siteInitial }}</span>
       </span>
       <span class="admin-brand-text">
@@ -57,9 +57,9 @@
 
 <script>
   import {
+    resolveSiteAvatar,
     resolveSiteHomeUrl,
     resolveSiteInitial,
-    resolveSiteLogo,
     resolveSiteName
   } from "../../utils/siteBrand";
   import { ADMIN_NAV_GROUPS, normalizeNavPath } from "../../assets/data/admin-nav";
@@ -79,8 +79,8 @@
         year: new Date().getFullYear(),
         // 菜单筛选关键字
         keyword: "",
-        // LOGO 图片加载失败时回退首字母，避免出现空白块
-        logoError: false,
+        // 品牌头像加载失败时回退首字母，避免出现空白块
+        avatarError: false,
         // roles：可访问该菜单的角色等级（1 主理人 2 管理员 3 作者 4 普通用户 5 AI 站长）
         groups: ADMIN_NAV_GROUPS
       }
@@ -115,16 +115,17 @@
         return resolveSiteName(this.$store.state.webInfo);
       },
 
-      siteLogo() {
-        return resolveSiteLogo(this.$store.state.webInfo);
+      // 品牌头像：与前台导航同源（后台「网站设置 → 头像」），不再读站点 LOGO
+      siteAvatar() {
+        return resolveSiteAvatar(this.$store.state.webInfo);
       },
 
       siteInitial() {
         return resolveSiteInitial(this.$store.state.webInfo);
       },
 
-      showLogoImage() {
-        return Boolean(this.siteLogo) && !this.logoError;
+      showAvatarImage() {
+        return Boolean(this.siteAvatar) && !this.avatarError;
       },
 
       // 站点链接配置了公网地址时，LOGO 作为外链在新标签打开；否则进后台仪表盘
@@ -161,9 +162,9 @@
     },
 
     watch: {
-      // 后台修改 LOGO 后重新尝试加载图片
-      siteLogo() {
-        this.logoError = false;
+      // 后台修改头像后重新尝试加载图片
+      siteAvatar() {
+        this.avatarError = false;
       },
       // 路由变化后清空筛选，避免从筛选态进入页面后菜单仍是过滤结果
       "$route.path"() {
