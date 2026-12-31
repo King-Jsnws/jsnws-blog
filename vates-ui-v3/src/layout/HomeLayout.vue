@@ -1812,23 +1812,17 @@
     transition: transform 300ms var(--sn-ease-std);
   }
 
-  /* 头像按「人脸方形」裁切：整幅插画/人像直接缩到 40px 时头部只占二十几像素，
-     改为把图片放大到容器的 142%（≈1/0.70，头部约占画幅宽 70%），
-     并让画幅 (50%, 38%) 处的头部中心对齐容器中心：
-       left = -(142% - 100%) / 2 = -21%
-       top  = 38% - 142% / 2     = -4%
-     图片按原始像素缩放（不使用 transform 放大），避免二次重采样发虚；
-     圆角与裁切由容器负责，任意用户上传的头像都走同一规则。 */
+  /* 头像不再放大裁切：放大到 1.4 倍时头部会占满整圆，发顶和下巴都会被圆形切掉。
+     这里只做 cover + 略微偏上的构图（object-position 50% 12%），
+     40px 下头部约占圆的 69%，发顶、下巴完整；竖向长图裁切时优先保留头部而不是从中间切。 */
   .sn-brand__avatar img {
     position: absolute;
-    left: -21%;
-    top: -4%;
-    width: 142%;
-    height: 142%;
-    max-width: none;
-    border-radius: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
     object-fit: cover;
-    object-position: 50% 38%;
+    object-position: 50% 12%;
     display: block;
     transition: transform 500ms var(--sn-ease-std);
   }
