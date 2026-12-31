@@ -2,155 +2,251 @@
   <div>
     <!-- 网站灰度：到设定时间后整体去色，后台页面不受影响 -->
     <div v-if="siteGrayActive" class="site-gray-overlay" aria-hidden="true"></div>
-    <!-- el过渡动画 -->
-    <transition name="el-fade-in-linear">
-      <!-- 导航栏 -->
-      <div v-show="toolbar.visible || ($common.mobile() || mobile)"
-           class="toolbar-content myBetween"
-           :class="{ 'is-over-image': headerOnImage, 'is-scrolled': toolbarScrolled }">
-        <!-- 站点标识：后台「网站设置 → 站点 LOGO」独立配置，配置了就显示图片，否则回退文字站名 -->
-        <div class="toolbar-title" @click="$router.push({path: '/'})">
-          <img v-if="siteLogo && !logoError"
-               :src="siteLogo"
-               :alt="siteName"
-               class="toolbar-logo"
-               :class="{ 'toolbar-logo--mobile': isMobileLogo }"
-               @error="logoError = true">
-          <h2 v-else>{{ siteName }}</h2>
-        </div>
+    <!-- ============ 顶部导航：居中悬浮胶囊条（规格见 nav-ref/SPEC.md） ============ -->
+    <header class="sn-scope sn-header" :class="{ 'is-scrolled': navScrolled }">
+      <div class="sn-header__inner">
+        <nav ref="barRef"
+             class="sn-bar"
+             aria-label="站点导航"
+             @pointermove="onBarPointerMove"
+             @pointerleave="onBarPointerLeave">
+          <!-- 装饰层：顶部高光线 / 四角刻度 / 鼠标聚光 / 阅读进度 -->
+          <div class="sn-decor" aria-hidden="true">
+            <span class="sn-spot" :style="navSpotStyle"></span>
+            <span class="sn-hairline"></span>
+            <span class="sn-corner sn-corner--tl"></span>
+            <span class="sn-corner sn-corner--tr"></span>
+            <span class="sn-corner sn-corner--bl"></span>
+            <span class="sn-corner sn-corner--br"></span>
+            <span class="sn-progress" :class="{ 'is-on': navProgress > 0 }">
+              <i :style="{ transform: 'scaleX(' + navProgress + ')' }"></i>
+            </span>
+          </div>
 
-        <!-- 手机导航按钮 -->
-        <div v-if="$common.mobile() || mobile"
-             class="toolbar-mobile-menu"
-             @click="toolbarDrawer = !toolbarDrawer">
-          <el-icon><Operation /></el-icon>
-        </div>
+          <!-- 1) 品牌：站点 LOGO（未配置时回退首字母）+ 站名两行 + 在线 chip -->
+          <div class="sn-brand">
+            <a class="sn-brand__link" href="/" aria-label="返回博客首页" @click.prevent="goNav('/')">
+              <span class="sn-brand__avatar">
+                <img v-if="siteLogo && !logoError" :src="siteLogo" :alt="siteName" @error="logoError = true">
+                <span v-else class="sn-brand__initial">{{ siteInitial }}</span>
+              </span>
+              <span class="sn-brand__text">
+                <span class="sn-brand__title">{{ siteName }}</span>
+                <span class="sn-brand__sub">VATES // 导航</span>
+              </span>
+            </a>
+            <span v-if="!navCompact" class="sn-channel" title="茶室在线">
+              <i class="sn-channel__dot" aria-hidden="true"></i>
+              <span class="sn-channel__code">在线</span>
+            </span>
+          </div>
 
-        <!-- 导航列表 -->
-        <div v-else>
-          <ul class="scroll-menu">
-            <!-- 导航项由后台「导航管理」控制显示与排序 -->
-            <template v-for="navKey in visibleNavKeys" :key="navKey">
-              <!-- 主页 -->
-              <li v-if="navKey === 'home'" class="nav-pill-cell" @click="$router.push({path: '/'})">
-                <div class="nav-pill" :class="{ 'is-active': $route.path === '/' }">
-                  <i class="fa fa-home" aria-hidden="true"></i> <span>主页</span>
-                </div>
-              </li>
+          <!-- 2) 主菜单胶囊：顺序与显隐由后台「导航管理」控制 -->
+          <div v-if="!navCompact" ref="menuRef" class="sn-menu" @mouseleave="resetPill">
+            <span ref="pillRef" class="sn-pill" :style="pillStyle" aria-hidden="true"></span>
 
-              <!-- 文章：文章列表 / 分类 / 图谱 / 归档 -->
-              <li v-else-if="navKey === 'article'" class="article-menu-cell">
-                <NavDropdown label="文章"
-                             variant="article"
-                             :trigger-icon="icons.list"
-                             :items="articleMenuItems"></NavDropdown>
-              </li>
+            <div v-for="item in navMenuItems"
+                 :key="item.key"
+                 class="sn-cell"
+                 :data-nav-cell="item.key"
+                 @pointerenter="onCellEnter(item, $event)"
+                 @pointerleave="onCellLeave(item, $event)"
+                 @focusout="onCellFocusOut(item, $event)">
+              <!-- 直达项 -->
+              <a v-if="!item.children"
+                 class="sn-item"
+                 :class="{ 'is-active': navActiveKey === item.key }"
+                 :href="item.href"
+                 :aria-current="navActiveKey === item.key ? 'page' : undefined"
+                 @click.prevent="goNav(item.href)"
+                 @focus="movePill(cellOf(item.key))">
+                <span class="sn-icon" v-html="icons[item.icon]"></span>
+                <span class="sn-item__label">{{ item.label }}</span>
+                <span v-if="item.key === 'chat'" class="sn-item__live" aria-hidden="true"></span>
+                <span v-if="navActiveKey === item.key" class="sn-item__marker" aria-hidden="true"></span>
+              </a>
 
-              <!-- 社交：友链 / 朋友圈 / 留言 -->
-              <li v-else-if="navKey === 'social'" class="article-menu-cell">
-                <NavDropdown label="社交"
-                             variant="article"
-                             :trigger-icon="icons.social"
-                             :items="socialMenuItems"
-                             :active="socialActive"></NavDropdown>
-              </li>
+              <!-- 下拉项 -->
+              <template v-else>
+                <button type="button"
+                        class="sn-item"
+                        :class="{ 'is-active': navActiveKey === item.key, 'is-open': openKey === item.key }"
+                        aria-haspopup="menu"
+                        :aria-expanded="openKey === item.key"
+                        @click="toggleMenu(item.key)"
+                        @keydown="onTriggerKeydown(item, $event)"
+                        @focus="movePill(cellOf(item.key))">
+                  <span class="sn-icon" v-html="icons[item.icon]"></span>
+                  <span class="sn-item__label">{{ item.label }}</span>
+                  <span class="sn-icon sn-icon--chevron" v-html="icons['chevron-down']"></span>
+                  <span v-if="navActiveKey === item.key" class="sn-item__marker" aria-hidden="true"></span>
+                </button>
 
-              <!-- 我的：随笔 / 相册 / 哔哩哔哩 / 我的设备 -->
-              <li v-else-if="navKey === 'dynamic'" class="article-menu-cell">
-                <NavDropdown label="我的"
-                             variant="article"
-                             :trigger-icon="icons.dynamic"
-                             :items="dynamicMenuItems"
-                             :active="dynamicActive"></NavDropdown>
-              </li>
+                <transition name="sn-pop">
+                  <div v-if="openKey === item.key"
+                       class="sn-panel-wrap"
+                       :class="{ 'is-right': item.align === 'right' }">
+                    <div class="sn-panel" role="menu" :aria-label="item.label" @keydown="onPanelKeydown(item, $event)">
+                      <div class="sn-panel__head">
+                        <span class="sn-panel__title">// {{ item.en }}</span>
+                        <span class="sn-panel__count">01 — {{ pad(item.children.length) }}</span>
+                      </div>
 
-              <!-- 音乐：站内音乐页（页面级大播放器） -->
-              <li v-else-if="navKey === 'music'" class="nav-pill-cell" @click="$router.push({path: '/music'})">
-                <div class="nav-pill" :class="{ 'is-active': $route.path === '/music' }">
-                  <svg class="nav-music-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                    <circle cx="6" cy="18" r="3" fill="currentColor"/>
-                    <circle cx="18" cy="16" r="3" fill="currentColor"/>
-                  </svg> <span>音乐</span>
-                </div>
-              </li>
+                      <div class="sn-panel__list">
+                        <a v-for="(child, index) in item.children"
+                           :key="child.href"
+                           class="sn-card"
+                           role="menuitem"
+                           :href="child.href"
+                           @click.prevent="goNav(child.href)">
+                          <span class="sn-card__icon" :style="{ background: item.gradient }">
+                            <span class="sn-icon sn-icon--card" v-html="icons[child.icon]"></span>
+                          </span>
+                          <span class="sn-card__text">
+                            <span class="sn-card__title">
+                              {{ child.label }}
+                              <em class="sn-card__idx">{{ pad(index + 1) }}</em>
+                            </span>
+                            <span class="sn-card__desc">{{ child.desc }}</span>
+                          </span>
+                          <span class="sn-card__arrow sn-icon" v-html="icons['arrow-up-right']"></span>
+                        </a>
+                      </div>
 
-              <!-- 茶室：独立页面，整页跳转（不走 vue-router，不参与当前项高亮） -->
-              <li v-else-if="navKey === 'chat'" class="nav-pill-cell">
-                <a class="nav-pill nav-chat-link" href="/chat/">
-                  <svg class="nav-chat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path d="M4 5.5h16v10H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M8 9.5h8M8 12.5h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                  </svg> <span>茶室</span>
-                </a>
-              </li>
-
-              <!-- 关于：关于我 / 打赏 / 站点统计 -->
-              <li v-else-if="navKey === 'about'" class="article-menu-cell">
-                <NavDropdown label="关于"
-                             variant="article"
-                             :trigger-icon="icons.info"
-                             :items="aboutMenuItems"></NavDropdown>
-              </li>
-            </template>
-
-            <!-- 后台（仅管理员登录后显示） -->
-            <li v-if="adminLoggedIn" class="nav-pill-cell" @click="goAdmin()">
-              <div class="nav-pill">
-                <svg class="admin-nav-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
-                  <path fill="currentColor" d="M544 768v128h192a32 32 0 1 1 0 64H288a32 32 0 1 1 0-64h192V768H192A128 128 0 0 1 64 640V256a128 128 0 0 1 128-128h640a128 128 0 0 1 128 128v384a128 128 0 0 1-128 128zM192 192a64 64 0 0 0-64 64v384a64 64 0 0 0 64 64h640a64 64 0 0 0 64-64V256a64 64 0 0 0-64-64z"/>
-                </svg>
-                <span>后台</span>
-              </div>
-            </li>
-
-            <!-- 未登录：圆形登录按钮（色值用项目蓝）；已登录：头像 + 下拉 -->
-            <li v-if="$common.isEmpty($store.state.currentUser)" class="login-cell">
-              <button type="button" class="login-circle"
-                      @click="$router.push({path: '/user'})">登录</button>
-            </li>
-            <li v-else class="avatar-cell">
-              <el-dropdown placement="bottom-end"
-                           popper-class="nav-user-popper"
-                           :show-arrow="false"
-                           :hide-timeout="280"
-                           :popper-options="navUserPopperOptions"
-                           @visible-change="onAvatarCardVisibleChange">
-                <span class="identity-v-wrap">
-                  <el-avatar ref="navAvatar" class="nav-avatar" :size="40" :src="userAvatar"
-                             :src-set="$avatar.srcSet(userAvatar, 40)" :alt="userName + '的头像'" fit="inherit"></el-avatar>
-                </span>
-
-                <template #dropdown>
-                  <div class="nav-user-card">
-                    <div class="nav-user-head">
-                      <span class="identity-v-wrap nav-user-avatar-wrap">
-                        <el-avatar class="nav-user-avatar" :size="64" :src="userAvatar"
-                                   :src-set="$avatar.srcSet(userAvatar, 64)"></el-avatar>
-                      </span>
-                      <div class="nav-user-name">{{ userDisplayName }}</div>
-                    </div>
-
-                    <div class="nav-user-item" @click="$router.push({path: '/user'})">
-                      <el-icon class="nav-user-icon"><User /></el-icon>
-                      <span>个人中心</span>
-                      <el-icon class="nav-user-arrow"><ArrowRight /></el-icon>
-                    </div>
-
-                    <div class="nav-user-divider"></div>
-
-                    <div class="nav-user-item" @click="logout()">
-                      <el-icon class="nav-user-icon"><SwitchButton /></el-icon>
-                      <span>退出登录</span>
+                      <div class="sn-panel__foot">
+                        <a class="sn-panel__btn" :href="item.foot.href" @click.prevent="goNav(item.foot.href)">
+                          <span class="sn-icon" v-html="icons[item.foot.icon]"></span>
+                          {{ item.foot.label }}
+                        </a>
+                      </div>
                     </div>
                   </div>
-                </template>
-              </el-dropdown>
-            </li>
-          </ul>
-        </div>
+                </transition>
+              </template>
+            </div>
+          </div>
+
+          <!-- 3) 右侧控件：搜索 / 主题 / 后台 / 登录态 / 汉堡 -->
+          <div class="sn-actions">
+            <button ref="searchBtnRef"
+                    type="button"
+                    class="sn-icon-btn"
+                    :class="{ 'is-on': searchOpen }"
+                    aria-label="搜索文章"
+                    title="搜索文章"
+                    @click="toggleSearch()">
+              <span class="sn-icon sn-icon--btn" v-html="icons.search"></span>
+            </button>
+
+            <ThemeToggle class="sn-icon-btn sn-theme-toggle"/>
+
+            <button v-if="adminLoggedIn"
+                    type="button"
+                    class="sn-icon-btn"
+                    title="进入后台"
+                    aria-label="进入后台"
+                    @click="goAdmin()">
+              <span class="sn-icon sn-icon--btn" v-html="icons.shield"></span>
+            </button>
+
+            <button v-if="$common.isEmpty($store.state.currentUser)"
+                    type="button"
+                    class="sn-login"
+                    @click="$router.push({path: '/user'})">登录</button>
+
+            <el-dropdown v-else
+                         placement="bottom-end"
+                         popper-class="nav-user-popper"
+                         :show-arrow="false"
+                         :hide-timeout="280"
+                         :popper-options="navUserPopperOptions"
+                         @visible-change="onAvatarCardVisibleChange">
+              <span class="sn-account identity-v-wrap">
+                <el-avatar ref="navAvatar" class="nav-avatar" :size="30" :src="userAvatar"
+                           :src-set="$avatar.srcSet(userAvatar, 30)" :alt="userName + '的头像'" fit="inherit"></el-avatar>
+              </span>
+
+              <template #dropdown>
+                <div class="nav-user-card">
+                  <div class="nav-user-head">
+                    <span class="identity-v-wrap nav-user-avatar-wrap">
+                      <el-avatar class="nav-user-avatar" :size="64" :src="userAvatar"
+                                 :src-set="$avatar.srcSet(userAvatar, 64)"></el-avatar>
+                    </span>
+                    <div class="nav-user-name">{{ userDisplayName }}</div>
+                  </div>
+
+                  <div class="nav-user-item" @click="$router.push({path: '/user'})">
+                    <el-icon class="nav-user-icon"><User /></el-icon>
+                    <span>个人中心</span>
+                    <el-icon class="nav-user-arrow"><ArrowRight /></el-icon>
+                  </div>
+
+                  <div v-if="adminLoggedIn" class="nav-user-item" @click="goAdmin()">
+                    <el-icon class="nav-user-icon"><Monitor /></el-icon>
+                    <span>后台管理</span>
+                    <el-icon class="nav-user-arrow"><ArrowRight /></el-icon>
+                  </div>
+
+                  <div class="nav-user-divider"></div>
+
+                  <div class="nav-user-item" @click="logout()">
+                    <el-icon class="nav-user-icon"><SwitchButton /></el-icon>
+                    <span>退出登录</span>
+                  </div>
+                </div>
+              </template>
+            </el-dropdown>
+
+            <button v-if="navCompact"
+                    ref="burgerRef"
+                    type="button"
+                    class="sn-burger"
+                    :class="{ 'is-open': drawerOpen }"
+                    aria-label="展开站点导航"
+                    aria-controls="sn-drawer"
+                    :aria-expanded="drawerOpen"
+                    @click="toggleDrawer">
+              <span class="sn-burger__line"></span>
+              <span class="sn-burger__line"></span>
+            </button>
+          </div>
+
+          <!-- 4) 站内搜索面板：输入标题关键词，回车检索 -->
+          <transition name="sn-pop">
+            <div v-if="searchOpen" ref="searchRef" class="sn-search" role="dialog" aria-label="站内搜索">
+              <div class="sn-search__head">
+                <span class="sn-search__title">// SEARCH</span>
+                <span class="sn-search__hint">ESC 关闭</span>
+              </div>
+              <div class="sn-search__field">
+                <input ref="searchInput"
+                       v-model="searchKey"
+                       type="search"
+                       maxlength="32"
+                       placeholder="搜索文章标题"
+                       aria-label="搜索文章标题"
+                       @keydown.enter.prevent="runSearch"
+                       @keydown.esc.prevent="closeSearch">
+                <button type="button" class="sn-search__go" @click="runSearch">搜索</button>
+              </div>
+              <div v-if="searchLoading" class="sn-search__empty">正在检索…</div>
+              <div v-else-if="searchDone && !searchResults.length" class="sn-search__empty">没有匹配的文章</div>
+              <div v-else-if="searchResults.length" class="sn-search__list scroll-thin">
+                <a v-for="item in searchResults"
+                   :key="item.href"
+                   class="sn-search__item"
+                   :href="item.href"
+                   @click.prevent="goNav(item.href)">
+                  <span class="sn-search__item-title">{{ item.title }}</span>
+                  <span class="sn-search__item-desc">{{ item.desc }}</span>
+                </a>
+              </div>
+            </div>
+          </transition>
+        </nav>
       </div>
-    </transition>
+    </header>
 
     <div id="main-container" :class="{ 'page-stage--instant': pageOpenInstant }">
       <router-view></router-view>
@@ -172,119 +268,129 @@
       </div>
     </div>
 
-    <el-drawer v-model="toolbarDrawer"
-               :show-close="false"
-               size="86%"
-               class="toolbarDrawer"
-               title="欢迎光临"
-               direction="ltr">
-      <div>
-        <ul class="small-menu">
-          <!-- 导航项由后台「导航管理」控制显示与排序 -->
-          <template v-for="navKey in visibleNavKeys" :key="navKey">
-            <li v-if="navKey === 'home'" class="nav-pill-cell" @click="smallMenu({path: '/'})">
-              <div class="nav-pill" :class="{ 'is-active': $route.path === '/' }">
-                <i class="fa fa-home" aria-hidden="true"></i> <span>主页</span>
-              </div>
-            </li>
+    <!-- ============ 移动端底部 Dock（<1024） ============ -->
+    <div v-if="navCompact" class="sn-scope sn-dock">
+      <div class="sn-dock__inner">
+        <a v-for="item in dockItems"
+           :key="item.key"
+           class="sn-dock__item"
+           :class="{ 'is-active': navActiveKey === item.key }"
+           :href="item.href"
+           :aria-current="navActiveKey === item.key ? 'page' : undefined"
+           @click.prevent="goNav(item.href)">
+          <span class="sn-icon sn-icon--dock" v-html="icons[item.icon]"></span>
+          <span class="sn-dock__label">{{ item.label }}</span>
+          <span v-if="navActiveKey === item.key" class="sn-dock__marker" aria-hidden="true"></span>
+        </a>
 
-            <li v-else-if="navKey === 'article'" class="drawer-article-menu">
-              <NavDropdown label="文章" inline
-                           variant="article"
-                           :trigger-icon="icons.list"
-                           :items="articleMenuItems"></NavDropdown>
-            </li>
-
-            <!-- 社交：友链 / 朋友圈 / 留言 -->
-            <li v-else-if="navKey === 'social'" class="drawer-article-menu">
-              <NavDropdown label="社交" inline
-                           variant="article"
-                           :trigger-icon="icons.social"
-                           :items="socialMenuItems"
-                           :active="socialActive"></NavDropdown>
-            </li>
-
-            <!-- 我的：随笔 / 相册 / 哔哩哔哩 / 我的设备 -->
-            <li v-else-if="navKey === 'dynamic'" class="drawer-article-menu">
-              <NavDropdown label="我的" inline
-                           variant="article"
-                           :trigger-icon="icons.dynamic"
-                           :items="dynamicMenuItems"
-                           :active="dynamicActive"></NavDropdown>
-            </li>
-
-            <!-- 音乐：站内音乐页（抽屉内为直链） -->
-            <li v-else-if="navKey === 'music'" class="nav-pill-cell" @click="smallMenu({path: '/music'})">
-              <div class="nav-pill" :class="{ 'is-active': $route.path === '/music' }">
-                <svg class="nav-music-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                  <circle cx="6" cy="18" r="3" fill="currentColor"/>
-                  <circle cx="18" cy="16" r="3" fill="currentColor"/>
-                </svg> <span>音乐</span>
-              </div>
-            </li>
-
-            <!-- 茶室：独立页面，整页跳转（抽屉内同为直链，不走 vue-router） -->
-            <li v-else-if="navKey === 'chat'" class="nav-pill-cell">
-              <a class="nav-pill nav-chat-link" href="/chat/">
-                <svg class="nav-chat-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path d="M4 5.5h16v10H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M8 9.5h8M8 12.5h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-                </svg> <span>茶室</span>
-              </a>
-            </li>
-
-            <!-- 关于：关于我 / 打赏 / 站点统计 -->
-            <li v-else-if="navKey === 'about'" class="drawer-article-menu">
-              <NavDropdown label="关于" inline
-                           variant="article"
-                           :trigger-icon="icons.info"
-                           :items="aboutMenuItems"></NavDropdown>
-            </li>
-          </template>
-
-          <!-- 后台（仅管理员登录后显示） -->
-          <li v-if="adminLoggedIn" class="nav-pill-cell" @click="goAdmin()">
-            <div class="nav-pill">
-              <svg class="admin-nav-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
-                <path fill="currentColor" d="M544 768v128h192a32 32 0 1 1 0 64H288a32 32 0 1 1 0-64h192V768H192A128 128 0 0 1 64 640V256a128 128 0 0 1 128-128h640a128 128 0 0 1 128 128v384a128 128 0 0 1-128 128zM192 192a64 64 0 0 0-64 64v384a64 64 0 0 0 64 64h640a64 64 0 0 0 64-64V256a64 64 0 0 0-64-64z"/>
-              </svg>
-              <span>后台</span>
-            </div>
-          </li>
-
-          <template v-if="$common.isEmpty($store.state.currentUser)">
-            <li class="drawer-login" @click="smallMenu({path: '/user'})">
-              <span class="login-circle">登录</span>
-            </li>
-          </template>
-          <template v-else>
-            <li class="drawer-user-head">
-              <span class="identity-v-wrap">
-                <el-avatar class="drawer-user-avatar" :size="56" :src="userAvatar"
-                           :src-set="$avatar.srcSet(userAvatar, 56)" :alt="userName + '的头像'" fit="inherit"></el-avatar>
-              </span>
-              <div class="nav-user-name">{{ userDisplayName }}</div>
-            </li>
-            <li class="nav-user-item" @click="smallMenu({path: '/user'})">
-              <el-icon class="nav-user-icon"><User /></el-icon>
-              <span>个人中心</span>
-              <el-icon class="nav-user-arrow"><ArrowRight /></el-icon>
-            </li>
-            <li class="nav-user-divider"></li>
-            <li class="nav-user-item" @click="smallMenuLogout()">
-              <el-icon class="nav-user-icon"><SwitchButton /></el-icon>
-              <span>退出登录</span>
-            </li>
-          </template>
-        </ul>
+        <button type="button" class="sn-dock__item" aria-label="展开全部导航" @click="openDrawer">
+          <span class="sn-icon sn-icon--dock" v-html="icons.grid"></span>
+          <span class="sn-dock__label">更多</span>
+        </button>
       </div>
-    </el-drawer>
+    </div>
+
+    <!-- ============ 移动端全屏抽屉 ============ -->
+    <transition name="sn-drawer">
+      <div v-if="drawerOpen"
+           id="sn-drawer"
+           ref="drawerRef"
+           class="sn-scope sn-drawer"
+           role="dialog"
+           aria-modal="true"
+           aria-label="站点导航"
+           @keydown="onDrawerKeydown">
+        <div class="sn-drawer__head">
+          <span class="sn-brand__avatar sn-drawer__avatar">
+            <img v-if="siteLogo && !logoError" :src="siteLogo" :alt="siteName" @error="logoError = true">
+            <span v-else class="sn-brand__initial">{{ siteInitial }}</span>
+          </span>
+          <span class="sn-drawer__names">
+            <span class="sn-drawer__name">{{ siteName }}</span>
+            <span class="sn-drawer__tag">VATES // 站点索引</span>
+          </span>
+          <button ref="drawerCloseRef" type="button" class="sn-drawer__close" aria-label="关闭导航" @click="closeDrawer">
+            <span class="sn-icon" v-html="icons.x"></span>
+          </button>
+        </div>
+
+        <div class="sn-drawer__list scroll-thin">
+          <div v-for="(item, index) in navMenuItems" :key="item.key" class="sn-drawer__group">
+            <a v-if="!item.children"
+               class="sn-drawer__item"
+               :class="{ 'is-active': navActiveKey === item.key }"
+               :href="item.href"
+               :aria-current="navActiveKey === item.key ? 'page' : undefined"
+               @click.prevent="goNav(item.href)">
+              <span class="sn-icon sn-icon--drawer" v-html="icons[item.icon]"></span>
+              <span class="sn-drawer__label">{{ item.label }}</span>
+              <span class="sn-drawer__idx">{{ pad(index + 1) }}</span>
+            </a>
+
+            <template v-else>
+              <button type="button"
+                      class="sn-drawer__item"
+                      :class="{ 'is-active': navActiveKey === item.key }"
+                      :aria-expanded="drawerGroup === item.key"
+                      @click="toggleDrawerGroup(item.key)">
+                <span class="sn-icon sn-icon--drawer" v-html="icons[item.icon]"></span>
+                <span class="sn-drawer__label">{{ item.label }}</span>
+                <span class="sn-icon sn-icon--drawer-caret"
+                      :class="{ 'is-open': drawerGroup === item.key }"
+                      v-html="icons['chevron-down']"></span>
+              </button>
+
+              <div v-if="drawerGroup === item.key" class="sn-drawer__sub">
+                <a v-for="child in item.children"
+                   :key="child.href"
+                   class="sn-drawer__sublink"
+                   :href="child.href"
+                   @click.prevent="goNav(child.href)">
+                  <span class="sn-icon" v-html="icons[child.icon]"></span>
+                  {{ child.label }}
+                </a>
+              </div>
+            </template>
+          </div>
+
+          <!-- 后台入口：仅管理员登录后显示 -->
+          <button v-if="adminLoggedIn" type="button" class="sn-drawer__item" @click="goAdmin()">
+            <span class="sn-icon sn-icon--drawer" v-html="icons.shield"></span>
+            <span class="sn-drawer__label">后台管理</span>
+            <span class="sn-drawer__idx">{{ pad(99) }}</span>
+          </button>
+        </div>
+
+        <div class="sn-drawer__foot">
+          <button type="button" class="sn-drawer__btn" @click="goNav('/')">
+            <span class="sn-icon" v-html="icons.house"></span>
+            回到首页
+          </button>
+          <button v-if="$common.isEmpty($store.state.currentUser)"
+                  type="button"
+                  class="sn-drawer__btn sn-drawer__btn--primary"
+                  @click="goNav('/user')">
+            <span class="sn-icon" v-html="icons['log-in']"></span>
+            登录
+          </button>
+          <button v-else type="button" class="sn-drawer__btn sn-drawer__btn--primary" @click="goNav('/user')">
+            <span class="sn-icon" v-html="icons.user"></span>
+            个人中心
+          </button>
+          <button v-if="!$common.isEmpty($store.state.currentUser)"
+                  type="button"
+                  class="sn-drawer__btn"
+                  @click="logoutFromDrawer()">
+            <span class="sn-icon" v-html="icons['log-out']"></span>
+            退出登录
+          </button>
+        </div>
+      </div>
+    </transition>
   </div>
 </template>
 
 <script>
-  import { h } from 'vue'
   import { allowAdminEntry, clearAdminEntry } from '../utils/adminEntry'
   import { pageOpenState } from '../utils/pageOpen'
   import { fetchWebInfo } from '../utils/siteInfo'
@@ -292,541 +398,229 @@
   import { applyDocumentMeta } from '../utils/pageMeta'
   import { mergeNavConfig } from '../utils/navOrder'
   import LoginDialog from '../components/common/LoginDialog.vue'
-  import NavDropdown from '../components/common/NavDropdown.vue'
+  import ThemeToggle from '../components/common/ThemeToggle.vue'
   import FloatingMusicPlayer from '../components/common/FloatingMusicPlayer.vue'
   import BackToTop from '../components/common/BackToTop.vue'
-  import BilibiliSolidIcon from '../components/common/BilibiliSolidIcon'
-  import { DeviceSolidIcon } from '../components/common/DeviceSolidIcon'
-  import { ArrowRight, InfoFilled, List, SwitchButton, User } from '@element-plus/icons-vue'
+  import { ArrowRight, Monitor, SwitchButton, User } from '@element-plus/icons-vue'
 
-  // 下拉项与图标放在模块作用域，避免图标组件被 Vue 的响应式包装
-  // 「社交」「我的」的实心图标在下方 UserSolidIcon / UsersSolidIcon 定义后再挂载
+  /* ============================================================
+   * 导航栏目：与真实路由一一对应（规格 nav-ref/SPEC.md §6）
+   * key 与后台「导航管理」的 navConfig 键保持一致（article/dynamic 为历史键名）
+   * ============================================================ */
+  const NAV_MENU = {
+    home: {key: 'home', label: '主页', icon: 'house', href: '/'},
+    article: {
+      key: 'posts',
+      label: '文章',
+      icon: 'file-text',
+      href: '/sort',
+      en: 'ARCHIVE INDEX',
+      gradient: 'linear-gradient(135deg, #38bdf8, #6366f1)',
+      children: [
+        {label: '文章列表', desc: '按发布时间浏览全部文章', href: '/sort', icon: 'layers'},
+        {label: '分类', desc: '按分类目录查找', href: '/categories', icon: 'folder'},
+        {label: '标签', desc: '按标签聚合内容', href: '/tags', icon: 'tag'},
+        {label: '知识图谱', desc: '文章之间的关联', href: '/graph', icon: 'graph'},
+        {label: '时光归档', desc: '按年月回溯旧文', href: '/archive', icon: 'archive'}
+      ],
+      foot: {label: '查看归档', href: '/archive', icon: 'archive'}
+    },
+    social: {
+      key: 'social',
+      label: '社交',
+      icon: 'users',
+      href: '/message',
+      en: 'SOCIAL',
+      gradient: 'linear-gradient(135deg, #22d3ee, #14b8a6)',
+      children: [
+        {label: '友链', desc: '常来常往的站点', href: '/favorite', icon: 'link'},
+        {label: '朋友圈', desc: '动态与碎碎念', href: '/moments', icon: 'message'},
+        {label: '留言', desc: '给站长留一句话', href: '/message', icon: 'mail'},
+        {label: '留言墙', desc: '公开留言展示', href: '/wall', icon: 'grid'}
+      ],
+      foot: {label: '去留言', href: '/message', icon: 'mail'}
+    },
+    music: {key: 'music', label: '音乐', icon: 'music', href: '/music'},
+    chat: {key: 'chat', label: '茶室', icon: 'coffee', href: '/chat/'},
+    dynamic: {
+      key: 'me',
+      label: '我的',
+      icon: 'user',
+      href: '/user',
+      en: 'PROFILE',
+      gradient: 'linear-gradient(135deg, #a78bfa, #f472b6)',
+      children: [
+        {label: '个人中心', desc: '账号与资料', href: '/user', icon: 'user'},
+        {label: '随笔', desc: '短想法与片段', href: '/jotting', icon: 'pen'},
+        {label: '相册', desc: '出行影像记录', href: '/travel', icon: 'images'},
+        {label: '哔哩哔哩', desc: '追番与评分', href: '/anime', icon: 'clapper'},
+        {label: '我的设备', desc: '常用硬件清单', href: '/devices', icon: 'drive'}
+      ],
+      foot: {label: '个人中心', href: '/user', icon: 'user'}
+    },
+    about: {
+      key: 'about',
+      label: '关于',
+      icon: 'info',
+      href: '/about',
+      en: 'ABOUT SITE',
+      gradient: 'linear-gradient(135deg, #fbbf24, #f472b6)',
+      children: [
+        {label: '关于我', desc: '站点与作者', href: '/about', icon: 'info'},
+        {label: '打赏', desc: '请我喝一杯茶', href: '/sponsor', icon: 'heart'},
+        {label: '站点统计', desc: '访问与趋势', href: '/analytics', icon: 'chart'},
+        {label: '博客日志', desc: '站长手记', href: '/blog-log', icon: 'file-text'}
+      ],
+      foot: {label: '关于我', href: '/about', icon: 'info'}
+    },
+    explore: {
+      key: 'explore',
+      label: '探索',
+      icon: 'compass',
+      href: '/archive',
+      align: 'right',
+      en: 'TOOLS',
+      gradient: 'linear-gradient(135deg, #38bdf8, #f472b6)',
+      children: [
+        {label: '时光归档', desc: '按年月回溯', href: '/archive', icon: 'archive'},
+        {label: 'RSS 订阅', desc: '站内订阅入口', href: '/rss', icon: 'rss'},
+        {label: 'Atom 订阅', desc: '另一种订阅格式', href: '/atom', icon: 'atom'},
+        {label: '项目更新日志', desc: '版本与变更记录', href: '/changelog', icon: 'history'}
+      ],
+      foot: {label: '回到博客首页', href: '/', icon: 'house'}
+    }
+  }
+
+  // 移动端 Dock：四个高频入口 + 「更多」抽屉
+  const DOCK_ITEMS = [
+    {key: 'home', label: '主页', icon: 'house', href: '/'},
+    {key: 'posts', label: '文章', icon: 'file-text', href: '/sort'},
+    {key: 'chat', label: '茶室', icon: 'coffee', href: '/chat/'},
+    {key: 'me', label: '我的', icon: 'user', href: '/user'}
+  ]
+
+  // 栏目 key → 当前路由归属（文章详情、分类/标签详情都归到对应栏目）
+  const NAV_MATCH = {
+    home: ['/'],
+    posts: ['/sort', '/categories', '/tags', '/graph', '/archive', '/article', '/rss', '/atom'],
+    social: ['/favorite', '/moments', '/message', '/wall'],
+    music: ['/music', '/musicList'],
+    chat: ['/chat'],
+    me: ['/user', '/jotting', '/travel', '/anime', '/devices'],
+    about: ['/about', '/sponsor', '/analytics', '/blog-log'],
+    explore: ['/changelog']
+  }
+
+  /* ---------------- 图标（lucide 路径，内联 SVG，无外部依赖） ---------------- */
+  const icon = (paths) =>
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`
+
   const NAV_ICONS = {
-    list: List,
-    info: InfoFilled
+    house: icon('<path d="M3 9.6 12 3l9 6.6V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'),
+    'file-text': icon(
+      '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/>'
+    ),
+    users: icon(
+      '<path d="M16 20v-1.4a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="9" cy="7" r="3.2"/><path d="M22 20v-1.4a4 4 0 0 0-3-3.8"/><path d="M16.5 4.3a3.2 3.2 0 0 1 0 5.5"/>'
+    ),
+    music: icon('<circle cx="7.5" cy="18" r="2.8"/><path d="M10.3 18V5l10-2v13"/><circle cx="17.5" cy="16" r="2.8"/>'),
+    coffee: icon(
+      '<path d="M4 8h13v5.5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 9.2h1.8a2.8 2.8 0 0 1 0 5.6H17"/><path d="M4 22h13"/>'
+    ),
+    user: icon('<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'),
+    info: icon('<circle cx="12" cy="12" r="9"/><path d="M12 11.5v5"/><path d="M12 8h.01"/>'),
+    compass: icon('<circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2 5.2-5.2 2 2-5.2z"/>'),
+    'chevron-down': icon('<path d="m6 9.5 6 6 6-6"/>'),
+    'arrow-up-right': icon('<path d="M7 17 17 7"/><path d="M9 7h8v8"/>'),
+    layers: icon('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'),
+    folder: icon('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+    tag: icon(
+      '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0l-7.2-7.2a2 2 0 0 1-.6-1.4V4a1 1 0 0 1 1-1h8a2 2 0 0 1 1.4.6l7.4 7.4a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.4"/>'
+    ),
+    graph: icon(
+      '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.3M8.3 13.2l7.4 4.3"/>'
+    ),
+    archive: icon(
+      '<rect x="3" y="4" width="18" height="4" rx="1.2"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/>'
+    ),
+    rss: icon('<circle cx="6" cy="18" r="2.2"/><path d="M4 11.6a8.4 8.4 0 0 1 8.4 8.4"/><path d="M4 5a15 15 0 0 1 15 15"/>'),
+    atom: icon(
+      '<ellipse cx="12" cy="12" rx="9.2" ry="3.9"/><ellipse cx="12" cy="12" rx="9.2" ry="3.9" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.2" ry="3.9" transform="rotate(120 12 12)"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/>'
+    ),
+    link: icon(
+      '<path d="m9.5 14.5 5-5"/><path d="M11 6.5 12.8 4.7a3.8 3.8 0 0 1 5.4 5.4l-1.8 1.8"/><path d="M13 17.5l-1.8 1.8a3.8 3.8 0 0 1-5.4-5.4l1.8-1.8"/>'
+    ),
+    message: icon('<path d="M21 11.6a8 8 0 0 1-8 8H7l-4 2.4v-5.6a8 8 0 0 1 8-12.8 8 8 0 0 1 10 8z"/>'),
+    mail: icon('<rect x="3" y="5" width="18" height="14" rx="2.4"/><path d="m4 7 8 6 8-6"/>'),
+    grid: icon(
+      '<rect x="4" y="4" width="6.4" height="6.4" rx="1.6"/><rect x="13.6" y="4" width="6.4" height="6.4" rx="1.6"/><rect x="4" y="13.6" width="6.4" height="6.4" rx="1.6"/><rect x="13.6" y="13.6" width="6.4" height="6.4" rx="1.6"/>'
+    ),
+    pen: icon('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+    images: icon(
+      '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m21 15-4.5-4.5L8 19"/>'
+    ),
+    clapper: icon('<path d="M3 9h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m3 9 2.2-4h4L7 9l3.8-4h4L13 9l3.8-4h3l-1.6 4"/>'),
+    drive: icon(
+      '<rect x="3" y="5" width="18" height="6" rx="2"/><rect x="3" y="13" width="18" height="6" rx="2"/><path d="M7 8h.01M7 16h.01"/>'
+    ),
+    heart: icon('<path d="M12 20.3s-7.5-4.9-7.5-10A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.9c0 5.1-7.5 10-7.5 10z"/>'),
+    chart: icon('<path d="M4 20V10M10 20V5M16 20v-6M22 20H2"/>'),
+    history: icon('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 8v4l3 2"/>'),
+    x: icon('<path d="M6 6 18 18M18 6 6 18"/>'),
+    search: icon('<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.4-4.4"/>'),
+    shield: icon('<path d="M12 3 5 6v5.4c0 4.3 2.9 7.6 7 9.6 4.1-2 7-5.3 7-9.6V6z"/><path d="m9.4 12 1.9 1.9 3.4-3.6"/>'),
+    'log-in': icon('<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l4 4-4 4"/><path d="M14 12H3"/>'),
+    'log-out': icon('<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="m17 8-4 4 4 4"/><path d="M13 12h8"/>')
   }
-
-  // 文章下拉的实心图标：归档（圆角方块 + 下载箭头）、分类（实心文件夹）、标签（#）
-  const ArchiveSolidIcon = {
-    name: 'ArchiveSolidIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('rect', {x: 3, y: 3, width: 18, height: 18, rx: 5, fill: 'currentColor'}),
-        h('path', {
-          d: 'M12 6.8v5.6',
-          stroke: 'var(--panelBg, #ffffff)',
-          'stroke-width': 1.9,
-          'stroke-linecap': 'round'
-        }),
-        h('path', {
-          d: 'm9.3 10 2.7 2.7L14.7 10',
-          stroke: 'var(--panelBg, #ffffff)',
-          'stroke-width': 1.9,
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round'
-        }),
-        h('path', {
-          d: 'M8.6 16.2h6.8',
-          stroke: 'var(--panelBg, #ffffff)',
-          'stroke-width': 1.9,
-          'stroke-linecap': 'round'
-        })
-      ])
-    }
-  }
-
-  // 图谱：三个实心节点用连线串起来
-  const GraphSolidIcon = {
-    name: 'GraphSolidIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('path', {
-          d: 'M7 6.6h10M7 6.6l4.4 9.6M17 6.6l-4.4 9.6',
-          stroke: 'currentColor',
-          'stroke-width': 2,
-          'stroke-linecap': 'round'
-        }),
-        h('circle', {cx: 7, cy: 6.4, r: 2.7, fill: 'currentColor'}),
-        h('circle', {cx: 17, cy: 6.4, r: 2.7, fill: 'currentColor'}),
-        h('circle', {cx: 12, cy: 17.2, r: 2.7, fill: 'currentColor'})
-      ])
-    }
-  }
-
-  const FolderSolidIcon = {
-    name: 'FolderSolidIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('path', {
-          d: 'M3.2 7.2A2.2 2.2 0 0 1 5.4 5h3.9l2.1 2.5h7.2a2.2 2.2 0 0 1 2.2 2.2v7.6a2.2 2.2 0 0 1-2.2 2.2H5.4a2.2 2.2 0 0 1-2.2-2.2z',
-          fill: 'currentColor'
-        })
-      ])
-    }
-  }
-
-  const HashSolidIcon = {
-    name: 'HashSolidIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('path', {
-          d: 'M9.4 4.2 7.8 19.8M16.2 4.2l-1.6 15.6M4.8 9.4h14.6M4.2 14.6h14.6',
-          stroke: 'currentColor',
-          'stroke-width': 2.2,
-          'stroke-linecap': 'round'
-        })
-      ])
-    }
-  }
-
-  // 文章列表：实心文档 + 两行白色列表线，与归档/分类/标签同一套实心风格
-  const DocumentSolidIcon = {
-    name: 'DocumentSolidIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('path', {
-          d: 'M6 3.6h8.6l4 4V20a1.4 1.4 0 0 1-1.4 1.4H6A1.4 1.4 0 0 1 4.6 20V5A1.4 1.4 0 0 1 6 3.6z',
-          fill: 'currentColor'
-        }),
-        h('path', {
-          d: 'M8.4 11h7.2M8.4 14.6h7.2M8.4 18.2h4.6',
-          stroke: 'var(--panelBg, #ffffff)',
-          'stroke-width': 1.7,
-          'stroke-linecap': 'round'
-        })
-      ])
-    }
-  }
-
-  // RSS 订阅：左下实心圆点 + 两道向右上扩散的同心弧线
-  const RssFeedIcon = {
-    name: 'RssFeedIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('circle', {cx: 5.8, cy: 18.2, r: 2.4, fill: 'currentColor'}),
-        h('path', {
-          d: 'M4.2 11.6a8.4 8.4 0 0 1 8.2 8.2',
-          stroke: 'currentColor',
-          'stroke-width': 2.2,
-          'stroke-linecap': 'round'
-        }),
-        h('path', {
-          d: 'M4.2 5a15 15 0 0 1 14.8 14.8',
-          stroke: 'currentColor',
-          'stroke-width': 2.2,
-          'stroke-linecap': 'round'
-        })
-      ])
-    }
-  }
-
-  // Atom 订阅：三条交叉椭圆轨道 + 中心原子核
-  const AtomFeedIcon = {
-    name: 'AtomFeedIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('ellipse', {
-          cx: 12,
-          cy: 12,
-          rx: 9.2,
-          ry: 3.9,
-          stroke: 'currentColor',
-          'stroke-width': 1.7
-        }),
-        h('ellipse', {
-          cx: 12,
-          cy: 12,
-          rx: 9.2,
-          ry: 3.9,
-          stroke: 'currentColor',
-          'stroke-width': 1.7,
-          transform: 'rotate(60 12 12)'
-        }),
-        h('ellipse', {
-          cx: 12,
-          cy: 12,
-          rx: 9.2,
-          ry: 3.9,
-          stroke: 'currentColor',
-          'stroke-width': 1.7,
-          transform: 'rotate(120 12 12)'
-        }),
-        h('circle', {cx: 12, cy: 12, r: 2.1, fill: 'currentColor'})
-      ])
-    }
-  }
-
-  // 文章下拉：文章列表（独立列表页）→ 图谱 → 归档 → 分类 → 标签 → 订阅
-  // 订阅项指向站内订阅页 /rss、/atom（页内引用真实 feed /rss.xml、/atom.xml）
-  const ARTICLE_MENU_ITEMS = [
-    {label: '文章列表', to: '/sort', icon: DocumentSolidIcon},
-    {label: '图谱', to: '/graph', icon: GraphSolidIcon},
-    {label: '归档', to: '/archive', icon: ArchiveSolidIcon},
-    {label: '分类', to: '/categories', icon: FolderSolidIcon},
-    {label: '标签', to: '/tags', icon: HashSolidIcon},
-    {label: 'RSS 订阅', to: '/rss', icon: RssFeedIcon},
-    {label: 'Atom 订阅', to: '/atom', icon: AtomFeedIcon}
-  ]
-
-  // 博客日志：实心表盘 + 白色指针 + 左上角回溯箭头
-  const HistoryIcon = {
-    name: 'HistoryIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('circle', {cx: 12.6, cy: 12.8, r: 7.4, fill: 'currentColor'}),
-        h('path', {
-          d: 'M12.6 8.8v4.6l3.1 1.8',
-          stroke: 'var(--panelBg, #ffffff)',
-          'stroke-width': 1.8,
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round'
-        }),
-        h('path', {
-          d: 'M3.6 3.6v4.8h4.8',
-          stroke: 'currentColor',
-          'stroke-width': 2,
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round'
-        }),
-        h('path', {
-          d: 'M4.2 8.2a8.4 8.4 0 0 1 4.4-4.2',
-          stroke: 'currentColor',
-          'stroke-width': 2,
-          'stroke-linecap': 'round'
-        })
-      ])
-    }
-  }
-
-  // 项目更新日志：实心文档 + 折角与文本线
-  const ScrollPenIcon = {
-    name: 'ScrollPenIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('path', {
-          d: 'M6 3.4h8.4L19 7.9v12.7H6z',
-          fill: 'currentColor'
-        }),
-        h('path', {
-          d: 'M14.2 3.7v4.3h4.3',
-          stroke: 'var(--panelBg, #ffffff)',
-          'stroke-width': 1.6,
-          'stroke-linejoin': 'round'
-        }),
-        h('path', {
-          d: 'M8.9 12.1h7.2M8.9 15.3h5',
-          stroke: 'var(--panelBg, #ffffff)',
-          'stroke-width': 1.6,
-          'stroke-linecap': 'round'
-        })
-      ])
-    }
-  }
-
-  // 随笔：实心钢笔
-  const PenSolidIcon = {
-    name: 'PenSolidIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('path', {
-          d: 'M4 20.2 5.2 16 15.9 5.3a2.3 2.3 0 0 1 3.3 0l.5.5a2.3 2.3 0 0 1 0 3.3L9 19.9 4 20.2Z',
-          fill: 'currentColor'
-        }),
-        h('path', {
-          d: 'm14.8 6.4 2.8 2.8',
-          stroke: 'var(--panelBg, #ffffff)',
-          'stroke-width': 1.6,
-          'stroke-linecap': 'round'
-        })
-      ])
-    }
-  }
-
-  // 相册：实心相框 + 白色太阳与山形
-  const ImageSolidIcon = {
-    name: 'ImageSolidIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('rect', {x: 3.2, y: 4.4, width: 17.6, height: 15.2, rx: 3.2, fill: 'currentColor'}),
-        h('circle', {cx: 8.6, cy: 9.4, r: 1.7, fill: 'var(--panelBg, #ffffff)'}),
-        h('path', {
-          d: 'M4.6 18.8 9.4 13.2l2.9 3.4 2.4-2.7 4.1 4.9Z',
-          fill: 'var(--panelBg, #ffffff)'
-        })
-      ])
-    }
-  }
-
-  // 留言：实心气泡 + 白色文本线
-  const ChatSolidIcon = {
-    name: 'ChatSolidIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('path', {
-          d: 'M4.4 5.8a2.4 2.4 0 0 1 2.4-2.4h10.4a2.4 2.4 0 0 1 2.4 2.4v7.4a2.4 2.4 0 0 1-2.4 2.4h-6.7l-3.9 3.2a.7.7 0 0 1-1.1-.55V15.5h-.1a2.4 2.4 0 0 1-2.4-2.4V5.8Z',
-          fill: 'currentColor'
-        }),
-        h('path', {
-          d: 'M8 7.6h8M8 10.8h5.6',
-          stroke: 'var(--panelBg, #ffffff)',
-          'stroke-width': 1.7,
-          'stroke-linecap': 'round'
-        })
-      ])
-    }
-  }
-
-  // 留言墙：实心墙面 + 白色砖缝
-  const WallSolidIcon = {
-    name: 'WallSolidIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('rect', {x: 3.2, y: 4.6, width: 17.6, height: 14.8, rx: 2.6, fill: 'currentColor'}),
-        h('path', {
-          d: 'M3.6 9.7h16.8M3.6 14.5h16.8',
-          stroke: 'var(--panelBg, #ffffff)',
-          'stroke-width': 1.5
-        }),
-        h('path', {
-          d: 'M9.2 4.9v4.6M14.8 9.9v4.4M9.2 14.7v4.6',
-          stroke: 'var(--panelBg, #ffffff)',
-          'stroke-width': 1.5
-        })
-      ])
-    }
-  }
-
-  // 打赏：实心礼盒 + 白色缎带
-  const GiftSolidIcon = {
-    name: 'GiftSolidIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('rect', {x: 3.4, y: 8.2, width: 17.2, height: 3.8, rx: 1.2, fill: 'currentColor'}),
-        h('path', {
-          d: 'M5 12.6h14v6.4a1.6 1.6 0 0 1-1.6 1.6H6.6A1.6 1.6 0 0 1 5 19z',
-          fill: 'currentColor'
-        }),
-        h('path', {
-          d: 'M12 8.2v12.4',
-          stroke: 'var(--panelBg, #ffffff)',
-          'stroke-width': 1.8
-        }),
-        h('path', {
-          d: 'M12 8.2c-3.4 0-4.6-1-4.6-2.4S8.6 3.4 9.6 4.2c1 .8 2.4 2.5 2.4 4Z',
-          fill: 'currentColor'
-        }),
-        h('path', {
-          d: 'M12 8.2c3.4 0 4.6-1 4.6-2.4s-1.2-2.4-2.2-1.6c-1 .8-2.4 2.5-2.4 4Z',
-          fill: 'currentColor'
-        })
-      ])
-    }
-  }
-
-  // 站点统计：三根实心柱状
-  const ChartSolidIcon = {
-    name: 'ChartSolidIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 24 24',
-        width: '1em',
-        height: '1em',
-        fill: 'none',
-        'aria-hidden': 'true'
-      }, [
-        h('rect', {x: 3.6, y: 13.4, width: 4, height: 7, rx: 1.2, fill: 'currentColor'}),
-        h('rect', {x: 10, y: 9, width: 4, height: 11.4, rx: 1.2, fill: 'currentColor'}),
-        h('rect', {x: 16.4, y: 4.6, width: 4, height: 15.8, rx: 1.2, fill: 'currentColor'})
-      ])
-    }
-  }
-
-  // 关于/社交图标：Bootstrap Icons 的实心单人、双人，16 格视口 + 轻微放大，视觉尺寸对齐其他导航图标
-  const UserSolidIcon = {
-    name: 'UserSolidIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 16 16',
-        width: '1em',
-        height: '1em',
-        fill: 'currentColor',
-        style: { overflow: 'visible' },
-        'aria-hidden': 'true'
-      }, [
-        h('path', {
-          d: 'M3 14s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zm5-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
-          transform: 'translate(8 8) scale(1.16) translate(-8 -8)'
-        })
-      ])
-    }
-  }
-
-  const UsersSolidIcon = {
-    name: 'UsersSolidIcon',
-    render() {
-      return h('svg', {
-        viewBox: '0 0 16 16',
-        width: '1em',
-        height: '1em',
-        fill: 'currentColor',
-        style: { overflow: 'visible' },
-        'aria-hidden': 'true'
-      }, [
-        h('path', {
-          d: 'M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5.784 6A2.24 2.24 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.3 6.3 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1zM4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5',
-          transform: 'translate(8 8) scale(1.16) translate(-8 -8)'
-        })
-      ])
-    }
-  }
-
-  // 顶部导航触发器：社交=双人实心，我的=单人实心
-  NAV_ICONS.social = UsersSolidIcon
-  NAV_ICONS.dynamic = UserSolidIcon
-
-  const ABOUT_MENU_ITEMS = [
-    {label: '关于我', to: '/about', icon: UserSolidIcon},
-    {label: '打赏', to: '/sponsor', icon: GiftSolidIcon},
-    {label: '站点统计', to: '/analytics', icon: ChartSolidIcon},
-    {label: '项目更新日志', to: '/changelog', icon: ScrollPenIcon},
-    {label: '博客日志', to: '/blog-log', icon: HistoryIcon}
-  ]
-
-  const DYNAMIC_MENU_ITEMS = [
-    {label: '随笔', to: '/jotting', icon: PenSolidIcon},
-    {label: '相册', to: '/travel', icon: ImageSolidIcon},
-    {label: '哔哩哔哩', to: '/anime', icon: BilibiliSolidIcon},
-    {label: '我的设备', to: '/devices', icon: DeviceSolidIcon}
-  ]
-
-  const SOCIAL_MENU_ITEMS = [
-    {label: '友链', to: '/favorite', icon: UsersSolidIcon},
-    {label: '朋友圈', to: '/moments', icon: ImageSolidIcon},
-    {label: '留言', to: '/message', icon: ChatSolidIcon},
-    {label: '留言墙', to: '/wall', icon: WallSolidIcon}
-  ]
 
   export default {
     name: 'HomeLayout',
     components: {
-      NavDropdown,
       FloatingMusicPlayer,
       BackToTop,
-      LoginDialog
+      LoginDialog,
+      ThemeToggle
     },
     data() {
       return {
         grayNow: Date.now(),
-        toolbarDrawer: false,
-        mobile: false,
         // ?login=1 触发的登录框与登录后要回跳的站内地址
         loginDialogVisible: false,
         loginRedirect: '',
         // 登录成功准备整页回跳时置位：此时不再清理 query，避免打断跳转
         loginRedirecting: false,
-        // 仅用于驱动导航栏的显示/隐藏，与已移除的右侧工具条无关
-        scrollTop: 0,
-        // 头部是否压在背景图（首页大图 / 诗句横幅 / 登录封面）上：是则加暗色蒙层并改用白字
-        headerOnImage: false,
-        // 顶栏是否已离开页面顶部：窄屏静止时顶栏透明，滚动后才补玻璃底避免正文文字与图标叠加
-        toolbarScrolled: false,
+        // 滚动压缩（60 → 52）、底部阅读进度与鼠标聚光
+        navScrolled: false,
+        navProgress: 0,
+        navSpot: {x: 0, y: 0, on: false},
+        // <1024 切换为「压缩顶栏 + 底部 Dock + 全屏抽屉」
+        navCompact: false,
+        // 桌面下拉当前展开的栏目 key
+        openKey: '',
+        // 滑动高亮胶囊（transform + width 由 JS 驱动）
+        pillStyle: {width: '0px', transform: 'translate3d(0px, 0, 0)', opacity: 0},
+        // 移动端抽屉与分组展开
+        drawerOpen: false,
+        drawerGroup: '',
+        // 站内搜索面板
+        searchOpen: false,
+        searchKey: '',
+        searchResults: [],
+        searchLoading: false,
+        searchDone: false,
         // 站点 LOGO 加载失败时回退文字站名，避免出现破图
         logoError: false,
-        resizeHandler: null,
-        // 导航头像 40px 居中在 60px 导航里，底边在 50px；默认 offset 12 会让卡片顶边落在 62px，紧贴导航底边。
-        // 改成 32px 后卡片顶边稳定落在 82px（导航底边 60px 以下 22px），卡片本体不再与导航重叠。
+        navMobileQuery: null,
+        navResizeObserver: null,
+        // 导航头像 30px 居中在 60px 条内，底边约 57px；offset 32 让卡片顶边稳定落在条体下方
         navUserPopperOptions: {
           modifiers: [{ name: 'offset', options: { offset: [0, 32] } }]
         }
       }
     },
     mounted() {
-      window.addEventListener('scroll', this.onScrollPage)
-      this.$nextTick(() => this.updateHeaderOnImage())
+      window.addEventListener('scroll', this.onNavScroll, {passive: true})
+      this.onNavScroll()
       // 支持 /?login=1&redirect=/chat/ 直接弹登录框
       this.maybeShowLoginDialog()
       // 记录首次进入的页面访问（首帧后由 created 里的 afterFirstPaint 触发）
@@ -834,13 +628,38 @@
       this.grayTimer = setInterval(() => {
         this.grayNow = Date.now()
       }, 30000)
+
+      // 断点：<1024 走压缩顶栏 + Dock + 抽屉
+      this.navMobileQuery = window.matchMedia('(max-width: 1023px)')
+      this.navCompact = this.navMobileQuery.matches
+      this.navMobileQuery.addEventListener('change', this.onNavBreakpointChange)
+      this.syncDockClass(this.navCompact)
+
+      document.addEventListener('pointerdown', this.onDocumentPointerDown)
+      document.addEventListener('keydown', this.onDocumentKeydown)
+
+      this.$nextTick(() => this.settlePill(false))
+      if ('ResizeObserver' in window && this.$refs.menuRef) {
+        this.navResizeObserver = new ResizeObserver(() => this.settlePill(false))
+        this.navResizeObserver.observe(this.$refs.menuRef)
+      }
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => this.settlePill(false))
+      }
     },
     unmounted() {
-      window.removeEventListener('scroll', this.onScrollPage)
+      window.removeEventListener('scroll', this.onNavScroll)
       clearInterval(this.grayTimer)
-      if (this.resizeHandler) {
-        window.removeEventListener('resize', this.resizeHandler)
+      document.removeEventListener('pointerdown', this.onDocumentPointerDown)
+      document.removeEventListener('keydown', this.onDocumentKeydown)
+      if (this.navMobileQuery) {
+        this.navMobileQuery.removeEventListener('change', this.onNavBreakpointChange)
       }
+      if (this.navResizeObserver) {
+        this.navResizeObserver.disconnect()
+      }
+      document.body.classList.remove('sn-dock-on')
+      document.body.style.overflow = ''
       // 离开公开页时清除光环类，避免后台等页面残留动画
       document.documentElement.classList.remove('avatar-glow')
     },
@@ -867,7 +686,14 @@
         // 路由标题优先：路由解析完成后按当前路由重写标题与描述，
         // 避免站点信息返回时把「页面名 · 站点名」覆盖成站点名
         applyDocumentMeta(this.$route, this.$store.state.webInfo)
-        this.$nextTick(() => this.updateHeaderOnImage())
+        // 切页后收起浮层，并把滑动胶囊移到新路由对应的栏目
+        this.openKey = ''
+        this.closeSearch()
+        this.$nextTick(() => this.movePill(this.cellOf(this.navActiveKey), true))
+      },
+      // 导航配置（后台显隐 / 排序）变化后重新贴合胶囊
+      navMenuItems() {
+        this.$nextTick(() => this.settlePill(false))
       },
       // 站点 LOGO 地址变更后重新尝试加载图片
       siteLogo() {
@@ -890,25 +716,8 @@
           }
         }
       },
-      scrollTop(scrollTop, oldScrollTop) {
-        //如果滑动距离超过屏幕高度三分之一视为进入页面，背景改为白色
-        let enter = scrollTop > window.innerHeight / 2
-        const top = scrollTop - oldScrollTop < 0
-
-        //导航栏显示与颜色
-        let toolbarStatus = {
-          enter: enter,
-          visible: top
-        }
-        this.$store.commit('changeToolbarStatus', toolbarStatus)
-      }
     },
     created() {
-      let toolbarStatus = {
-        enter: false,
-        visible: true
-      }
-      this.$store.commit('changeToolbarStatus', toolbarStatus)
       this.getWebInfo()
       this.getSysConfig()
       this.getSortInfo()
@@ -917,19 +726,6 @@
         this.getBossInfo()
         this.reportVisit()
       })
-
-      this.mobile = document.body.clientWidth < 1100
-
-      this.resizeHandler = () => {
-        let docWidth = document.body.clientWidth
-        if (docWidth < 810) {
-          this.mobile = true
-        } else {
-          this.mobile = false
-        }
-        this.updateHeaderOnImage()
-      }
-      window.addEventListener('resize', this.resizeHandler)
     },
     computed: {
       // 本次导航是否跳过页面级入场动画（回退/前进、同页锚点）
@@ -946,7 +742,8 @@
           {key: "music", title: "音乐"},
           {key: "chat", title: "茶室"},
           {key: "dynamic", title: "我的"},
-          {key: "about", title: "关于"}
+          {key: "about", title: "关于"},
+          {key: "explore", title: "探索"}
         ];
         let saved = [];
         const raw = this.$store.state.sysConfig.navConfig;
@@ -1019,29 +816,48 @@
       toolbar() {
         return this.$store.state.toolbar
       },
-      // 导航下拉：触发器图标与面板项
+      // 导航图标（内联 SVG 字符串，静态常量，不做响应式包装）
       icons() {
         return NAV_ICONS
       },
-      articleMenuItems() {
-        return ARTICLE_MENU_ITEMS
+      // 栏目：按后台「导航管理」的显隐与顺序渲染，键映射到 NAV_MENU
+      navMenuItems() {
+        return this.visibleNavKeys
+          .map((key) => NAV_MENU[key])
+          .filter((item) => !!item)
       },
-      aboutMenuItems() {
-        return ABOUT_MENU_ITEMS
+      dockItems() {
+        return DOCK_ITEMS
       },
-      dynamicMenuItems() {
-        return DYNAMIC_MENU_ITEMS
+      // 当前路由归属的栏目 key（文章详情、分类/标签详情都归到所属栏目）
+      navActiveKey() {
+        const path = this.$route.path || '/'
+        const items = this.navMenuItems
+        for (let i = 0; i < items.length; i += 1) {
+          const prefixes = NAV_MATCH[items[i].key] || [items[i].href]
+          const hit = prefixes.some((prefix) => {
+            if (prefix === '/') {
+              return path === '/'
+            }
+            return path === prefix || path.indexOf(prefix + '/') === 0
+          })
+          if (hit) {
+            return items[i].key
+          }
+        }
+        return ''
       },
-      socialMenuItems() {
-        return SOCIAL_MENU_ITEMS
+      // 未配置站点 LOGO 时品牌位显示站名首字
+      siteInitial() {
+        return String(this.siteName || 'V').slice(0, 1).toUpperCase()
       },
-      // 「社交」激活态：友链 / 朋友圈 / 留言 / 留言墙 任一页面
-      socialActive() {
-        return ['/favorite', '/moments', '/message', '/wall'].includes(this.$route.path)
-      },
-      // 「我的」激活态：随笔 / 相册 / 哔哩哔哩 / 我的设备 任一页面
-      dynamicActive() {
-        return ['/devices', '/anime', '/travel', '/jotting'].includes(this.$route.path)
+      // 鼠标聚光：坐标按条体左上角为原点
+      navSpotStyle() {
+        return {
+          '--sn-x': this.navSpot.x + 'px',
+          '--sn-y': this.navSpot.y + 'px',
+          opacity: this.navSpot.on ? 1 : 0
+        }
       },
       // 导航头像：只取当前登录用户自己的头像，缺失时由 el-avatar 展示普通默认占位，
       // 不再回退站点/站长头像
