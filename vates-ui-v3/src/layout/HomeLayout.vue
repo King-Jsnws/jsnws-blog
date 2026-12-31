@@ -87,6 +87,10 @@
                        class="sn-panel-wrap"
                        :class="{ 'is-right': item.align === 'right' }">
                     <div class="sn-panel" role="menu" :aria-label="item.label" @keydown="onPanelKeydown(item, $event)">
+                      <div class="sn-panel__head">
+                        <span class="sn-panel__title">// {{ item.en }}</span>
+                      </div>
+
                       <div class="sn-panel__list">
                         <a v-for="child in item.children"
                            :key="child.href"
@@ -99,7 +103,6 @@
                           </span>
                           <span class="sn-card__text">
                             <span class="sn-card__title">{{ child.label }}</span>
-                            <span class="sn-card__desc">{{ child.desc }}</span>
                           </span>
                           <span class="sn-card__arrow sn-icon" v-html="icons['arrow-up-right']"></span>
                         </a>
@@ -296,7 +299,7 @@
         </div>
 
         <div class="sn-drawer__list scroll-thin">
-          <div v-for="(item, index) in navMenuItems" :key="item.key" class="sn-drawer__group">
+          <div v-for="item in navMenuItems" :key="item.key" class="sn-drawer__group">
             <a v-if="!item.children"
                class="sn-drawer__item"
                :class="{ 'is-active': navActiveKey === item.key }"
@@ -305,7 +308,6 @@
                @click.prevent="goNav(item.href)">
               <span class="sn-icon sn-icon--drawer" v-html="icons[item.icon]"></span>
               <span class="sn-drawer__label">{{ item.label }}</span>
-              <span class="sn-drawer__idx">{{ pad(index + 1) }}</span>
             </a>
 
             <template v-else>
@@ -340,7 +342,6 @@
               <path fill="currentColor" d="M544 768v128h192a32 32 0 1 1 0 64H288a32 32 0 1 1 0-64h192V768H192A128 128 0 0 1 64 640V256a128 128 0 0 1 128-128h640a128 128 0 0 1 128 128v384a128 128 0 0 1-128 128zM192 192a64 64 0 0 0-64 64v384a64 64 0 0 0 64 64h640a64 64 0 0 0 64-64V256a64 64 0 0 0-64-64z"/>
             </svg>
             <span class="sn-drawer__label">后台</span>
-            <span class="sn-drawer__idx">{{ pad(navMenuItems.length + 1) }}</span>
           </button>
         </div>
 
@@ -400,12 +401,13 @@
       label: '文章',
       icon: 'file-text',
       href: '/sort',
+      en: 'ARCHIVE INDEX',
       children: [
-        {label: '文章列表', desc: '按发布时间浏览全部文章', href: '/sort', icon: 'layers'},
-        {label: '分类', desc: '按分类目录查找', href: '/categories', icon: 'folder'},
-        {label: '标签', desc: '按标签聚合内容', href: '/tags', icon: 'tag'},
-        {label: '知识图谱', desc: '文章之间的关联', href: '/graph', icon: 'graph'},
-        {label: '时光归档', desc: '按年月回溯旧文', href: '/archive', icon: 'archive'}
+        {label: '文章列表', href: '/sort', icon: 'layers'},
+        {label: '分类', href: '/categories', icon: 'folder'},
+        {label: '标签', href: '/tags', icon: 'tag'},
+        {label: '知识图谱', href: '/graph', icon: 'graph'},
+        {label: '时光归档', href: '/archive', icon: 'archive'}
       ],
     },
     social: {
@@ -413,11 +415,12 @@
       label: '社交',
       icon: 'users',
       href: '/message',
+      en: 'SOCIAL',
       children: [
-        {label: '友链', desc: '常来常往的站点', href: '/favorite', icon: 'link'},
-        {label: '朋友圈', desc: '动态与碎碎念', href: '/moments', icon: 'message'},
-        {label: '留言', desc: '给站长留一句话', href: '/message', icon: 'mail'},
-        {label: '留言墙', desc: '公开留言展示', href: '/wall', icon: 'grid'}
+        {label: '友链', href: '/favorite', icon: 'link'},
+        {label: '朋友圈', href: '/moments', icon: 'message'},
+        {label: '留言', href: '/message', icon: 'mail'},
+        {label: '留言墙', href: '/wall', icon: 'grid'}
       ],
     },
     music: {key: 'music', label: '音乐', icon: 'music', href: '/music'},
@@ -427,12 +430,13 @@
       label: '我的',
       icon: 'user',
       href: '/user',
+      en: 'PROFILE',
       children: [
-        {label: '个人中心', desc: '账号与资料', href: '/user', icon: 'user'},
-        {label: '随笔', desc: '短想法与片段', href: '/jotting', icon: 'pen'},
-        {label: '相册', desc: '出行影像记录', href: '/travel', icon: 'images'},
-        {label: '哔哩哔哩', desc: '追番与评分', href: '/anime', icon: 'clapper'},
-        {label: '我的设备', desc: '常用硬件清单', href: '/devices', icon: 'drive'}
+        {label: '个人中心', href: '/user', icon: 'user'},
+        {label: '随笔', href: '/jotting', icon: 'pen'},
+        {label: '相册', href: '/travel', icon: 'images'},
+        {label: '哔哩哔哩', href: '/anime', icon: 'clapper'},
+        {label: '我的设备', href: '/devices', icon: 'drive'}
       ],
     },
     about: {
@@ -440,14 +444,15 @@
       label: '关于',
       icon: 'info',
       href: '/about',
+      en: 'ABOUT SITE',
       children: [
-        {label: '关于我', desc: '站点与作者', href: '/about', icon: 'info'},
-        {label: '打赏', desc: '请我喝一杯茶', href: '/sponsor', icon: 'heart'},
-        {label: '站点统计', desc: '访问与趋势', href: '/analytics', icon: 'chart'},
-        {label: '博客日志', desc: '站长手记', href: '/blog-log', icon: 'file-text'}
-      ],
-    },
- }
+        {label: '关于我', href: '/about', icon: 'info'},
+        {label: '打赏', href: '/sponsor', icon: 'heart'},
+        {label: '站点统计', href: '/analytics', icon: 'chart'},
+        {label: '博客日志', href: '/blog-log', icon: 'file-text'}
+      ]
+    }
+  }
 
   // 移动端 Dock：四个高频入口 + 「更多」抽屉
   const DOCK_ITEMS = [
@@ -1000,10 +1005,6 @@
       },
 
       /* ---------------- 导航：下拉面板 ---------------- */
-      pad(value) {
-        return String(value).padStart(2, '0')
-      },
-
       toggleMenu(key) {
         this.openKey = this.openKey === key ? '' : key
       },
@@ -2104,6 +2105,19 @@
     box-shadow: var(--sn-panel-shadow);
   }
 
+  /* 分组标题：只保留栏目英文代号，不再显示数量标记 */
+  .sn-panel__head {
+    padding: 2px 6px 8px;
+    font-family: var(--sn-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--sn-muted);
+  }
+
+  .sn-panel__title {
+    text-transform: uppercase;
+  }
+
   .sn-panel__list {
     display: flex;
     flex-direction: column;
@@ -2114,8 +2128,8 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    height: 60px;
-    padding: 10px 12px;
+    height: 46px;
+    padding: 0 12px;
     border-radius: 16px;
     border: 1px solid transparent;
     background: var(--sn-card-bg);
@@ -2164,14 +2178,6 @@
     font-weight: 700;
     color: var(--sn-title);
     white-space: nowrap;
-  }
-
-  .sn-card__desc {
-    font-size: 11px;
-    color: var(--sn-desc);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .sn-card__arrow {
@@ -2738,19 +2744,9 @@
     opacity: 1;
   }
 
-  .sn-drawer__item.is-active .sn-drawer__idx {
-    color: #38bdf8;
-  }
-
   .sn-drawer__label {
     flex: 1;
     min-width: 0;
-  }
-
-  .sn-drawer__idx {
-    font-family: var(--sn-mono);
-    font-size: 10px;
-    color: var(--sn-muted);
   }
 
   .sn-icon--drawer-caret {
