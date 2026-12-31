@@ -1364,7 +1364,9 @@
   .bgm-capsule {
     position: relative;
     /* 文字区要放得下「00:02 · 3–10 字歌手名」，只有超长歌手名 / 超长标题才走省略号 */
+    /* 未播放 / 暂停 / 播放三态统一宽度，min-width 兜底避免被内容或外部规则压窄 */
     width: 292px;
+    min-width: 292px;
     height: 54px;
     overflow: hidden;
     border-radius: 16px;
@@ -1393,9 +1395,9 @@
   .bgm-capsule__row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     height: 100%;
-    padding: 6px;
+    padding: 5px;
   }
 
   .bgm-capsule.is-puck .bgm-capsule__row {
@@ -1546,7 +1548,7 @@
     /* 按内容自适应：标题 / 副行有多宽就占多宽，长文本才触发省略号 */
     flex: 1 1 auto;
     min-width: 0;
-    max-width: 176px;
+    max-width: 186px;
     padding: 0;
     border: 0;
     background: none;
@@ -1632,9 +1634,9 @@
   .bgm-capsule__actions {
     display: none;
     align-items: center;
-    gap: 2px;
+    gap: 1px;
     flex: 0 0 auto;
-    padding-left: 4px;
+    padding-left: 3px;
     border-left: 1px solid var(--bgm-divider);
   }
 
@@ -1698,7 +1700,7 @@
 
     /* 窄屏文案区上限略收，仍能完整放下「00:02 · 10 字以内歌手名」 */
     .bgm-capsule__meta {
-      max-width: 168px;
+      max-width: 176px;
     }
 
     /* 窄屏保留歌手 / 时间副行（收起成纯唱片时再隐藏），否则手机上完全看不到曲目信息 */
