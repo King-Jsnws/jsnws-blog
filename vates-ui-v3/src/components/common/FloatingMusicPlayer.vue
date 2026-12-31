@@ -1389,6 +1389,7 @@
 
   .bgm-capsule.is-puck {
     width: 78px;
+    min-width: 78px;
     border-radius: 9999px;
   }
 

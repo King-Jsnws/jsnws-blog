@@ -2,10 +2,10 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8">
-    <!-- 站点图标：C 版品牌标识。ico 内含多尺寸，32 PNG 给现代浏览器，apple-touch-icon 给 iOS 添加到主屏 -->
-    <link rel="icon" href="<%= BASE_URL %>favicon.ico" sizes="any">
-    <link rel="icon" type="image/png" sizes="32x32" href="<%= BASE_URL %>favicon-32x32.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="<%= BASE_URL %>apple-touch-icon.png">
+    <!-- 站点图标：站点头像。运行时由 utils/pageMeta 按后台「网站设置 → 头像」覆盖；
+         这里先指向默认头像，避免首屏（webInfo 返回前）还是旧的 C 版字标 -->
+    <link rel="icon" type="image/jpeg" sizes="any" href="<%= BASE_URL %>images/default-avatar.jpg">
+    <link rel="apple-touch-icon" sizes="180x180" href="<%= BASE_URL %>images/default-avatar.jpg">
     <!-- 全站正文字体：LXGW WenKai Screen 自托管（CSS 声明 97 个 unicode-range 子集，整包 4.87MB）。
          浏览器只会按页面实际用到的字符下载对应子集（首屏实测 15-17 个），不会全量拉取；
          但字体子集仍会和首屏图片、接口抢带宽，所以改为首屏内容绘制（FCP）之后再插入样式表，

@@ -10,7 +10,7 @@
  * 「网站设置」的 tabTitle，未配置时回落到站点名称（见 utils/siteBrand.js）。
  */
 import pageMeta from "../assets/data/page-meta.json";
-import { resolveSiteTabTitle } from "./siteBrand";
+import { resolveSiteAvatar, resolveSiteTabTitle } from "./siteBrand";
 
 /** 去掉非根路径末尾的斜杠：/about/ 与 /about 视为同一页，避免标题表匹配不到退化成站点名 */
 function normalizePath(path) {
@@ -57,11 +57,53 @@ function setMeta(selector, attr, value) {
   tag.setAttribute(attr, value);
 }
 
+/** 按图片后缀给出 MIME，标签页图标用头像时避免 type 与实际格式不符 */
+function iconType(url) {
+  const match = String(url).match(/\.(svg|png|jpe?g|webp|gif|ico)(?:$|\?)/i);
+  if (!match) {
+    return "";
+  }
+  const ext = match[1].toLowerCase();
+  if (ext === "jpg" || ext === "jpeg") {
+    return "image/jpeg";
+  }
+  if (ext === "svg") {
+    return "image/svg+xml";
+  }
+  return "image/" + ext;
+}
+
+/**
+ * 标签页图标与主屏图标统一成站点头像（后台「网站设置 → 头像」）。
+ * 头像未配置时保留 public/index.html 里的默认头像，不写坏已有 link。
+ */
+export function applyFavicon(webInfo) {
+  if (typeof document === "undefined") {
+    return;
+  }
+  const avatar = resolveSiteAvatar(webInfo);
+  if (!avatar) {
+    return;
+  }
+  const type = iconType(avatar);
+  const links = document.head.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]');
+  links.forEach(link => {
+    link.setAttribute("href", avatar);
+    if (type) {
+      link.setAttribute("type", type);
+    } else {
+      link.removeAttribute("type");
+    }
+  });
+}
+
 /**
  * 路由切换后同步浏览器标题与分享信息。
  * webInfo 变化（后台改了标签页标题）时，布局组件也用当前路由再调一次。
  */
 export function applyDocumentMeta(route, webInfo) {
+  // 图标与路由无关，webInfo 一到就换，避免首屏沿用默认图标
+  applyFavicon(webInfo);
   if (typeof document === "undefined" || !route || !route.name) {
     // 首帧时路由可能还没解析完（START_LOCATION 只有 path="/"、没有 name），
     // 此时不能写标题，否则会把首屏 HTML 里的路由标题覆盖成站点标题
