@@ -96,7 +96,6 @@
                           <span class="sn-card__text">
                             <span class="sn-card__title">{{ child.label }}</span>
                           </span>
-                          <span class="sn-card__arrow sn-icon" v-html="icons['arrow-up-right']"></span>
                         </a>
                       </div>
                     </div>
@@ -480,7 +479,6 @@
     info: icon('<circle cx="12" cy="12" r="9"/><path d="M12 11.5v5"/><path d="M12 8h.01"/>'),
     compass: icon('<circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2 5.2-5.2 2 2-5.2z"/>'),
     'chevron-down': icon('<path d="m6 9.5 6 6 6-6"/>'),
-    'arrow-up-right': icon('<path d="M7 17 17 7"/><path d="M9 7h8v8"/>'),
     layers: icon('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'),
     folder: icon('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
     tag: icon(
@@ -1597,6 +1595,7 @@
     --sn-panel-shadow: 0 24px 64px -14px rgba(14, 165, 233, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     --sn-card-bg: rgba(255, 255, 255, 0.45);
     --sn-card-bg-hover: rgba(255, 255, 255, 0.75);
+    --sn-card-row-hover: rgba(56, 189, 248, 0.1);
     --sn-card-border-hover: rgba(56, 189, 248, 0.45);
     --sn-title: #0f2f47;
     --sn-desc: #7b93a7;
@@ -1639,6 +1638,7 @@
     --sn-panel-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     --sn-card-bg: rgba(255, 255, 255, 0.05);
     --sn-card-bg-hover: rgba(255, 255, 255, 0.11);
+    --sn-card-row-hover: rgba(56, 189, 248, 0.16);
     --sn-card-border-hover: rgba(125, 211, 252, 0.4);
     --sn-title: #e6f1fa;
     --sn-desc: #93a9ba;
@@ -2049,9 +2049,9 @@
   }
 
   .sn-panel {
-    width: 308px;
-    padding: 12px;
-    border-radius: 24px;
+    width: 244px;
+    padding: 8px;
+    border-radius: 18px;
     background: var(--sn-panel-bg);
     border: 1px solid var(--sn-panel-border);
     box-shadow: var(--sn-panel-shadow);
@@ -2060,31 +2060,31 @@
   .sn-panel__list {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 2px;
   }
 
+  /* 普通行：无卡片底 / 边框 / 阴影，仅 hover 时一层浅底色 */
   .sn-card {
     display: flex;
     align-items: center;
-    gap: 10px;
-    height: 46px;
-    padding: 0 12px;
-    border-radius: 16px;
-    border: 1px solid transparent;
-    background: var(--sn-card-bg);
+    gap: 8px;
+    height: 37px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
     text-decoration: none;
-    transition: transform 150ms var(--sn-ease-std), background-color 150ms var(--sn-ease-std),
-      border-color 150ms var(--sn-ease-std), box-shadow 150ms var(--sn-ease-std);
+    transition: background-color 150ms var(--sn-ease-std);
   }
 
-  /* 与旧版 NavDropdown 一致：24×24、7px 圆角、浅灰图标底，hover 换底色与文字色 */
+  /* 与旧版 NavDropdown 一致：浅灰图标底，hover 换底色与文字色 */
   .sn-card__icon {
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     flex-shrink: 0;
     display: grid;
     place-items: center;
-    border-radius: 7px;
+    border-radius: 6px;
     background: var(--panelIconBg);
     color: var(--panelTextSecondary);
     transition: background 0.18s ease, color 0.18s ease;
@@ -2096,8 +2096,8 @@
   }
 
   .sn-icon--card {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
     opacity: 1;
   }
 
@@ -2114,30 +2114,14 @@
     align-items: center;
     gap: 6px;
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--sn-title);
     white-space: nowrap;
   }
 
-  .sn-card__arrow {
-    width: 14px;
-    height: 14px;
-    opacity: 0;
-    color: #38bdf8;
-    transition: opacity 150ms var(--sn-ease-std), transform 150ms var(--sn-ease-std);
-  }
-
   @media (hover: hover) {
     .sn-card:hover {
-      transform: translateY(-2px);
-      background: var(--sn-card-bg-hover);
-      border-color: var(--sn-card-border-hover);
-      box-shadow: 0 12px 26px -14px rgba(14, 165, 233, 0.45);
-    }
-
-    .sn-card:hover .sn-card__arrow {
-      opacity: 1;
-      transform: translate(2px, -2px);
+      background: var(--sn-card-row-hover);
     }
   }
 
