@@ -463,22 +463,7 @@
         {label: '博客日志', desc: '站长手记', href: '/blog-log', icon: 'file-text'}
       ],
     },
-    explore: {
-      key: 'explore',
-      label: '探索',
-      icon: 'compass',
-      href: '/archive',
-      align: 'right',
-      en: 'TOOLS',
-      gradient: 'linear-gradient(135deg, #38bdf8, #f472b6)',
-      children: [
-        {label: '时光归档', desc: '按年月回溯', href: '/archive', icon: 'archive'},
-        {label: 'RSS 订阅', desc: '站内订阅入口', href: '/rss', icon: 'rss'},
-        {label: 'Atom 订阅', desc: '另一种订阅格式', href: '/atom', icon: 'atom'},
-        {label: '项目更新日志', desc: '版本与变更记录', href: '/changelog', icon: 'history'}
-      ],
-    }
-  }
+ }
 
   // 移动端 Dock：四个高频入口 + 「更多」抽屉
   const DOCK_ITEMS = [
@@ -496,8 +481,7 @@
     music: ['/music', '/musicList'],
     chat: ['/chat'],
     me: ['/user', '/jotting', '/travel', '/anime', '/devices'],
-    about: ['/about', '/sponsor', '/analytics', '/blog-log'],
-    explore: ['/changelog']
+    about: ['/about', '/sponsor', '/analytics', '/blog-log', '/changelog']
   }
 
   /* ---------------- 图标（lucide 路径，内联 SVG，无外部依赖） ---------------- */
@@ -731,8 +715,7 @@
           {key: "music", title: "音乐"},
           {key: "chat", title: "茶室"},
           {key: "dynamic", title: "我的"},
-          {key: "about", title: "关于"},
-          {key: "explore", title: "探索"}
+          {key: "about", title: "关于"}
         ];
         let saved = [];
         const raw = this.$store.state.sysConfig.navConfig;

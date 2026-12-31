@@ -1363,8 +1363,8 @@
   /* —— 胶囊 / 纯唱片 —— */
   .bgm-capsule {
     position: relative;
-    /* 副行要放得下「00:01 · 歌手名」，193px 时文字区只剩 60px 会被省略号截断 */
-    width: 226px;
+    /* 文字区要放得下「00:02 · 3–10 字歌手名」，只有超长歌手名 / 超长标题才走省略号 */
+    width: 292px;
     height: 54px;
     overflow: hidden;
     border-radius: 16px;
@@ -1543,9 +1543,10 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    /* 按内容自适应：标题 / 副行有多宽就占多宽，长文本才触发省略号 */
     flex: 1 1 auto;
     min-width: 0;
-    max-width: 116px;
+    max-width: 176px;
     padding: 0;
     border: 0;
     background: none;
@@ -1690,9 +1691,14 @@
 
   @media (max-width: 639px) {
     .bgm-capsule {
-      width: 210px;
-      min-width: 210px;
+      width: 232px;
+      min-width: 232px;
       height: 50px;
+    }
+
+    /* 窄屏文案区上限略收，仍能完整放下「00:02 · 10 字以内歌手名」 */
+    .bgm-capsule__meta {
+      max-width: 168px;
     }
 
     /* 窄屏保留歌手 / 时间副行（收起成纯唱片时再隐藏），否则手机上完全看不到曲目信息 */
