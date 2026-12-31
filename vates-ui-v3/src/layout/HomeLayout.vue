@@ -421,7 +421,6 @@
       icon: 'user',
       href: '/user',
       children: [
-        {label: '个人中心', href: '/user', icon: 'user'},
         {label: '随笔', href: '/jotting', icon: 'pen'},
         {label: '相册', href: '/travel', icon: 'images'},
         {label: '哔哩哔哩', href: '/anime', icon: 'clapper'},
