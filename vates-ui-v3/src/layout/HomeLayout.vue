@@ -2049,9 +2049,9 @@
   }
 
   .sn-panel {
-    width: 208px;
-    padding: 8px;
-    border-radius: 18px;
+    width: 308px;
+    padding: 12px;
+    border-radius: 24px;
     background: var(--sn-panel-bg);
     border: 1px solid var(--sn-panel-border);
     box-shadow: var(--sn-panel-shadow);
@@ -2060,18 +2060,18 @@
   .sn-panel__list {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 6px;
   }
 
   /* 普通行：无卡片底 / 边框 / 阴影，仅 hover 时一层浅底色 */
   .sn-card {
     display: flex;
     align-items: center;
-    gap: 8px;
-    height: 37px;
-    padding: 0 8px;
+    gap: 10px;
+    height: 46px;
+    padding: 0 12px;
     border: 0;
-    border-radius: 10px;
+    border-radius: 12px;
     background: transparent;
     text-decoration: none;
     transition: background-color 150ms var(--sn-ease-std);
@@ -2079,12 +2079,12 @@
 
   /* 与旧版 NavDropdown 一致：浅灰图标底，hover 换底色与文字色 */
   .sn-card__icon {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     flex-shrink: 0;
     display: grid;
     place-items: center;
-    border-radius: 6px;
+    border-radius: 7px;
     background: var(--panelIconBg);
     color: var(--panelTextSecondary);
     transition: background 0.18s ease, color 0.18s ease;
@@ -2096,8 +2096,8 @@
   }
 
   .sn-icon--card {
-    width: 13px;
-    height: 13px;
+    width: 14px;
+    height: 14px;
     opacity: 1;
   }
 
@@ -2114,7 +2114,7 @@
     align-items: center;
     gap: 6px;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 700;
     color: var(--sn-title);
     white-space: nowrap;
   }
