@@ -845,11 +845,17 @@
       document.documentElement.classList.remove('avatar-glow')
     },
     watch: {
-      // 关闭/取消登录框后清掉 login、redirect，避免刷新再次弹出（不触发整页刷新）
+      // 关闭/取消登录框：带合法 redirect 时回跳目标页，否则只清掉 login、redirect
       loginDialogVisible(value) {
-        if (!value && !this.loginRedirecting) {
-          this.stripLoginQuery()
+        if (value || this.loginRedirecting) {
+          return
         }
+        if (this.loginRedirect) {
+          this.loginRedirecting = true
+          window.location.replace(this.loginRedirect)
+          return
+        }
+        this.stripLoginQuery()
       },
       // ?login=1 在 SPA 内跳转时也要生效
       '$route.query.login'() {
