@@ -609,6 +609,7 @@
         this.navResizeObserver.disconnect()
       }
       document.body.classList.remove('sn-dock-on')
+      document.documentElement.classList.remove('site-hide-scrollbar')
       document.body.style.overflow = ''
       // 离开公开页时清除光环类，避免后台等页面残留动画
       document.documentElement.classList.remove('avatar-glow')
@@ -668,6 +669,8 @@
       },
     },
     created() {
+      // 前台页面级滚动条整体隐藏（滚轮 / 触控仍可滚动）；/admin 与内部滚动区保留自己的滚动条
+      document.documentElement.classList.add('site-hide-scrollbar')
       this.getWebInfo()
       this.getSysConfig()
       this.getSortInfo()
@@ -3082,6 +3085,19 @@
 </style>
 
 <style>
+  /* 前台页面级滚动条隐藏：滚动仍可用滚轮 / 触控；下拉面板、代码块、抽屉列表等内部滚动区各自保留滚动条 */
+  html.site-hide-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  html.site-hide-scrollbar::-webkit-scrollbar,
+  html.site-hide-scrollbar body::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+  }
+
   /* 头像下拉卡片 teleport 到 body，popper 外框需用非 scoped 样式重置 */
   .nav-user-popper.el-popper {
     padding: 0;
