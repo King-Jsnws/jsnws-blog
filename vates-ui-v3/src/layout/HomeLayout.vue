@@ -14,10 +14,6 @@
           <div class="sn-decor" aria-hidden="true">
             <span class="sn-spot" :style="navSpotStyle"></span>
             <span class="sn-hairline"></span>
-            <span class="sn-corner sn-corner--tl"></span>
-            <span class="sn-corner sn-corner--tr"></span>
-            <span class="sn-corner sn-corner--bl"></span>
-            <span class="sn-corner sn-corner--br"></span>
             <span class="sn-progress" :class="{ 'is-on': navProgress > 0 }">
               <i :style="{ transform: 'scaleX(' + navProgress + ')' }"></i>
             </span>
@@ -1721,41 +1717,6 @@
     right: 24px;
     height: 1px;
     background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.85), transparent);
-  }
-
-  .sn-corner {
-    position: absolute;
-    width: 6px;
-    height: 6px;
-    border: 1px solid rgba(56, 189, 248, 0.4);
-  }
-
-  .sn-corner--tl {
-    top: 8px;
-    left: 8px;
-    border-right: none;
-    border-bottom: none;
-  }
-
-  .sn-corner--tr {
-    top: 8px;
-    right: 8px;
-    border-left: none;
-    border-bottom: none;
-  }
-
-  .sn-corner--bl {
-    bottom: 8px;
-    left: 8px;
-    border-right: none;
-    border-top: none;
-  }
-
-  .sn-corner--br {
-    bottom: 8px;
-    right: 8px;
-    border-left: none;
-    border-top: none;
   }
 
   .sn-spot {

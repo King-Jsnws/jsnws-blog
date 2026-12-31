@@ -1594,26 +1594,6 @@
     font-size: 10px;
   }
 
-  .bgm-capsule__up {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 auto;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-    color: var(--bgm-muted);
-    cursor: pointer;
-  }
-
-  .bgm-capsule__up:hover {
-    background: rgba(14, 165, 233, .15);
-    color: var(--bgm-chip-fg);
-  }
-
   .bgm-capsule__actions {
     display: none;
     align-items: center;
@@ -1626,10 +1606,6 @@
   @media (min-width: 640px) {
     .bgm-capsule__actions {
       display: flex;
-    }
-
-    .bgm-capsule__up {
-      display: none;
     }
   }
 
@@ -1689,11 +1665,6 @@
     /* 窄屏保留歌手 / 时间副行（收起成纯唱片时再隐藏），否则手机上完全看不到曲目信息 */
     .bgm-capsule__meta {
       display: flex;
-    }
-
-    /* 「上箭头」与右侧 actions 里的展开按钮重复，窄屏省出这 28px 给文字 */
-    .bgm-capsule__up {
-      display: none;
     }
 
     /* 窄屏也保留「收起为迷你唱片」按钮，否则手机上无法收成小唱片 */
