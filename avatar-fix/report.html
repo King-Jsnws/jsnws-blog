@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>头像发虚修复 · 人脸方形裁切（博客 + 茶室）</title>
+<style>
+  :root { --ink:#0f172a; --sub:#5b6478; --line:#e5e8f0; --accent:#6366f1; --bg:#f7f8fc; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:40px 20px 80px; background:var(--bg); color:var(--ink);
+    font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+  .wrap { max-width:1040px; margin:0 auto; }
+  h1 { font-size:26px; margin:0 0 6px; letter-spacing:.01em; }
+  .lead { color:var(--sub); margin:0 0 28px; }
+  h2 { font-size:18px; margin:38px 0 12px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  h3 { font-size:15px; margin:22px 0 8px; }
+  p, li { color:#243044; }
+  code { background:#eef0f7; padding:1px 5px; border-radius:4px; font-size:13px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line);
+    border-radius:10px; overflow:hidden; font-size:13.5px; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#f1f3fa; font-weight:600; }
+  tr:last-child td { border-bottom:0; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:14px 0; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .card b { display:block; font-size:13px; color:var(--sub); font-weight:600; margin-bottom:4px; }
+  .card span { font-size:19px; font-weight:700; }
+  .step { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin:14px 0; }
+  .step .n { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%;
+    background:var(--accent); color:#fff; font-size:12px; font-weight:700; margin-right:8px; }
+  .shots { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; margin:14px 0; }
+  figure { margin:0; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  figure img { display:block; width:100%; height:auto; background:#fff; }
+  figcaption { padding:10px 14px; font-size:12.5px; color:var(--sub); border-top:1px solid var(--line); }
+  .badge { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600;
+    background:#eef2ff; color:#4338ca; margin-left:6px; }
+  .ok { color:#047857; font-weight:600; }
+  .warn { background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:12px 14px; font-size:13.5px; }
+  pre { background:#0f172a; color:#e2e8f0; padding:14px 16px; border-radius:10px; overflow:auto; font-size:12.5px; line-height:1.6; }
+  .muted { color:var(--sub); font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>头像发虚修复：按「人脸方形」裁切 <span class="badge">博客 + 茶室</span></h1>
+  <p class="lead">源图 658×652、最大显示需求只有 40px，图片从未被放大过；发虚的原因是<b>裁切范围</b>——整幅插画里有大半是留白，头部只占画幅 56%×60%，缩到 38–40px 后整颗头只有 21.5–26.7px，眼睛落在 1–2px。</p>
+
+  <h2>一、方案：把「头部」裁成方画幅，再用原始像素放大</h2>
+  <div class="step">
+    <p><span class="n">1</span><b>裁切参数（两个工程同一套）</b></p>
+    <p>量图：头部（发顶到下巴）中心约在画幅 <code>(50%, 37%)</code>，耳到耳宽约 <b>58%</b>，含发际留白后「头部方形」约占画幅 <b>70%</b>。因此取放大 <b>142%</b>（1/0.70），锚点 <code>(50%, 38%)</code>：</p>
+    <pre>left = -(142% - 100%) / 2 = -21%
+top  = 38% - 142% / 2     = -4%</pre>
+    <p class="muted">38% 比实测 37% 再低 1 个点，给发顶留 1px 余量，避免圆形裁切切掉头发尖。</p>
+  </div>
+  <div class="step">
+    <p><span class="n">2</span><b>为什么不用 transform: scale()</b></p>
+    <p>缩放在合成阶段会造成二次重采样，40px 头像立刻发虚（茶室旧注释也记录过这一点）。这里改成<b>把图片盒子直接做成 142% 并用 left/top 负偏移</b>，由图片解码器一次性从原始像素缩到目标尺寸；圆角与裁切交给容器的 <code>overflow:hidden</code>。</p>
+  </div>
+  <div class="step">
+    <p><span class="n">3</span><b>对「任意用户上传头像」成立</b></p>
+    <p>规则不含任何针对这张插画的坐标写死：只依赖「人像头像的头部中心在画幅上方 38%、头部约占 70%」这一通用构图假设，<b>任何上传头像（自拍、头肩照、插画）都走同一套参数</b>；非方形图先由 <code>object-fit: cover</code> 居中偏上（<code>object-position: 50% 38%</code>）处理，再套同一放大比例。</p>
+  </div>
+
+  <h2>二、改动清单</h2>
+  <h3>博客 <code>vates-ui-v3</code></h3>
+  <table>
+    <tr><th style="width:32%">位置</th><th>改动</th></tr>
+    <tr><td>src/layout/HomeLayout.vue<br>导航 / 抽屉品牌头像</td><td>40×40 容器改为「容器裁圆 + 图片 142% 负偏移」；内描边改为 <code>inset 0 0 0 1px rgba(15,23,42,.10)</code>；补 <code>srcset</code> + <code>sizes="40px"</code>；hover 只放大容器，不再缩放图片本身</td></tr>
+    <tr><td>src/utils/avatar.js</td><td>无需改动：已有 <code>srcSet()</code> 会把 <code>/images/default-avatar*.{jpg,webp}</code> 映射到 180/360/540 三档</td></tr>
+    <tr><td>全局 <code>.el-avatar &gt; img</code></td><td>已确认全仓无 <code>-webkit-optimize-contrast</code>，无需删除</td></tr>
+  </table>
+  <h3>茶室 <code>vates-chat</code></h3>
+  <table>
+    <tr><th style="width:32%">位置</th><th>改动</th></tr>
+    <tr><td>BlogNav.vue 品牌头像</td><td>同上（40×40 + 142% 裁切 + 内描边 + <code>srcset</code>），并新增默认头像三档 srcset 计算</td></tr>
+    <tr><td>MessageItem.vue 消息头像</td><td>尺寸保持 38，加 <code>.is-face</code> 裁切 + 1px 内描边（与原投影合并声明，避免覆盖）</td></tr>
+    <tr><td>MemberPanel.vue 成员列表</td><td>34 → <b>40</b>；离线由 <code>opacity:.62</code> 改为 <code>filter: grayscale(1)</code>（不再整体变淡）</td></tr>
+    <tr><td>ChatHeader.vue 右上头像堆叠</td><td>28px 容器原来是 <code>border: 2px</code> 吃掉 2px，图片只剩 24px；改用 <code>box-shadow: 0 0 0 2px #fff</code> 画白环，图片填满 28</td></tr>
+    <tr><td>RoomSidebar.vue 侧栏本人头像</td><td>38 头像加同样裁切（与其它头像保持一致，白环同样改为 box-shadow）</td></tr>
+    <tr><td>assets/styles.css</td><td>删除 <code>image-rendering: -webkit-optimize-contrast</code>；新增 <code>.el-avatar.is-face</code> 裁切与 1px 内描边（裁剪后头部中心相对 flex 居中下移 17%）</td></tr>
+  </table>
+
+  <h2>三、实测（Chrome 9222，devicePixelRatio=2）</h2>
+  <div class="cards">
+    <div class="card"><b>博客导航头像</b><span>40 → 头部 37.9px</span></div>
+    <div class="card"><b>头部占位</b><span>26.7px → 37.9px</span></div>
+    <div class="card"><b>眼睛宽度</b><span>≈2.4px → ≈3.5px</span></div>
+    <div class="card"><b>取图</b><span>default-avatar-360.webp (2x)</span></div>
+  </div>
+  <table>
+    <tr><th>页面 / 位置</th><th>容器</th><th>图片盒子</th><th>偏移</th><th>描边</th><th>横向滚动</th></tr>
+    <tr><td>博客 1440 导航品牌头像</td><td>40×40</td><td>56.8×56.8（142%）</td><td>-8.4 / -1.6</td><td class="ok">1px inset .10</td><td class="ok">0</td></tr>
+    <tr><td>博客 390 顶栏 + 抽屉头像</td><td>40×40</td><td>56.8×56.8</td><td>-8.4 / -1.6</td><td class="ok">1px inset .10</td><td class="ok">0</td></tr>
+    <tr><td>茶室 1440 品牌头像</td><td>40×40</td><td>56.8×56.8</td><td>-8.4 / -1.6</td><td class="ok">1px inset .10</td><td class="ok">0</td></tr>
+    <tr><td>茶室 1440 消息头像 ×24</td><td>38×38</td><td>54×54</td><td>-8 / -1.5</td><td class="ok">1px inset + 原投影</td><td class="ok">0</td></tr>
+    <tr><td>茶室 1440 成员列表 ×8</td><td><b>40×40</b>（原 34）</td><td>56.8×56.8</td><td>-8.4 / -1.6</td><td class="ok">1px inset .10</td><td class="ok">0</td></tr>
+    <tr><td>茶室 1440 右上堆叠 ×4</td><td>28×28</td><td>39.8×39.8（图填满 28）</td><td>-5.9 / -1.1</td><td class="ok">白环 2px + 1px inset</td><td class="ok">0</td></tr>
+    <tr><td>茶室离线成员 ×2</td><td>—</td><td>—</td><td>—</td><td class="ok">filter: grayscale(1)，opacity 1</td><td class="ok">0</td></tr>
+    <tr><td>茶室 390</td><td>品牌 40 / 消息 38</td><td>56.8 / 54</td><td>同桌面</td><td class="ok">同桌面</td><td class="ok">0</td></tr>
+  </table>
+
+  <h2>四、截图</h2>
+  <h3>博客：改前 / 改后（同 1440、2x 屏、放大 5 倍）</h3>
+  <div class="shots">
+    <figure><img src="before-1440-avatar@5x.png" alt="改前"><figcaption>改前：40px 里塞整幅插画，头部 26.7px，眼睛糊成一条</figcaption></figure>
+    <figure><img src="after2-1440-brand@5x.png" alt="改后"><figcaption>改后：头部 37.9px，发顶完整，1px 内描边可见</figcaption></figure>
+  </div>
+  <div class="shots">
+    <figure><img src="after2-1440-full.png" alt="博客 1440"><figcaption>博客 1440 首屏（无横向滚动）</figcaption></figure>
+    <figure><img src="after2-390-full.png" alt="博客 390"><figcaption>博客 390 首屏（无横向滚动）</figcaption></figure>
+  </div>
+  <div class="shots">
+    <figure><img src="after2-390-brand@5x.png" alt="博客 390 头像"><figcaption>博客 390 顶栏头像 5x</figcaption></figure>
+    <figure><img src="blog-drawer-brand@6x.png" alt="抽屉头像"><figcaption>390 抽屉顶部头像 6x</figcaption></figure>
+  </div>
+
+  <h3>茶室：消息 / 成员 / 右上堆叠（真实图片头像，放大 6–8 倍）</h3>
+  <div class="shots">
+    <figure><img src="chat3-msg@8x.png" alt="消息头像"><figcaption>消息头像 38px · 8x</figcaption></figure>
+    <figure><img src="chat3-member@8x.png" alt="成员头像"><figcaption>成员列表 40px · 8x</figcaption></figure>
+    <figure><img src="chat3-stack@8x.png" alt="堆叠头像"><figcaption>右上堆叠 28px · 8x（图填满，白环在外侧）</figcaption></figure>
+  </div>
+  <div class="shots">
+    <figure><img src="chat3-1440-full.png" alt="茶室 1440"><figcaption>茶室 1440（无横向滚动）</figcaption></figure>
+    <figure><img src="chat3-390-full.png" alt="茶室 390"><figcaption>茶室 390（无横向滚动）</figcaption></figure>
+  </div>
+
+  <h2>五、产物（均未部署）</h2>
+  <table>
+    <tr><th>包</th><th>sha256</th><th>体积</th><th>文件数</th></tr>
+    <tr>
+      <td>博客 <code>frontend-dist-anim.tar.gz</code></td>
+      <td><code>5ed0b10998ee57cd3adf7271d67ca8bc38aadcb75f162191302b4734ead9d72a</code></td>
+      <td>11,638,872 B</td><td>523</td>
+    </tr>
+    <tr>
+      <td>茶室 <code>frontend-dist-chat.tar.gz</code></td>
+      <td><code>de0fbe1cb494afbe23c6bb841d677135fe194e82798924406ccfa5f4221ef6a4</code></td>
+      <td>535,691 B</td><td>6</td>
+    </tr>
+  </table>
+  <p class="muted">博客包已包含此前全部改动（导航重做、/music 对齐、音量修复、四角刻度删除、播放器圆片统一、茶室去点等）。茶室包为本轮新增，命名沿用 <code>frontend-dist-chat.tar.gz</code>。</p>
+
+  <h2>六、边界与说明</h2>
+  <div class="warn">
+    <p style="margin:0 0 8px"><b>仅本地 mock 的字母头像</b>：茶室 mock 数据（<code>src/api/mock/seedData.js</code>）把成员头像生成为「首字母 + 渐变」的 SVG data URL，这类头像会被 142% 裁切切掉一部分字。线上头像是用户上传图或站点默认插画（<code>/images/default-avatar.jpg</code>），不存在这种情况，因此没有为它另加分支。</p>
+    <p style="margin:0"><b>改动范围</b>：博客只改导航/抽屉的品牌头像，评论、后台表格等其它 <code>el-avatar</code> 未动；茶室改品牌、消息、成员、右上堆叠与侧栏本人头像。茶室 <code>/music</code> 双播放器本轮未动。</p>
+  </div>
+</div>
+</body>
+</html>

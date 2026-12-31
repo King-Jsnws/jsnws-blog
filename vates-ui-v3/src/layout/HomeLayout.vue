@@ -23,7 +23,12 @@
           <div class="sn-brand">
             <a class="sn-brand__link" href="/" aria-label="返回博客首页" @click.prevent="goNav('/')">
               <span class="sn-brand__avatar">
-                <img v-if="brandAvatar && !avatarError" :src="brandAvatar" :alt="siteName" @error="avatarError = true">
+                <img v-if="brandAvatar && !avatarError"
+                     :src="brandAvatar"
+                     :srcset="$avatar.srcSet(brandAvatar, 40)"
+                     sizes="40px"
+                     :alt="siteName"
+                     @error="avatarError = true">
                 <span v-else class="sn-brand__initial">{{ siteInitial }}</span>
               </span>
               <span class="sn-brand__text">
@@ -272,7 +277,12 @@
            @keydown="onDrawerKeydown">
         <div class="sn-drawer__head">
           <span class="sn-brand__avatar sn-drawer__avatar">
-            <img v-if="brandAvatar && !avatarError" :src="brandAvatar" :alt="siteName" @error="avatarError = true">
+            <img v-if="brandAvatar && !avatarError"
+                 :src="brandAvatar"
+                 :srcset="$avatar.srcSet(brandAvatar, 40)"
+                 sizes="40px"
+                 :alt="siteName"
+                 @error="avatarError = true">
             <span v-else class="sn-brand__initial">{{ siteInitial }}</span>
           </span>
           <span class="sn-drawer__names">
@@ -1787,6 +1797,7 @@
   }
 
   .sn-brand__avatar {
+    position: relative;
     width: 40px;
     height: 40px;
     flex-shrink: 0;
@@ -1795,16 +1806,29 @@
     border-radius: 50%;
     padding: 0;
     background: rgba(255, 255, 255, 0.7);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+    /* 1px 内描边：深色描边一圈，浅底/浅头像也能看清边界 */
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.1);
     overflow: hidden;
     transition: transform 300ms var(--sn-ease-std);
   }
 
+  /* 头像按「人脸方形」裁切：整幅插画/人像直接缩到 40px 时头部只占二十几像素，
+     改为把图片放大到容器的 142%（≈1/0.70，头部约占画幅宽 70%），
+     并让画幅 (50%, 38%) 处的头部中心对齐容器中心：
+       left = -(142% - 100%) / 2 = -21%
+       top  = 38% - 142% / 2     = -4%
+     图片按原始像素缩放（不使用 transform 放大），避免二次重采样发虚；
+     圆角与裁切由容器负责，任意用户上传的头像都走同一规则。 */
   .sn-brand__avatar img {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
+    position: absolute;
+    left: -21%;
+    top: -4%;
+    width: 142%;
+    height: 142%;
+    max-width: none;
+    border-radius: 0;
     object-fit: cover;
+    object-position: 50% 38%;
     display: block;
     transition: transform 500ms var(--sn-ease-std);
   }
@@ -1852,12 +1876,9 @@
   }
 
   @media (hover: hover) {
+    /* hover 只放大容器：图片本身再缩放会触发二次重采样，40px 头像会明显发虚 */
     .sn-brand__link:hover .sn-brand__avatar {
       transform: scale(1.05);
-    }
-
-    .sn-brand__link:hover .sn-brand__avatar img {
-      transform: scale(1.1);
     }
   }
 
