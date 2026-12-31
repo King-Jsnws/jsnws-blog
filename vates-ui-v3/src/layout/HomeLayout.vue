@@ -32,7 +32,7 @@
               </span>
               <span class="sn-brand__text">
                 <span class="sn-brand__title">{{ siteName }}</span>
-                <span class="sn-brand__sub">jsnws.com</span>
+                <span class="sn-brand__sub">{{ brandHost }}</span>
               </span>
             </a>
           </div>
@@ -282,7 +282,7 @@
           </span>
           <span class="sn-drawer__names">
             <span class="sn-drawer__name">{{ siteName }}</span>
-            <span class="sn-drawer__tag">jsnws.com</span>
+            <span class="sn-drawer__tag">{{ brandHost }}</span>
           </span>
           <button ref="drawerCloseRef" type="button" class="sn-drawer__close" aria-label="关闭导航" @click="closeDrawer">
             <span class="sn-icon" v-html="icons.x"></span>
@@ -796,7 +796,12 @@
         }
         return ''
       },
-      // 未配置站点 LOGO 时品牌位显示站名首字
+      // 品牌副行：当前访问域名，去 www 前缀并转小写；localhost / IP 按实际显示
+      brandHost() {
+        const host = (typeof window !== 'undefined' && window.location.hostname) || ''
+        return host.replace(/^www\./i, '').toLowerCase()
+      },
+      // 未配置站点头像时品牌位显示站名首字
       siteInitial() {
         return String(this.siteName || 'V').slice(0, 1).toUpperCase()
       },
