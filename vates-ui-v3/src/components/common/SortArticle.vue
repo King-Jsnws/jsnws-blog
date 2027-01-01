@@ -11,82 +11,61 @@
                tabindex="0"
                @click="$router.push({path: `/article/${article.slug || article.id}`})"
                @keydown.enter.prevent="$router.push({path: `/article/${article.slug || article.id}`})">
-        <!-- 文字区：标题 / 摘要 / 数据行 / 标签行 / 底部信息行（与列表页手机卡同一结构） -->
+        <!-- 文字区 41.67%（左） -->
         <div class="recent-post-item-post">
           <div class="sa-text">
-            <h3 class="post-title" :title="article.articleTitle">{{ article.articleTitle }}</h3>
-
-            <p v-if="summaryOf(article)" class="recent-post-desc">
-              <span class="sa-hash" aria-hidden="true">#</span>{{ summaryOf(article) }}
-            </p>
-
-            <!-- 数据行：阅读（眼睛）/ 评论 / 点赞，三枚线性图标统一 14px -->
-            <div class="sa-metrics">
-              <span class="sa-metric" :title="(article.viewCount || 0) + ' 阅读'">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M2.2 12S6 5.6 12 5.6 21.8 12 21.8 12 18 18.4 12 18.4 2.2 12 2.2 12z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-                <b>{{ article.viewCount || 0 }}</b>
-                <em>阅读</em>
-              </span>
-              <span class="sa-metric" :title="(article.commentCount || 0) + ' 条评论'">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20.6 11.6a7.6 7.6 0 0 1-8 7.6H9l-4.4 2.6v-4.2a7.6 7.6 0 0 1-1.2-4.2 7.6 7.6 0 0 1 8-7.6 7.6 7.6 0 0 1 9.2 5.8z"></path>
-                </svg>
-                <b>{{ article.commentCount || 0 }}</b>
-                <em>条评论</em>
-              </span>
-              <span class="sa-metric" :title="(article.likeCount || 0) + ' 点赞'">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 20.2 4.9 13a4.5 4.5 0 0 1 6.3-6.4l.8.8.8-.8A4.5 4.5 0 0 1 19.1 13z"></path>
-                </svg>
-                <b>{{ article.likeCount || 0 }}</b>
-                <em>点赞</em>
-              </span>
-            </div>
-
-            <!-- 标签行：置顶徽标 + 分类 chip + 标签 chip（tag 图标） -->
-            <div class="sa-chips">
+            <!-- 元信息：置顶徽标 + 分类/标签（11 等宽） -->
+            <div class="post-meta">
               <span v-if="article.isTop" class="pinned-btn">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
                   <path d="m6.5 22l-1-1v-4H2v-2l1.5-2.65V10H2V8h9v2H9.5v2.35L11 15v2H7.5v4zm5.5-2v-2h8V6H2q0-.825.588-1.412T4 4h16q.825 0 1.413.588T22 6v12q0 .825-.587 1.413T20 20z"></path>
                 </svg>
                 <span>置顶</span>
               </span>
-              <span v-if="sortNameOf(article)" class="sa-chip sa-chip--sort" :title="sortNameOf(article)">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor"
-                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 7.2A2.2 2.2 0 0 1 5.2 5h3.4l1.8 2h8.4A2.2 2.2 0 0 1 21 9.2v7.6A2.2 2.2 0 0 1 18.8 19H5.2A2.2 2.2 0 0 1 3 16.8z"></path>
-                </svg>
-                {{ sortNameOf(article) }}
-              </span>
-              <span v-for="(tag, i) in tagsOf(article)"
-                    :key="'sa-tag-' + i"
-                    class="sa-chip"
-                    :title="tagLabel(tag)"><TagIcon :size="12" />{{ tagLabel(tag) }}</span>
+              <MetaChips :sort="article.sort" :labels="tagsOf(article)"></MetaChips>
             </div>
 
-            <!-- 底部信息行：日期 时间 | 字数 | 阅读时长 + 阅读全文 -->
-            <div class="post-stats">
-              <div class="sa-stats-left">
+            <div class="post-title" :title="article.articleTitle">{{ article.articleTitle }}</div>
+
+            <div class="recent-post-desc">{{ summaryOf(article) }}</div>
+          </div>
+
+          <div class="post-stats">
+            <div class="sa-stats-left">
+              <div class="stat-item">
+                <span class="stat-icon">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                    <path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V2zm12 7H5v11h14V9zM7 11h4v4H7v-4z"></path>
+                  </svg>
+                </span>
                 <span class="stat-text">{{ article.createTime }}</span>
-                <span class="stat-divider">|</span>
+              </div>
+              <span class="stat-divider">|</span>
+              <div class="stat-item">
+                <span class="stat-icon">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                    <path d="M4 18a1 1 0 1 1 0-2h10a1 1 0 1 1 0 2H4zm0-5a1 1 0 1 1 0-2h16a1 1 0 1 1 0 2H4zm0-5a1 1 0 1 1 0-2h16a1 1 0 1 1 0 2H4z"></path>
+                  </svg>
+                </span>
                 <span class="stat-text">{{ wordCount(article) }} 字</span>
-                <span class="stat-divider">|</span>
+              </div>
+              <span class="stat-divider">|</span>
+              <div class="stat-item">
+                <span class="stat-icon">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6V7a1 1 0 0 0-2 0v6a1 1 0 0 0 .3.7l3.3 3.3a1 1 0 0 0 1.4-1.4L13 12.6z"></path>
+                  </svg>
+                </span>
                 <span class="stat-text">{{ readMinutes(article) }} 分钟</span>
               </div>
-              <span class="sa-readmore">
-                <span>阅读全文</span>
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M7 17L17 7M8 7h9v9"></path>
-                </svg>
-              </span>
             </div>
+            <span class="sa-readmore">
+              <span>阅读全文</span>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17L17 7M8 7h9v9"></path>
+              </svg>
+            </span>
           </div>
         </div>
 
@@ -119,12 +98,10 @@
 
 <script>
   import MetaChips from "./MetaChips.vue";
-  import TagIcon from "./TagIcon.vue";
 
   export default {
     components: {
-      MetaChips,
-      TagIcon
+      MetaChips
     },
     props: {
       articleList: {
@@ -152,20 +129,6 @@
           return article.labels;
         }
         return article.label ? [article.label] : [];
-      },
-      /** 单个标签的文案：兼容 {labelName} 与纯字符串 */
-      tagLabel(tag) {
-        if (!tag) {
-          return "";
-        }
-        return typeof tag === "string" ? tag : tag.labelName || "";
-      },
-      /** 分类名：sort.sortName 优先，其次 sortName */
-      sortNameOf(article) {
-        if (!article) {
-          return "";
-        }
-        return article.sortName || (article.sort && article.sort.sortName) || "";
       },
       /** 摘要：优先 articleSummary，缺失时退回正文去掉 markdown 符号 */
       summaryOf(article) {
@@ -373,21 +336,33 @@
     color: #a5f3fc;
   }
 
-  /* 标题：纯文字 2 行封顶（无竖条装饰） */
+  /* 标题：26/700 */
   .post-title {
     position: relative;
-    margin: 0;
-    font-size: 22px;
+    margin: 12px 0 0;
+    padding-left: 12px;
+    font-size: 26px;
     font-weight: 700;
-    line-height: 1.32;
+    line-height: 1.3;
     letter-spacing: -0.02em;
     color: var(--sa-ink);
     overflow: hidden;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     word-break: break-word;
     transition: color 0.3s;
+  }
+
+  .post-title::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 6px;
+    width: 4px;
+    height: 20px;
+    border-radius: 3px;
+    background: var(--themeBackground);
   }
 
   .recent-post-item:hover .post-title {
@@ -400,99 +375,15 @@
 
   /* 摘要：14/1.75，最多 4 行 */
   .recent-post-desc {
-    margin: 10px 0 0;
+    margin: 12px 0 0;
     font-size: 14px;
     line-height: 1.75;
     color: var(--sa-ink-2);
     overflow: hidden;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 4;
     -webkit-box-orient: vertical;
     word-break: break-word;
-  }
-
-  .sa-hash {
-    margin-right: 3px;
-    color: var(--sa-muted);
-  }
-
-  /* 数据行：阅读 / 评论 / 点赞，三枚线性图标统一 14px、同线宽、同色 */
-  .sa-metrics {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-top: 12px;
-    font-size: 11px;
-    line-height: 16px;
-    color: var(--sa-muted);
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .sa-metric {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    white-space: nowrap;
-  }
-
-  .sa-metric svg {
-    flex: 0 0 auto;
-    color: var(--sa-muted);
-  }
-
-  .sa-metric b {
-    font-weight: 600;
-    color: var(--sa-ink-2);
-  }
-
-  .sa-metric em {
-    font-style: normal;
-  }
-
-  /* 标签行：置顶徽标 + 分类 chip + 标签 chip */
-  .sa-chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-top: 10px;
-    min-width: 0;
-  }
-
-  .sa-chips .sa-chip {
-    display: inline-flex;
-    align-items: center;
-    height: 22px;
-    padding: 0 8px;
-    border-radius: 7px;
-    border: 1px solid rgba(56, 89, 124, 0.12);
-    background: rgba(255, 255, 255, 0.55);
-    font-size: 11px;
-    font-weight: 500;
-    line-height: 1;
-    color: var(--sa-ink-2);
-    white-space: nowrap;
-    max-width: 160px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .sa-chips .sa-chip--sort {
-    color: oklch(0.5 0.134 242.749);
-    background: rgba(14, 165, 233, 0.1);
-    border-color: rgba(14, 165, 233, 0.22);
-  }
-
-  html.dark .sa-chips .sa-chip {
-    border-color: rgba(186, 230, 253, 0.14);
-    background: rgba(148, 197, 255, 0.1);
-  }
-
-  html.dark .sa-chips .sa-chip--sort {
-    color: oklch(0.828 0.111 230.318);
-    background: rgba(56, 189, 248, 0.14);
-    border-color: rgba(56, 189, 248, 0.24);
   }
 
   /* 底部元信息：日期 / 字数 / 时长 + 阅读全文箭头 */
