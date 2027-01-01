@@ -150,7 +150,7 @@
                       :class="{ 'is-on': liked }"
                       :title="liked ? '取消收藏' : '收藏'"
                       :aria-label="liked ? '取消收藏歌曲' : '红心收藏歌曲'"
-                      @click="toggleLike">
+                      @click="toggleLike()">
                 <svg viewBox="0 0 24 24" width="16" height="16" :fill="liked ? 'currentColor' : 'none'"
                      stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M20.8 5.9a5.2 5.2 0 0 0-7.4 0L12 7.3l-1.4-1.4a5.2 5.2 0 1 0-7.4 7.4L12 22l8.8-8.7a5.2 5.2 0 0 0 0-7.4z"/>
@@ -171,16 +171,38 @@
             <div class="mv-controls">
               <button type="button"
                       class="mv-btn"
-                      :class="{ 'is-on': repeatOne }"
-                      :title="repeatOne ? '关闭单曲循环' : '单曲循环'"
-                      aria-label="切换播放模式"
-                      @click="repeatOne = !repeatOne">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      :class="{ 'is-on': playMode !== 'list' }"
+                      :title="playModeLabel"
+                      :aria-label="'切换播放模式（当前：' + playModeLabel + '）'"
+                      @click="cyclePlayMode">
+                <!-- 列表循环 -->
+                <svg v-if="playMode === 'list'" viewBox="0 0 24 24" width="16" height="16" fill="none"
+                     stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                     aria-hidden="true">
                   <path d="M4 9V7.5A2.5 2.5 0 0 1 6.5 5H19"/>
                   <path d="M16.5 2.5 19 5l-2.5 2.5"/>
                   <path d="M20 15v1.5A2.5 2.5 0 0 1 17.5 19H5"/>
                   <path d="M7.5 21.5 5 19l2.5-2.5"/>
+                </svg>
+                <!-- 单曲循环：同一对循环箭头 + 数字 1 -->
+                <svg v-else-if="playMode === 'one'" viewBox="0 0 24 24" width="16" height="16" fill="none"
+                     stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                     aria-hidden="true">
+                  <path d="M4 9V7.5A2.5 2.5 0 0 1 6.5 5H19"/>
+                  <path d="M16.5 2.5 19 5l-2.5 2.5"/>
+                  <path d="M20 15v1.5A2.5 2.5 0 0 1 17.5 19H5"/>
+                  <path d="M7.5 21.5 5 19l2.5-2.5"/>
+                  <text x="12" y="14.4" text-anchor="middle" font-size="7.6" font-weight="700"
+                        fill="currentColor" stroke="none">1</text>
+                </svg>
+                <!-- 随机播放：交叉箭头 -->
+                <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 7h3.4c1.2 0 2.3.55 3 1.5L15 17c.7.95 1.8 1.5 3 1.5h3"/>
+                  <path d="M3 17h3.4c1.2 0 2.3-.55 3-1.5l1.6-2.2"/>
+                  <path d="M12.4 9.2 13 8.5c.7-.95 1.8-1.5 3-1.5h2"/>
+                  <path d="M18 4l3 3-3 3"/>
+                  <path d="M18 14l3 3-3 3"/>
                 </svg>
               </button>
 
@@ -303,6 +325,20 @@
                 <span class="mv-row-artist" :title="item.artist">{{ item.artist }}</span>
               </span>
               <span class="mv-pill mv-pill--cyan mv-pill--sq">SQ 无损</span>
+              <!-- 行内红心：hover 浮出，与播放器红心、vates-music-likes 同一份状态 -->
+              <button type="button"
+                      class="mv-row-like"
+                      :class="{ 'is-on': isLiked(item.id) }"
+                      :title="isLiked(item.id) ? '取消收藏' : '红心收藏'"
+                      :aria-label="(isLiked(item.id) ? '取消收藏《' : '红心收藏《') + item.title + '》'"
+                      :aria-pressed="isLiked(item.id)"
+                      @click.stop="toggleLike(item.id)">
+                <svg viewBox="0 0 24 24" width="15" height="15" :fill="isLiked(item.id) ? 'currentColor' : 'none'"
+                     stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                     aria-hidden="true">
+                  <path d="M20.8 5.9a5.2 5.2 0 0 0-7.4 0L12 7.3l-1.4-1.4a5.2 5.2 0 1 0-7.4 7.4L12 22l8.8-8.7a5.2 5.2 0 0 0 0-7.4z"/>
+                </svg>
+              </button>
               <span class="mv-row-time">{{ displayDuration(item) }}</span>
             </li>
             <li v-if="!filteredTracks.length" class="mv-row mv-row--empty">
@@ -362,6 +398,32 @@
         <MyFooter></MyFooter>
       </div>
     </div>
+
+    <!-- 快捷指令面板：⌘K / Ctrl+K 唤出，纯浮层，不参与页面布局 -->
+    <transition name="mv-cmd-fade">
+      <div v-if="cmdOpen" class="mv-cmd-mask" @click.self="closeCmd">
+        <div class="mv-cmd" role="dialog" aria-modal="true" aria-label="快捷指令">
+          <div class="mv-cmd-head">
+            <span class="mv-cmd-title">快捷指令</span>
+            <span class="mv-cmd-esc">Esc</span>
+          </div>
+          <ul class="mv-cmd-list" role="listbox" aria-label="可用指令">
+            <li v-for="(cmd, i) in commands"
+                :key="cmd.key"
+                class="mv-cmd-item"
+                :class="{ 'is-active': i === cmdIndex }"
+                role="option"
+                :aria-selected="i === cmdIndex"
+                @click="runCommand(i)"
+                @mouseenter="cmdIndex = i">
+              <span class="mv-cmd-label">{{ cmd.label }}</span>
+              <span class="mv-cmd-hint">{{ cmd.hint }}</span>
+            </li>
+          </ul>
+          <p class="mv-cmd-foot">↑↓ 选择 · Enter 执行 · Esc 关闭</p>
+        </div>
+      </div>
+    </transition>
   </div>
 </template>
 
@@ -384,8 +446,10 @@
         state: bgmState,
         keyword: '',
         activeTab: 'all',
-        repeatOne: false,
         lyricsVisible: true,
+        // 快捷指令面板（⌘K / Ctrl+K）：浮层，开合不影响页面布局
+        cmdOpen: false,
+        cmdIndex: 0,
         // 已用主 audio 预载过元数据的曲目 id，避免重复 load()
         preloadedId: '',
         // 播放过才知道真实时长（接口无 duration 字段），按曲目 id 缓存
@@ -420,6 +484,7 @@
       // 同时挂到 html 上，让页面滚动条也切成深色版（默认亮蓝滚动条在深色背景上像一道竖线）
       document.body.classList.add('music-page-active')
       document.documentElement.classList.add('music-page-active')
+      window.addEventListener('keydown', this.onCmdKeydown)
       // 首次渲染后把歌词定位到垂直中心
       this.$nextTick(() => this.centerActiveLyric())
       this.startBackgroundDrift()
@@ -429,6 +494,7 @@
     beforeUnmount() {
       document.body.classList.remove('music-page-active')
       document.documentElement.classList.remove('music-page-active')
+      window.removeEventListener('keydown', this.onCmdKeydown)
       this.stopBackgroundDrift()
       if (this.spectrumRaf) {
         cancelAnimationFrame(this.spectrumRaf)
@@ -522,6 +588,27 @@
         return Boolean(id) && this.likes.indexOf(id) >= 0
       },
 
+      // 播放模式三态：与悬浮播放器共用一份状态（bgmState.playMode）
+      playMode() {
+        return this.state.playMode || 'list'
+      },
+
+      playModeLabel() {
+        if (this.playMode === 'one') {
+          return '单曲循环'
+        }
+        return this.playMode === 'random' ? '随机播放' : '列表循环'
+      },
+
+      // 快捷指令：先落三条播放控制
+      commands() {
+        return [
+          {key: 'toggle', label: '播放 / 暂停', hint: this.playing ? '暂停中' : '待播放'},
+          {key: 'prev', label: '上一首', hint: this.track.title || ''},
+          {key: 'next', label: '下一首', hint: ''}
+        ]
+      },
+
       tabs() {
         const all = this.tracks.length
         return [
@@ -597,21 +684,6 @@
         if (value > 0) {
           this.durationCache[this.track.id] = value
         }
-      },
-
-      // 单曲循环：播放结束（暂停且接近结尾）时回到开头重播
-      'state.playing'(value) {
-        if (value || !this.repeatOne) {
-          return
-        }
-        const total = this.state.duration
-        if (total > 0 && this.state.currentTime >= total - 1) {
-          const player = bgmController()
-          if (player) {
-            player.seekPercent(0)
-            player.togglePlay()
-          }
-        }
       }
     },
 
@@ -674,18 +746,84 @@
         }
       },
 
-      toggleLike() {
-        const id = this.track.id
-        if (!id) {
+      isLiked(id) {
+        return Boolean(id) && this.likes.indexOf(id) >= 0
+      },
+
+      /** 收藏 / 取消收藏：行内红心与播放器红心共用这一份列表（vates-music-likes） */
+      toggleLike(id) {
+        const target = id || this.track.id
+        if (!target) {
           return
         }
-        const at = this.likes.indexOf(id)
+        const at = this.likes.indexOf(target)
         if (at >= 0) {
           this.likes.splice(at, 1)
         } else {
-          this.likes.push(id)
+          this.likes.push(target)
         }
         this.saveLikes()
+      },
+
+      /** 播放模式按钮：列表循环 → 单曲循环 → 随机播放，状态写进共享播放器 */
+      cyclePlayMode() {
+        const player = bgmController()
+        if (player && typeof player.cyclePlayMode === 'function') {
+          player.cyclePlayMode()
+        }
+      },
+
+      openCmd() {
+        this.cmdOpen = true
+        this.cmdIndex = 0
+      },
+
+      closeCmd() {
+        this.cmdOpen = false
+      },
+
+      runCommand(index) {
+        const cmd = this.commands[index || 0]
+        if (!cmd) {
+          return
+        }
+        if (cmd.key === 'toggle') {
+          this.toggle()
+        } else if (cmd.key === 'prev') {
+          this.prev()
+        } else if (cmd.key === 'next') {
+          this.next()
+        }
+        this.closeCmd()
+      },
+
+      /** ⌘K / Ctrl+K 开合；打开后 ↑↓ 选择、Enter 执行、Esc 关闭 */
+      onCmdKeydown(event) {
+        const key = event.key || ''
+        if ((event.metaKey || event.ctrlKey) && key.toLowerCase() === 'k') {
+          event.preventDefault()
+          this.cmdOpen ? this.closeCmd() : this.openCmd()
+          return
+        }
+        if (!this.cmdOpen) {
+          return
+        }
+        if (key === 'Escape') {
+          event.preventDefault()
+          this.closeCmd()
+          return
+        }
+        if (key === 'ArrowDown' || key === 'ArrowUp') {
+          event.preventDefault()
+          const total = this.commands.length
+          const step = key === 'ArrowDown' ? 1 : -1
+          this.cmdIndex = (this.cmdIndex + step + total) % total
+          return
+        }
+        if (key === 'Enter') {
+          event.preventDefault()
+          this.runCommand(this.cmdIndex)
+        }
       },
 
       // 所有播放操作都转交给悬浮播放器，页面本身不持有 audio
@@ -2412,6 +2550,164 @@
     html.dark body.music-page-active .toolbar-content .nav-dropdown-trigger.is-active {
       color: #ffffff;
       background: rgba(255, 255, 255, 0.22);
+    }
+  }
+
+  /* ---------- 歌单行内红心：绝对定位浮出，不改行高 / 列宽 / 间距 ---------- */
+  .mv-row {
+    position: relative;
+  }
+
+  .mv-row-time {
+    transition: opacity 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mv-row-like {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: none;
+    color: var(--mv-muted);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s;
+  }
+
+  .mv-row:hover .mv-row-like,
+  .mv-row-like:focus-visible,
+  .mv-row-like.is-on {
+    opacity: 1;
+  }
+
+  .mv-row-like:hover,
+  .mv-row-like.is-on {
+    color: var(--mv-like);
+  }
+
+  /* 红心浮出时让出右侧时长，避免两个字叠在一起 */
+  .mv-row:hover .mv-row-time,
+  .mv-row-like.is-on ~ .mv-row-time {
+    opacity: 0;
+  }
+
+  /* 触屏设备没有 hover：红心常显，否则手机上无法收藏 */
+  @media (hover: none) and (pointer: coarse) {
+    .mv-row-like {
+      opacity: 1;
+    }
+
+    .mv-row .mv-row-time {
+      opacity: 0;
+    }
+  }
+
+  /* ---------- 快捷指令面板（纯浮层，不占页面布局） ---------- */
+  .mv-cmd-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 16vh;
+    background: rgba(8, 15, 30, 0.34);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+
+  .mv-cmd {
+    width: min(420px, calc(100vw - 32px));
+    padding: 10px;
+    border: 1px solid var(--mv-inner-border);
+    border-radius: var(--mv-r-card);
+    background: var(--mv-panel-1);
+    -webkit-backdrop-filter: var(--mv-blur);
+    backdrop-filter: var(--mv-blur);
+    box-shadow: 0 24px 60px -20px rgba(2, 8, 23, 0.45);
+    color: var(--mv-ink);
+  }
+
+  .mv-cmd-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 8px 8px;
+    font-size: 12px;
+    color: var(--mv-ink-2);
+  }
+
+  .mv-cmd-title {
+    font-weight: 700;
+    color: var(--mv-ink);
+  }
+
+  .mv-cmd-esc {
+    padding: 1px 6px;
+    border: 1px solid var(--mv-divider);
+    border-radius: 6px;
+    font-size: 10px;
+  }
+
+  .mv-cmd-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mv-cmd-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .mv-cmd-item.is-active {
+    background: var(--mv-accent-soft);
+    color: var(--mv-accent);
+  }
+
+  .mv-cmd-hint {
+    font-size: 11px;
+    color: var(--mv-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 50%;
+  }
+
+  .mv-cmd-foot {
+    margin: 6px 0 2px;
+    padding: 0 8px;
+    font-size: 11px;
+    color: var(--mv-muted);
+  }
+
+  .mv-cmd-fade-enter-active,
+  .mv-cmd-fade-leave-active {
+    transition: opacity 0.16s ease-out;
+  }
+
+  .mv-cmd-fade-enter-from,
+  .mv-cmd-fade-leave-to {
+    opacity: 0;
+  }
+
+  @media (max-width: 639px) {
+    .mv-cmd-mask {
+      padding-top: 12vh;
     }
   }
 </style>

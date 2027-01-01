@@ -335,6 +335,9 @@
   // 收起态持久化：刷新后保持用户上次的胶囊 / 迷你唱片形态
   const MODE_KEY = 'vates-bgm-mode'
 
+  // 播放模式循环顺序：列表循环 → 单曲循环 → 随机播放
+  const PLAY_MODE_ORDER = ['list', 'one', 'random']
+
   // 声场预设：单条链路上的三个 BiquadFilter 同步切换
   const EQ_PRESETS = {
     crystal: {
@@ -413,6 +416,11 @@
         muted: false,
         eq: 'crystal',
         lyricsOn: false,
+        // 播放模式：list 列表循环 / one 单曲循环 / random 随机播放
+        playMode: 'list',
+        // /music 窄屏强制迷你态时记住原形态，离开后还原
+        forcedPuck: false,
+        modeBeforeForce: '',
         levels: new Array(16).fill(0.16),
         capsuleLevels: new Array(4).fill(0.25),
         lyricLines: [],
@@ -508,6 +516,10 @@
       this.stopSharedWatch = null
       this.onKeydown = this.onKeydown.bind(this)
       this.onResize = this.updateScrollbar.bind(this)
+      this.onViewportResize = () => {
+        this.syncMusicMobileMode()
+        this.updateScrollbar()
+      }
       // 上次收起到迷你唱片 / 保持胶囊：刷新后沿用，避免每次都弹回完整胶囊
       this.restoreMode()
       this.loadTrack(0)
@@ -518,6 +530,9 @@
     mounted() {
       window.addEventListener('keydown', this.onKeydown)
       window.addEventListener('resize', this.onResize)
+      window.addEventListener('resize', this.onViewportResize)
+      // 进 /music 窄屏时切成迷你胶囊，离开或拉宽后还原
+      this.syncMusicMobileMode()
       // 注册为全站唯一的播放控制器：音乐页 /music 通过它驱动同一个 audio
       registerBgmController(this)
       this.stopSharedWatch = this.$watch(
@@ -534,6 +549,7 @@
     beforeUnmount() {
       window.removeEventListener('keydown', this.onKeydown)
       window.removeEventListener('resize', this.onResize)
+      window.removeEventListener('resize', this.onViewportResize)
       if (this.stopSharedWatch) {
         this.stopSharedWatch()
         this.stopSharedWatch = null
@@ -548,6 +564,13 @@
         this.ctx.close().catch(() => {})
         this.ctx = null
         this.graph = null
+      }
+    },
+
+    watch: {
+      // 路由切换（进出 /music）后重新判定窄屏迷你态
+      '$route.path'() {
+        this.syncMusicMobileMode()
       }
     },
 
@@ -589,6 +612,34 @@
         bgmState.muted = this.muted
         bgmState.lyricLines = this.lyricLines
         bgmState.lyricIndex = this.lyricIndex
+        bgmState.playMode = this.playMode
+      },
+
+      /**
+       * /music 页窄屏（≤639）：右下角保留常驻迷你胶囊（82×50，图标态），
+       * 与桌面胶囊同一份播放状态；离开该页或拉宽视口后还原之前的形态。
+       */
+      syncMusicMobileMode() {
+        if (typeof window === 'undefined') {
+          return
+        }
+        const onMusicPage = Boolean(this.$route && this.$route.path.indexOf('/music') === 0)
+        const narrow = window.innerWidth <= 639
+        if (onMusicPage && narrow) {
+          if (!this.forcedPuck) {
+            this.forcedPuck = true
+            this.modeBeforeForce = this.mode === 'deck' ? 'capsule' : this.mode
+          }
+          if (this.mode !== 'puck') {
+            this.mode = 'puck'
+          }
+          return
+        }
+        if (this.forcedPuck) {
+          this.forcedPuck = false
+          this.mode = this.modeBeforeForce || 'capsule'
+          this.modeBeforeForce = ''
+        }
       },
 
       /** 侧栏音乐卡片「打开播放器」：直接展开悬浮面板，不另起音源 */
@@ -972,11 +1023,45 @@
         this.selectTrack((this.index - 1 + this.tracks.length) % this.tracks.length, this.playing)
       },
 
+      /** 播放模式：列表循环 → 单曲循环 → 随机播放 → 列表循环 */
+      cyclePlayMode() {
+        this.playMode = PLAY_MODE_ORDER[(PLAY_MODE_ORDER.indexOf(this.playMode) + 1) % PLAY_MODE_ORDER.length]
+        // 立即回写共享镜像，音乐页的模式按钮/图标不必等下一次状态同步
+        bgmState.playMode = this.playMode
+      },
+
+      /** 随机取一首，只有 1 首时才允许与当前相同 */
+      randomIndex() {
+        const total = this.tracks.length
+        if (total <= 1) {
+          return this.index
+        }
+        let picked = this.index
+        while (picked === this.index) {
+          picked = Math.floor(Math.random() * total)
+        }
+        return picked
+      },
+
       next() {
+        if (this.playMode === 'random') {
+          this.selectTrack(this.randomIndex(), this.playing)
+          return
+        }
         this.selectTrack((this.index + 1) % this.tracks.length, this.playing)
       },
 
       onEnded() {
+        // 单曲循环：回到开头重播同一首；随机：随机取下一首（不重复当前）
+        if (this.playMode === 'one') {
+          this.seekPercent(0)
+          this.play()
+          return
+        }
+        if (this.playMode === 'random') {
+          this.selectTrack(this.randomIndex(), true)
+          return
+        }
         this.selectTrack((this.index + 1) % this.tracks.length, true)
       },
 
@@ -2595,9 +2680,9 @@
 </style>
 
 <style>
-  /* 非 scoped：仅作用于 /music 页（body 上由 MusicView 挂 music-page-active），窄屏隐藏浮窗，
-     避免盖住页面自带传输条的「下一首」等控件；其它页面不受影响 */
-  @media (max-width: 720px) {
+  /* 非 scoped：仅作用于 /music 页（body 上由 MusicView 挂 music-page-active）。
+     640–720 仍隐藏浮窗避免压住传输条；≤639 改为常驻迷你胶囊（82×50，图标态） */
+  @media (min-width: 640px) and (max-width: 720px) {
     body.music-page-active .bgm-dock {
       display: none !important;
     }
@@ -2624,10 +2709,16 @@
       min-width: 223px;
     }
 
-    .bgm-capsule.is-puck {
-      width: 78px;
-      min-width: 78px;
-      height: 54px;
+    /* 82×50 图标态：scoped 的 78×54 带属性选择器，这里用更具体的选择器压过去 */
+    body .bgm-dock .bgm-capsule.is-puck {
+      width: 82px;
+      min-width: 82px;
+      height: 50px;
+    }
+
+    /* 上下各 5px，40×40 唱片正好不被裁切 */
+    body .bgm-dock .bgm-capsule.is-puck .bgm-capsule__row {
+      padding: 5px;
     }
   }
 </style>

@@ -18,7 +18,9 @@ export const bgmState = reactive({
   volume: 45,
   muted: false,
   lyricLines: [],
-  lyricIndex: -1
+  lyricIndex: -1,
+  // 播放模式三态：list 列表循环 / one 单曲循环 / random 随机播放
+  playMode: 'list'
 })
 
 let controller = null
