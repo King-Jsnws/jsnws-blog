@@ -32,70 +32,38 @@
             <!-- 诗句：站点配置里的「页脚」那句话，未配置时整行不渲染（不留空行） -->
             <p v-if="footerLine" class="sf-poem">{{ footerLine }}</p>
 
-            <!-- 导航 + 社交图标同一行 -->
+            <!-- 联系方式图标行：与站点侧边个人卡（SiteInfoCard）同一套图标、同一顺序与尺寸：
+                 QQ → GitHub → Gitee(G) → 邮箱 → Bilibili；链接目标也与个人卡完全一致。
+                 TODO：需求里提到的「日历」在个人卡和 webInfo 里都没有对应字段/图标，先不臆造链接。 -->
             <div class="sf-links">
-              <nav class="sf-nav" aria-label="页脚导航">
-                <router-link class="sf-link" to="/" title="返回博客首页">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M3 9.6 12 3l9 6.6V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"
-                          fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                          stroke-linejoin="round"/>
-                  </svg>
-                  <span>博客</span>
-                </router-link>
-                <a class="sf-link" :href="rssUrl" target="_blank" rel="noopener" title="订阅本站 RSS">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="5" cy="19" r="2.6" fill="currentColor"/>
-                    <path d="M3 10.4a10.6 10.6 0 0 1 10.6 10.6" fill="none" stroke="currentColor"
-                          stroke-width="2.8" stroke-linecap="round"/>
-                    <path d="M3 4.6a16.4 16.4 0 0 1 16.4 16.4" fill="none" stroke="currentColor"
-                          stroke-width="2.8" stroke-linecap="round"/>
-                  </svg>
-                  <span>RSS</span>
+              <div class="sf-contact">
+                <a v-if="webInfo.qq" :href="webInfo.qq" target="_blank" rel="noopener" title="QQ" aria-label="QQ">
+                  <i class="fa fa-qq"></i>
                 </a>
-                <a class="sf-link" href="/atom.xml" target="_blank" rel="noopener" title="订阅本站 Atom">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
-                    <ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor"
-                             stroke-width="1.6" transform="rotate(45 12 12)"/>
-                    <ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor"
-                             stroke-width="1.6" transform="rotate(-45 12 12)"/>
+                <a v-if="webInfo.github" :href="webInfo.github" target="_blank" rel="noopener"
+                   title="GitHub" aria-label="GitHub">
+                  <svg viewBox="0 0 16 16" width="17" height="17" fill="currentColor" aria-hidden="true">
+                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
                   </svg>
-                  <span>Atom</span>
                 </a>
-                <a class="sf-link" :href="sitemapUrl" target="_blank" rel="noopener" title="查看本站 Sitemap">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="9" y="2" width="6" height="5.6" rx="1" fill="currentColor"/>
-                    <rect x="11.25" y="7.6" width="1.5" height="3.9" fill="currentColor"/>
-                    <rect x="3.2" y="11.3" width="17.6" height="1.5" fill="currentColor"/>
-                    <rect x="3.25" y="11.3" width="1.5" height="3.2" fill="currentColor"/>
-                    <rect x="19.25" y="11.3" width="1.5" height="3.2" fill="currentColor"/>
-                    <rect x="1.2" y="14.4" width="6.5" height="5.6" rx="1" fill="currentColor"/>
-                    <rect x="16.3" y="14.4" width="6.5" height="5.6" rx="1" fill="currentColor"/>
+                <a v-if="webInfo.gitee" :href="webInfo.gitee" target="_blank" rel="noopener"
+                   title="Gitee" aria-label="Gitee">
+                  <svg viewBox="0 0 16 16" width="17" height="17" fill="currentColor" aria-hidden="true">
+                    <path fill-rule="evenodd"
+                          d="M0 8a8 8 0 1 0 16 0a8 8 0 1 0-16 0ZM3.82 2.82H12.18A1 1 0 0 1 13.18 3.82V4.21A0.5 0.5 0 0 1 12.68 4.71H5.21A0.5 0.5 0 0 0 4.71 5.21V10.79A0.5 0.5 0 0 0 5.21 11.29H10.79A0.5 0.5 0 0 0 11.29 10.79V9.91A0.5 0.5 0 0 0 10.79 9.41H8.03A0.5 0.5 0 0 1 7.53 8.91V8.03A0.5 0.5 0 0 1 8.03 7.53H12.68A0.5 0.5 0 0 1 13.18 8.03V12.18A1 1 0 0 1 12.18 13.18H3.82A1 1 0 0 1 2.82 12.18V3.82A1 1 0 0 1 3.82 2.82Z"/>
                   </svg>
-                  <span>站点地图</span>
                 </a>
-                <router-link class="sf-link" to="/about" title="关于本站">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/>
-                    <path d="M12 11v5.4M12 7.8v.2" fill="none" stroke="currentColor" stroke-width="1.8"
-                          stroke-linecap="round"/>
+                <a v-if="webInfo.email" :href="'mailto:' + webInfo.email" title="邮箱" aria-label="邮箱">
+                  <i class="fa fa-envelope-o"></i>
+                </a>
+                <a v-if="webInfo.bilibili" :href="webInfo.bilibili" target="_blank" rel="noopener"
+                   title="Bilibili" aria-label="Bilibili">
+                  <svg viewBox="3 3 18 17" width="17" height="17" fill="currentColor" aria-hidden="true">
+                    <path d="M7.2 3.2 9 5h6l1.8-1.8 1.4 1.4L17 6h1.5A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-9A2.5 2.5 0 0 1 5.5 6H7L5.8 4.6l1.4-1.4zM5.5 8a.5.5 0 0 0-.5.5v9c0 .28.22.5.5.5h13a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-13z"/>
+                    <circle cx="9" cy="12" r="1.2"/>
+                    <circle cx="15" cy="12" r="1.2"/>
                   </svg>
-                  <span>关于</span>
-                </router-link>
-              </nav>
-
-              <!-- 社交图标：取站点配置里已填写的 GitHub / Bilibili / 邮箱，逐个渲染 -->
-              <div v-if="socialLinks.length" class="sf-social">
-                <a v-for="item in socialLinks"
-                   :key="item.key"
-                   class="sf-social-link"
-                   :href="item.href"
-                   :title="item.label"
-                   :aria-label="item.label"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   v-html="item.icon"></a>
+                </a>
               </div>
             </div>
           </div>
@@ -298,6 +266,10 @@
         return list
       },
       // 版权主体：优先站点名称，缺失时用站长名称
+      // 站点信息：个人卡与页脚共用同一份 webInfo，图标行按同一字段渲染
+      webInfo() {
+        return this.$store.state.webInfo || {}
+      },
       siteOwner() {
         const webInfo = this.$store.state.webInfo || {}
         if (!this.$common.isEmpty(webInfo.webName)) {
@@ -571,7 +543,7 @@
     line-clamp: 2;
   }
 
-  /* ===== 导航 + 社交图标：同一行（图标 1.3em，字号 max(.8rem,12px)） ===== */
+  /* ===== 联系方式图标行：与个人卡 .web-social 同规格（每个 17×17，左右各 9px） ===== */
   .sf-links {
     display: flex;
     flex-wrap: wrap;
@@ -579,6 +551,41 @@
     justify-content: center;
     gap: 2px clamp(10px, 1.4cqi, 16px);
     max-width: 100%;
+  }
+
+  .sf-contact {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  .sf-contact a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    margin: 0 9px;
+    color: var(--sf-muted);
+    text-decoration: none;
+    transition: color .15s ease;
+  }
+
+  .sf-contact a:hover {
+    color: var(--sf-accent);
+  }
+
+  .sf-contact .fa {
+    font-size: 17px;
+    line-height: 1;
+  }
+
+  .sf-contact svg {
+    display: block;
+    width: 17px;
+    height: 17px;
   }
 
   .sf-nav {
