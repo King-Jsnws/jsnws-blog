@@ -1571,6 +1571,11 @@
   }
 
   @media (max-width: 768px) {
+    /* 手机端不渲染「关于本站」卡（桌面端保持原样）；display:none 不占位，其余卡自然衔接 */
+    .about-side-card {
+      display: none;
+    }
+
     .calendar-day-label {
       font-size: 8px;
     }

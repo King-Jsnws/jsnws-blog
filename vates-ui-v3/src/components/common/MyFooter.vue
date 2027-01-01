@@ -450,7 +450,8 @@
     width: 100%;
     max-width: var(--ui-page-width);
     margin: 0 auto;
-    padding: 0 var(--ui-page-gutter) 148px;
+    /* 桌面无底部 Dock，卡下不再预留滚动留白（原来这里是 148px 空白） */
+    padding: 0 var(--ui-page-gutter) 0;
     /* 亮色令牌（FOOTER.md A7）：正文 / 次级 / 强调 / 细线 / 卡底 / 描边 */
     --sf-ink: #243649;
     --sf-muted: #596776;
@@ -1201,15 +1202,13 @@
   /* 窄屏（<1024）底部 Dock 为固定浮层（52px + 8px 底距 ≈ 60），给页脚补 76px 下留白，
      版权/备案可滚到 Dock 之上；桌面无 Dock，不加留白。/music 自带 150px，由 dockSafe 排除 */
   @media (max-width: 1023px) {
-    /* 胶囊固定在 bottom 86 + 54 高，卡片下方留 74px；再加 Dock 的 76px，合计 150px，
-       滚到底时版权/备案与统计都在胶囊与 Dock 之上 */
+    /* 胶囊/Dock 是 fixed 浮层，不占用文档流高度：这里不再额外留 114px + 76px 的空白 */
     .sf-stage {
-      /* 74：避开胶囊（bottom 86 + 54）；再加 40：避开胶囊上方的「回到顶部」按钮 */
-      padding-bottom: 114px;
+      padding-bottom: 0;
     }
 
     .myFooter-wrap.is-dock-safe {
-      padding-bottom: 76px;
+      padding-bottom: 0;
     }
   }
 
