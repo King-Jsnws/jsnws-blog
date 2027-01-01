@@ -506,8 +506,8 @@
     align-items: flex-end;
     width: 660px;
     max-width: 100%;
-    /* 完整蹲/趴在卡片上沿：底边贴住卡片顶边，不穿入卡片 */
-    margin: 0 auto 0;
+    /* 完整蹲/趴在卡片上沿：底边轻压进卡片 10px，视觉上贴着卡片、无缝隙 */
+    margin: 0 auto -10px;
     overflow: visible;
     background: transparent;
     pointer-events: none;
@@ -520,6 +520,12 @@
     height: auto;
     max-width: 100%;
     object-fit: contain;
+    /* 亮色下用 multiply 去掉图片自带的白色底带，暗色保持原样 */
+    mix-blend-mode: multiply;
+  }
+
+  :global(html.dark) .pets-img {
+    mix-blend-mode: normal;
   }
 
   @media (max-width: 768px) {
