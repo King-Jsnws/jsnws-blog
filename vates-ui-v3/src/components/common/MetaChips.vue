@@ -24,8 +24,10 @@
                 :class="{ 'meta-chip--link': navigate }"
                 :title="tagName(tag)"
                 @click.stop.prevent="goTag(tag)">
-            <!-- 一组标签只在最前面保留一个标签图标（原 # 字符，已统一为 TagIcon，无方框底） -->
-            <TagIcon v-if="i === 0" :size="12" />
+            <!-- 一组标签只在最前面保留一个图标方块：方块底与尺寸沿用原样，只把 # 换成统一的标签图标 -->
+            <span v-if="i === 0" class="meta-chip__box" aria-hidden="true">
+              <TagIcon :size="12" />
+            </span>
             <span class="meta-chip__text">{{ tagName(tag) }}</span>
           </span>
           <span v-if="i < tagItems.length - 1" class="meta-chip-sep" aria-hidden="true">/</span>
@@ -297,6 +299,12 @@
     display: block;
     width: 18px;
     height: 18px;
+  }
+
+  /* 方块内的标签图标：去掉行内图标自带的右间距与基线偏移，严格居中于方块 */
+  .meta-chip__box :deep(.tag-glyph) {
+    margin-right: 0;
+    vertical-align: 0;
   }
 
   .meta-chip__text {
