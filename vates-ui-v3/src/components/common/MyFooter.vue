@@ -567,7 +567,8 @@
     margin: 0;
     max-width: 100%;
     overflow: hidden;
-    font-size: max(.8rem, 12px);
+    font-size: max(1.19rem, 19px);
+    line-height: 1.7;
     line-height: 1.6;
     color: var(--sf-muted);
     display: -webkit-box;
@@ -591,8 +592,8 @@
   .sf-nav {
     display: flex;
     align-items: center;
-    gap: 14px;
-    font-size: max(.75rem, 12px);
+    gap: 18px;
+    font-size: max(.875rem, 14px);
     line-height: 16px;
     min-width: 0;
   }
@@ -608,8 +609,8 @@
   }
 
   .sf-link svg {
-    width: 14px;
-    height: 14px;
+    width: 20px;
+    height: 20px;
     flex: none;
   }
 
@@ -621,7 +622,7 @@
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    font-size: 17px;
+    font-size: 21px;
     line-height: 1;
   }
 
@@ -629,9 +630,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 17px;
-    height: 17px;
-    margin: 0 9px;
+    width: 21px;
+    height: 21px;
+    margin: 0 11px;
     color: var(--sf-muted);
     text-decoration: none;
     transition: color .15s ease;
@@ -642,14 +643,14 @@
   }
 
   .sf-contact .fa {
-    font-size: 17px;
+    font-size: 21px;
     line-height: 1;
   }
 
   .sf-contact svg {
     display: block;
-    width: 17px;
-    height: 17px;
+    width: 21px;
+    height: 21px;
   }
 
   .sf-nav {
@@ -677,8 +678,8 @@
   }
 
   .sf-link svg {
-    width: 14px;
-    height: 14px;
+    width: 20px;
+    height: 20px;
     flex: none;
   }
 
@@ -740,7 +741,7 @@
 
   .sf-sign-name {
     display: inline-block;
-    font-size: clamp(1.45rem, 4vw, 1.9rem);
+    font-size: clamp(1.75rem, 4.6vw, 2.2rem);
     font-weight: 400;
     line-height: 1;
     background: linear-gradient(160deg, var(--sf-sign-a) 20%, var(--sf-sign-b) 90%);
@@ -776,6 +777,7 @@
   .sf-runtime {
     display: flex;
     align-items: center;
+    font-size: 17px;
     gap: 2px;
     font-size: 14px;
     font-weight: 550;
@@ -886,8 +888,8 @@
     display: flex;
     width: auto;
     margin: 0;
-    font-size: max(.75rem, 12px);
-    line-height: 18px;
+    font-size: max(.84rem, 13.5px);
+    line-height: 20px;
     color: var(--sf-muted);
   }
 
@@ -1325,7 +1327,7 @@
   }
   /* 卡内分隔线 + 卡内技术栈/版权，与上方两栏留出节奏间距 */
   .sf-rule {
-    max-width: 820px;
+    max-width: 980px;
     margin: 16px auto 0;
     border-top: 1px solid var(--sf-rule);
   }
@@ -1334,7 +1336,7 @@
   @media (min-width: 640px) {
     .sf-intro {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      max-width: 820px;
+      max-width: 980px;
       margin: 0 auto;
       gap: 0;
     }
@@ -1383,7 +1385,7 @@
     .sf-stack,
     .sf-legal,
     .sf-rule {
-      max-width: 820px;
+      max-width: 980px;
       margin-inline: auto;
     }
 
@@ -1476,6 +1478,125 @@
     .sf-link svg {
       width: 13px;
       height: 13px;
+    }
+  }
+
+  /* ===== 字号按参考站比例放大（仅字号/尺寸，其它不动） ===== */
+  .sf-sign-name {
+    font-size: clamp(1.9rem, 2.6vw, 2.25rem);
+  }
+
+  .sf-poem {
+    font-size: 14.5px;
+    line-height: 1.75;
+  }
+
+  .sf-contact a {
+    width: 22px;
+    height: 22px;
+    margin: 0 12px;
+  }
+
+  .sf-contact .fa {
+    font-size: 22px;
+  }
+
+  .sf-contact svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .sf-nav {
+    gap: 20px;
+    font-size: 14px;
+  }
+
+  .sf-link {
+    gap: 7px;
+  }
+
+  .sf-link svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .sf-runtime {
+    font-size: 17px;
+  }
+
+  .sf-runtime strong {
+    font-size: 1.1em;
+  }
+
+  .sf-runtime-row {
+    gap: 8px;
+  }
+
+  .sf-cell-label {
+    font-size: 13.5px;
+  }
+
+  .sf-cell-value {
+    font-size: 19px;
+    line-height: 22px;
+  }
+
+  .sf-traffic-cell {
+    padding: 0 14px;
+  }
+
+  .sf-traffic-cell:first-child {
+    padding-left: 0;
+  }
+
+  @media (max-width: 639px) {
+    .sf-sign-name {
+      font-size: 1.6rem;
+    }
+
+    .sf-poem {
+      font-size: 13.5px;
+      line-height: 1.7;
+    }
+
+    .sf-contact a {
+      width: 20px;
+      height: 20px;
+      margin: 0 10px;
+    }
+
+    .sf-contact .fa,
+    .sf-contact svg {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+    }
+
+    .sf-nav {
+      gap: 12px;
+      font-size: 12.5px;
+    }
+
+    .sf-link svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .sf-runtime {
+      font-size: 15px;
+    }
+
+    .sf-cell-label {
+      font-size: 12.5px;
+    }
+
+    .sf-cell-value {
+      font-size: 16.5px;
+      line-height: 20px;
+    }
+
+    .sf-traffic-cell {
+      padding: 0 6px;
     }
   }
 </style>
