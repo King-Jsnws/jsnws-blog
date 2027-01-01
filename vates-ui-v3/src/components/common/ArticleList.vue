@@ -255,7 +255,7 @@
   }
 
   .feature-card-tilt {
-    border-radius: 24px;
+    border-radius: 16px;
     transition: transform 0.14s ease-out;
   }
 
@@ -275,11 +275,12 @@
       inset 0 1px 0 #fffffffa, inset 0 -1px 0 #bae6fd57;
     position: relative;
     display: grid;
-    /* 文 41.67% : 图 58.33%（5:7），图在右 */
-    grid-template-columns: 41.6667% 58.3333%;
+    /* 左文右图：文 52% / 图 48%（对齐线上原卡），高度 = 宽度 × 27%（原卡 593×162） */
+    grid-template-columns: 52% 48%;
     width: 100%;
-    min-height: 342px;
-    border-radius: 24px;
+    aspect-ratio: 593 / 162;
+    min-height: 136px;
+    border-radius: 16px;
     overflow: hidden;
     border: 1px solid var(--glass-border);
     background: var(--glass-bg-editorial);
@@ -334,7 +335,7 @@
   .feature-card__media {
     position: relative;
     overflow: hidden;
-    min-height: 340px;
+    min-height: 0;
     background: #0a1220;
   }
 
@@ -478,7 +479,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 36px;
+    padding: 18px 20px;
     min-width: 0;
   }
 
@@ -513,14 +514,14 @@
   }
 
   .feature-card__title {
-    margin: 12px 0 0;
-    font-size: 26px;
-    line-height: 1.3;
+    margin: 8px 0 0;
+    font-size: 17px;
+    line-height: 1.4;
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
     color: var(--fg-primary);
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
     word-break: break-word;
@@ -536,21 +537,21 @@
   }
 
   .feature-card__desc {
-    margin: 12px 0 0;
-    font-size: 14px;
+    margin: 8px 0 0;
+    font-size: 12.5px;
     font-weight: 400;
-    line-height: 1.75;
+    line-height: 1.6;
     color: var(--fg-secondary);
     display: -webkit-box;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
     overflow: hidden;
     word-break: break-word;
   }
 
   .feature-card__foot {
-    margin-top: 20px;
-    padding-top: 14px;
+    margin-top: 10px;
+    padding-top: 8px;
     border-top: 1px solid rgba(56, 89, 124, 0.08);
     display: flex;
     align-items: center;
@@ -667,6 +668,8 @@
   @container (max-width: 559px) {
     .feature-card {
       grid-template-columns: 1fr;
+      /* 窄屏堆叠：高度交给内容，不受原卡比例约束，避免卡底被裁 */
+      aspect-ratio: auto;
       min-height: 0;
     }
 
@@ -677,7 +680,7 @@
     }
 
     .feature-card__body {
-      padding: 24px;
+      padding: 14px 16px;
     }
 
     .feature-card__title {
@@ -694,6 +697,7 @@
   @media (max-width: 767px) {
     .feature-card {
       grid-template-columns: 1fr;
+      aspect-ratio: auto;
       min-height: 0;
     }
 
@@ -704,7 +708,7 @@
     }
 
     .feature-card__body {
-      padding: 24px;
+      padding: 14px 16px;
     }
 
     .feature-card__title {

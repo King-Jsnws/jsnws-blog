@@ -284,7 +284,7 @@
             <span class="sn-icon" v-html="icons.x"></span>
           </button>
           <div class="sn-drawer__profile">
-            <span class="sn-brand__avatar sn-drawer__avatar">
+            <span class="sn-brand__avatar sn-drawer__avatar user-avatar">
               <img v-if="brandAvatar && !avatarError"
                    :src="brandAvatar"
                    :srcset="$avatar.srcSet(brandAvatar, 86)"
@@ -3215,9 +3215,12 @@
   .sn-drawer__cover {
     height: 18vh;
     min-height: 118px;
-    background-image: url("/images/home-default-bg.webp");
-    background-size: cover;
-    background-position: center;
+    /* 与桌面侧栏个人信息卡（SiteInfoCard .card-banner）同一张站内封面图 */
+    background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0) 62%, var(--sn-drawer-panel-bg) 100%),
+      url("/images/site-card-bg-sakura.2c9f74.webp");
+    background-position: center 35%, center 35%;
+    background-size: cover, cover;
+    background-repeat: no-repeat, no-repeat;
   }
 
   /* 关闭按钮：白色圆形，移到封面右上角 */
