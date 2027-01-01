@@ -510,9 +510,9 @@
     z-index: 10;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 4px;
-    padding: 14px 18px;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 16px 18px;
     min-width: 0;
     min-height: 0;
   }

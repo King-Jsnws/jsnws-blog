@@ -84,9 +84,10 @@
                     :src="article.articleCover"
                     fit="cover">
             <template #error>
-              <div class="image-slot myCenter" style="background-color: var(--lightGreen)">
+              <!-- 无封面兜底：渐变底 + 标题首字，避免出现整块空白 -->
+              <div class="image-slot myCenter sa-cover-fallback">
                 <div class="error-text">
-                  <div>遇事不决，可问春风</div>
+                  <div class="sa-cover-glyph">{{ initialOf(article) }}</div>
                 </div>
               </div>
             </template>
@@ -164,6 +165,11 @@
           return article.labels;
         }
         return article.label ? [article.label] : [];
+      },
+      /** 首页卡封面兜底用首字 */
+      initialOf(article) {
+        const text = String((article && article.articleTitle) || "").trim();
+        return text ? text.charAt(0) : "文";
       },
       /** 单个标签的文案：兼容 {labelName} 与纯字符串 */
       tagLabel(tag) {
@@ -328,9 +334,25 @@
   }
 
   .recent-post-item-image :deep(.el-image) {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     display: block;
+  }
+
+  /* 无封面兜底：整块渐变 + 首字，保证封面区不会出现纯空白 */
+  .sa-cover-fallback {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #0b1a2e 0%, #123a5c 48%, #1c6d93 100%);
+  }
+
+  .sa-cover-glyph {
+    font-size: 34px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.72);
+    letter-spacing: 2px;
   }
 
   .recent-post-item-image :deep(.el-image__inner) {
