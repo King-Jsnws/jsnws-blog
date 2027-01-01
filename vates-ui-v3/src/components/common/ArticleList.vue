@@ -24,36 +24,7 @@
             <span class="feature-card__hash" aria-hidden="true">#</span>{{ summaryOf(article) }}
           </p>
 
-          <!-- 3. 数据行：阅读（眼睛）/ 评论 / 点赞，三个图标同一套线性风格 14px -->
-          <div class="feature-card__stats">
-            <span class="stat" :title="(article.viewCount || 0) + ' 阅读'">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M2.2 12S6 5.6 12 5.6 21.8 12 21.8 12 18 18.4 12 18.4 2.2 12 2.2 12z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-              <b>{{ article.viewCount || 0 }}</b>
-              <em>阅读</em>
-            </span>
-            <span class="stat" :title="(article.commentCount || 0) + ' 条评论'">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20.6 11.6a7.6 7.6 0 0 1-8 7.6H9l-4.4 2.6v-4.2a7.6 7.6 0 0 1-1.2-4.2 7.6 7.6 0 0 1 8-7.6 7.6 7.6 0 0 1 9.2 5.8z"></path>
-              </svg>
-              <b>{{ article.commentCount || 0 }}</b>
-              <em>条评论</em>
-            </span>
-            <span class="stat" :title="(article.likeCount || 0) + ' 点赞'">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 20.2 4.9 13a4.5 4.5 0 0 1 6.3-6.4l.8.8.8-.8A4.5 4.5 0 0 1 19.1 13z"></path>
-              </svg>
-              <b>{{ article.likeCount || 0 }}</b>
-              <em>点赞</em>
-            </span>
-          </div>
-
-          <!-- 4. 标签行：分类 chip（文件夹图标）+ 标签 chip（统一 tag 图标） -->
+          <!-- 3. chip 行：分类 chip（文件夹图标）+ 标签 chip（统一 tag 图标），紧跟摘要 -->
           <div class="feature-card__chips">
             <span v-if="sortOf(article)" class="chip chip--sort" :title="sortOf(article)">
               <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor"
@@ -68,13 +39,43 @@
                   :title="label"><TagIcon :size="12" />{{ label }}</span>
           </div>
 
-          <!-- 5. 底部信息行：日期时间 · 字数 · 阅读时长 -->
+          <!-- 4. 底部一行：左「日期 时间 | 字数 | 时长」，右「阅读 · 评论 · 点赞」，两端对齐 -->
           <div class="feature-card__foot">
-            <span>{{ dateOf(article) }} {{ timeOf(article) }}</span>
-            <span class="sep" aria-hidden="true">|</span>
-            <span>{{ wordCount(article) }} 字</span>
-            <span class="sep" aria-hidden="true">|</span>
-            <span>{{ readMinutes(article) }} 分钟</span>
+            <div class="feature-card__foot-left">
+              <span>{{ dateOf(article) }} {{ timeOf(article) }}</span>
+              <span class="sep" aria-hidden="true">|</span>
+              <span>{{ wordCount(article) }} 字</span>
+              <span class="sep" aria-hidden="true">|</span>
+              <span>{{ readMinutes(article) }} 分钟</span>
+            </div>
+
+            <div class="feature-card__stats">
+              <span class="stat" :title="(article.viewCount || 0) + ' 阅读'">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.2 12S6 5.6 12 5.6 21.8 12 21.8 12 18 18.4 12 18.4 2.2 12 2.2 12z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <b>{{ article.viewCount || 0 }}</b>
+                <em>阅读</em>
+              </span>
+              <span class="stat" :title="(article.commentCount || 0) + ' 条评论'">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20.6 11.6a7.6 7.6 0 0 1-8 7.6H9l-4.4 2.6v-4.2a7.6 7.6 0 0 1-1.2-4.2 7.6 7.6 0 0 1 8-7.6 7.6 7.6 0 0 1 9.2 5.8z"></path>
+                </svg>
+                <b>{{ article.commentCount || 0 }}</b>
+                <em>条评论</em>
+              </span>
+              <span class="stat" :title="(article.likeCount || 0) + ' 点赞'">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20.2 4.9 13a4.5 4.5 0 0 1 6.3-6.4l.8.8.8-.8A4.5 4.5 0 0 1 19.1 13z"></path>
+                </svg>
+                <b>{{ article.likeCount || 0 }}</b>
+                <em>点赞</em>
+              </span>
+            </div>
           </div>
         </div>
 
@@ -646,12 +647,29 @@
   .feature-card__foot {
     display: flex;
     align-items: center;
-    gap: 7px;
+    justify-content: space-between;
+    gap: 10px;
     font-size: 10.5px;
     line-height: 14px;
     color: var(--fg-muted);
     white-space: nowrap;
     overflow: hidden;
+    min-width: 0;
+  }
+
+  /* 左半：日期 时间 | 字数 | 时长 */
+  .feature-card__foot-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  /* 右半：阅读 · 评论 · 点赞（同一行，右端对齐） */
+  .feature-card__foot .feature-card__stats {
+    flex: 0 0 auto;
+    gap: 10px;
   }
 
   .feature-card__foot .sep {
