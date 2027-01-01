@@ -930,19 +930,21 @@
       font-size: clamp(11px, 3.35cqi, 14px);
     }
 
+    /* 五格窄屏也排一排：总宽=卡片内容宽，标签 10px、数字 12px，不换行不截断 */
     .sf-traffic {
-      /* 五格窄屏排两行：3 + 2，行距与列线保持一致 */
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      row-gap: 10px;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      row-gap: 0;
+      font-size: 10px;
+      line-height: 15px;
     }
 
-    /* 每行首格去掉左边线（第 1、4 格） */
-    .sf-traffic-cell:nth-child(3n + 1) {
-      border-left: 0;
+    .sf-cell-label {
+      font-size: 10px;
     }
 
     .sf-cell-value {
-      font-size: 13px;
+      font-size: 12px;
+      line-height: 1.35;
     }
 
     .sf-sign-name {
