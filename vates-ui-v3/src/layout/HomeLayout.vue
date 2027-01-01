@@ -2559,6 +2559,14 @@
     box-shadow: 0 12px 36px -12px rgba(14, 116, 198, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.6);
   }
 
+  /* ≤639：Dock、导航与内容卡共用同一个页面 gutter，左右边距严格相等 */
+  @media (max-width: 639px) {
+    .sn-dock__inner {
+      width: calc(100% - var(--ui-page-gutter) * 2);
+      max-width: none;
+    }
+  }
+
   .sn-dock__item {
     position: relative;
     flex: 1;
@@ -2914,10 +2922,10 @@
   }
 
   @media (max-width: 1023px) {
-    /* 移动端不再跟随页面容器（窄屏 gutter 为 8px），保持原有 16px 边距 */
+    /* 窄屏不再写死 16px：导航与内容卡、底部 Dock 共用同一个页面 gutter（≤767 为 8px） */
     .sn-header__inner {
       max-width: 100%;
-      padding: 0 16px;
+      padding: 0 var(--ui-page-gutter);
     }
 
     .sn-bar {

@@ -104,7 +104,7 @@
       window.addEventListener('resize', this.handleResize);
       window.addEventListener('load', this.refreshLayout);
       // 卡片宽度变化（栅格 / 侧栏开合）同样会触发换行，需重新排布
-      if (typeof ResizeObserver !== 'undefined') {
+      if (typeof ResizeObserver !== 'undefined' && this.$el instanceof Element) {
         this.resizeObserver = new ResizeObserver(this.handleResize);
         this.resizeObserver.observe(this.$el);
         // 字体晚加载会改变单个 chip 宽度，进而改变换行点，逐个观察

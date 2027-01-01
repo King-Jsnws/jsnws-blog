@@ -1549,8 +1549,8 @@
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     padding: 0;
     border: 0;
     border-radius: 9999px;
@@ -1744,18 +1744,13 @@
   }
 
   .bgm-capsule__actions {
-    display: none;
+    /* 手机与桌面同构：展开面板 / 收起两枚按钮始终保留 */
+    display: flex;
     align-items: center;
     gap: 2px;
     flex: 0 0 auto;
     padding-left: 4px;
     border-left: 1px solid var(--bgm-divider);
-  }
-
-  @media (min-width: 640px) {
-    .bgm-capsule__actions {
-      display: flex;
-    }
   }
 
   .bgm-capsule__icon-btn {

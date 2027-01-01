@@ -1,0 +1,181 @@
+{
+  "results": [
+    {
+      "name": "[1440] 导航左右边距相等",
+      "pass": true,
+      "detail": "left=73.6 right=73.6 width=1292.8"
+    },
+    {
+      "name": "[1440] 桌面导航仍为页面 gutter（未被带偏）",
+      "pass": true,
+      "detail": "nav=[73.6, 1366.4]"
+    },
+    {
+      "name": "[1440] 暂停 193×54、副行为歌名、无时间元素",
+      "pass": true,
+      "detail": "{\"mode\":\"paused\",\"size\":[193,54],\"title\":\"别话\",\"sub\":\"别话\",\"time\":null}"
+    },
+    {
+      "name": "[1440] 暂停锚点 right/bottom",
+      "pass": true,
+      "detail": "right=24 bottom=76"
+    },
+    {
+      "name": "[1440] 暂停无溢出",
+      "pass": true,
+      "detail": "cap=0 sub=0"
+    },
+    {
+      "name": "[1440] 播放 223×54、副行为歌手、时间可见",
+      "pass": true,
+      "detail": "{\"mode\":\"playing\",\"size\":[223,54],\"sub\":\"张国荣\",\"time\":\"00:01/04:04\"}"
+    },
+    {
+      "name": "[1440] 时间在分隔竖线前且无溢出",
+      "pass": true,
+      "detail": "timeRight=1338 actionsLeft=1346 cap=0 sub=0"
+    },
+    {
+      "name": "[1440] 封面 40×40",
+      "pass": true,
+      "detail": "{\"x\":1200,\"y\":777,\"w\":40,\"h\":40,\"right\":1240,\"bottom\":817}"
+    },
+    {
+      "name": "[1440] 收起 78×54",
+      "pass": true,
+      "detail": "78×54"
+    },
+    {
+      "name": "[390] 导航左右边距相等",
+      "pass": true,
+      "detail": "left=8 right=8 width=374"
+    },
+    {
+      "name": "[390] 导航与内容卡同宽同边距",
+      "pass": true,
+      "detail": "nav=[8, 382] card=[8, 382] cardCls=recent-post-item"
+    },
+    {
+      "name": "[390] Dock 与内容卡同边距",
+      "pass": true,
+      "detail": "dock=[8, 382] card=[8, 382]"
+    },
+    {
+      "name": "[390] 胶囊不与 Dock 相交",
+      "pass": true,
+      "detail": "cap={\"x\":185,\"y\":704,\"w\":193,\"h\":54,\"right\":378,\"bottom\":758} dock={\"x\":8,\"y\":772,\"w\":374,\"h\":60,\"right\":382,\"bottom\":832}"
+    },
+    {
+      "name": "[390] 暂停 193×54、副行为歌名、无时间元素",
+      "pass": true,
+      "detail": "{\"mode\":\"paused\",\"size\":[193,54],\"title\":\"别话\",\"sub\":\"别话\",\"time\":null}"
+    },
+    {
+      "name": "[390] 暂停锚点 right/bottom",
+      "pass": true,
+      "detail": "right=12 bottom=86"
+    },
+    {
+      "name": "[390] 暂停无溢出",
+      "pass": true,
+      "detail": "cap=0 sub=0"
+    },
+    {
+      "name": "[390] 播放 223×54、副行为歌手、时间可见",
+      "pass": true,
+      "detail": "{\"mode\":\"playing\",\"size\":[223,54],\"sub\":\"张国荣\",\"time\":\"00:01/04:04\"}"
+    },
+    {
+      "name": "[390] 时间在分隔竖线前且无溢出",
+      "pass": true,
+      "detail": "timeRight=300 actionsLeft=308 cap=0 sub=0"
+    },
+    {
+      "name": "[390] 封面 40×40",
+      "pass": true,
+      "detail": "{\"x\":162,\"y\":711,\"w\":40,\"h\":40,\"right\":202,\"bottom\":751}"
+    },
+    {
+      "name": "[390] 播放态不与 Dock 相交",
+      "pass": true,
+      "detail": "{\"capBottom\":758,\"dockTop\":772}"
+    },
+    {
+      "name": "[390] 收起 78×54",
+      "pass": true,
+      "detail": "78×54"
+    },
+    {
+      "name": "[390] 收起态不与 Dock 相交",
+      "pass": true,
+      "detail": "{\"capBottom\":758,\"dockTop\":772}"
+    },
+    {
+      "name": "[360] 导航左右边距相等",
+      "pass": true,
+      "detail": "left=8 right=8 width=344"
+    },
+    {
+      "name": "[360] 导航与内容卡同宽同边距",
+      "pass": true,
+      "detail": "nav=[8, 352] card=[8, 352] cardCls=recent-post-item"
+    },
+    {
+      "name": "[360] Dock 与内容卡同边距",
+      "pass": true,
+      "detail": "dock=[8, 352] card=[8, 352]"
+    },
+    {
+      "name": "[360] 胶囊不与 Dock 相交",
+      "pass": true,
+      "detail": "cap={\"x\":155,\"y\":600,\"w\":193,\"h\":54,\"right\":348,\"bottom\":654} dock={\"x\":8,\"y\":668,\"w\":344,\"h\":60,\"right\":352,\"bottom\":728}"
+    },
+    {
+      "name": "[360] 暂停 193×54、副行为歌名、无时间元素",
+      "pass": true,
+      "detail": "{\"mode\":\"paused\",\"size\":[193,54],\"title\":\"别话\",\"sub\":\"别话\",\"time\":null}"
+    },
+    {
+      "name": "[360] 暂停锚点 right/bottom",
+      "pass": true,
+      "detail": "right=12 bottom=86"
+    },
+    {
+      "name": "[360] 暂停无溢出",
+      "pass": true,
+      "detail": "cap=0 sub=0"
+    },
+    {
+      "name": "[360] 播放 223×54、副行为歌手、时间可见",
+      "pass": true,
+      "detail": "{\"mode\":\"playing\",\"size\":[223,54],\"sub\":\"张国荣\",\"time\":\"00:01/04:04\"}"
+    },
+    {
+      "name": "[360] 时间在分隔竖线前且无溢出",
+      "pass": true,
+      "detail": "timeRight=270 actionsLeft=278 cap=0 sub=0"
+    },
+    {
+      "name": "[360] 封面 40×40",
+      "pass": true,
+      "detail": "{\"x\":132,\"y\":607,\"w\":40,\"h\":40,\"right\":172,\"bottom\":647}"
+    },
+    {
+      "name": "[360] 播放态不与 Dock 相交",
+      "pass": true,
+      "detail": "{\"capBottom\":654,\"dockTop\":668}"
+    },
+    {
+      "name": "[360] 收起 78×54",
+      "pass": true,
+      "detail": "78×54"
+    },
+    {
+      "name": "[360] 收起态不与 Dock 相交",
+      "pass": true,
+      "detail": "{\"capBottom\":654,\"dockTop\":668}"
+    }
+  ],
+  "consoleErrors": [],
+  "netErrors": []
+}
