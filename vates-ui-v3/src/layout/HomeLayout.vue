@@ -88,7 +88,7 @@
                            :key="child.href"
                            class="sn-card"
                            role="menuitem"
-                           :href="child.href"
+                           :href="child.href || undefined"
                            @click.prevent="goNav(child.href)">
                           <span class="sn-card__icon">
                             <span class="sn-icon sn-icon--card" v-html="icons[child.icon]"></span>
@@ -349,7 +349,7 @@
               </button>
 
               <div v-if="drawerGroup === item.key" class="sn-drawer__sub">
-                <a v-for="child in item.children"
+                <a v-for="child in drawerChildren(item)"
                    :key="child.href"
                    class="sn-drawer__sublink"
                    :href="child.href"
@@ -442,7 +442,11 @@
         {label: '分类', href: '/categories', icon: 'folder'},
         {label: '标签', href: '/tags', icon: 'tag'},
         {label: '知识图谱', href: '/graph', icon: 'graph'},
-        {label: '时光归档', href: '/archive', icon: 'archive'}
+        {label: '时光归档', href: '/archive', icon: 'archive'},
+        // TODO: RSS / Atom 的 href 待线上原站实测确认（原站是独立页面，不是直链 xml），
+        //       确认前 href 留空占位，点击不跳转；桌面下拉展示、手机抽屉仍只显示上面 5 项。
+        {label: 'RSS', href: '', icon: 'rss'},
+        {label: 'Atom', href: '', icon: 'atom'}
       ],
     },
     social: {
@@ -1259,6 +1263,10 @@
       },
 
       /* ---------------- 导航：跳转与站内搜索 ---------------- */
+      // 抽屉子项：只保留地址已确定的项（RSS / Atom 的 href 待定，暂不进手机抽屉）
+      drawerChildren(item) {
+        return (item.children || []).filter((child) => Boolean(child.href))
+      },
       // 站内路由走 vue-router；茶室是独立应用，整页跳转
       goNav(href) {
         if (!href) {
