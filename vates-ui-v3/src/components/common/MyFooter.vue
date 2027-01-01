@@ -65,6 +65,15 @@
                   </svg>
                 </a>
               </div>
+
+              <!-- 第二排：原有站内导航，样式与跳转保持不变 -->
+              <nav class="sf-nav" aria-label="页脚导航">
+                <router-link class="sf-link" to="/" title="返回博客首页">博客</router-link>
+                <a class="sf-link" :href="rssUrl" target="_blank" rel="noopener" title="订阅本站 RSS">RSS</a>
+                <a class="sf-link" href="/atom.xml" target="_blank" rel="noopener" title="订阅本站 Atom">Atom</a>
+                <a class="sf-link" :href="sitemapUrl" target="_blank" rel="noopener" title="查看本站 Sitemap">站点地图</a>
+                <router-link class="sf-link" to="/about" title="关于本站">关于</router-link>
+              </nav>
             </div>
           </div>
 
@@ -516,7 +525,7 @@
 
   .sf-identity {
     display: grid;
-    justify-items: center;
+    justify-items: start;
     align-content: center;
     gap: 8px;
     min-width: 0;
@@ -548,17 +557,41 @@
   /* ===== 联系方式图标行：与个人卡 .web-social 同规格（每个 17×17，左右各 9px） ===== */
   .sf-links {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 2px clamp(10px, 1.4cqi, 16px);
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 9px;
+    width: 100%;
     max-width: 100%;
+  }
+
+  /* 第二排：站内导航（图标 + 文字），与原样式一致 */
+  .sf-nav {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: max(.75rem, 12px);
+    line-height: 16px;
+    min-width: 0;
+  }
+
+  .sf-link {
+    display: inline-flex;
+    align-items: center;
+    color: var(--sf-muted);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color .15s ease;
+  }
+
+  .sf-link:hover {
+    color: var(--sf-accent);
   }
 
   .sf-contact {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     font-size: 17px;
     line-height: 1;
   }
