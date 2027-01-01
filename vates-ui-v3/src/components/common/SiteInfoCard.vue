@@ -10,35 +10,15 @@
     <div class="web-desc">{{ webInfo.description || webInfo.footer }}</div>
     <div class="web-info">
       <div class="blog-info-box">
-        <span class="blog-info-label">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M6 3.6h8.4L19 8.2v12.2a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-16a1 1 0 0 1 1-1z"></path>
-            <path d="M14 3.8v4.6h4.6M8.6 13h6.8M8.6 16.6h4.6"></path>
-          </svg>
-          文章
-        </span>
+        <span>文章</span>
         <span class="blog-info-num">{{ $store.getters.articleTotal }}</span>
       </div>
       <div class="blog-info-box">
-        <span class="blog-info-label">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 7.2A2.2 2.2 0 0 1 5.2 5h3.4l1.8 2h8.4A2.2 2.2 0 0 1 21 9.2v7.6A2.2 2.2 0 0 1 18.8 19H5.2A2.2 2.2 0 0 1 3 16.8z"></path>
-          </svg>
-          分类
-        </span>
+        <span>分类</span>
         <span class="blog-info-num">{{ sortInfo.length }}</span>
       </div>
       <div class="blog-info-box">
-        <span class="blog-info-label">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M2.2 12S6 5.6 12 5.6 21.8 12 21.8 12 18 18.4 12 18.4 2.2 12 2.2 12z"></path>
-            <circle cx="12" cy="12" r="3"></circle>
-          </svg>
-          总浏览量
-        </span>
+        <span>总浏览量</span>
         <span class="blog-info-num">{{ viewTotal || 0 }}</span>
       </div>
     </div>
@@ -241,18 +221,6 @@
   }
 
   /* 悬停：边框由实线变虚线（线宽/圆角/颜色不变，border-style 不可动画，故只过渡颜色） */
-  /* 统计格标签：线性图标（14px / stroke 1.8 / currentColor）+ 文字，图标在文字前 */
-  .blog-info-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .blog-info-label svg {
-    flex: 0 0 auto;
-    color: currentColor;
-  }
-
   .blog-info-box:hover {
     border-style: dashed;
   }

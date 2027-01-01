@@ -1,8 +1,8 @@
 <template>
   <div class="myAside-root">
     <div class="myAside-container">
-      <!-- 网站信息（统一复用站点信息卡组件）：手机端同样显示，补齐侧栏个人信息卡 -->
-      <SiteInfoCard></SiteInfoCard>
+      <!-- 网站信息（统一复用站点信息卡组件） -->
+      <SiteInfoCard v-if="!$common.mobile()"></SiteInfoCard>
 
       <!-- 搜索 -->
       <div class="side-card search-card wow">
@@ -242,97 +242,6 @@
       <!-- 分类 / 标签索引：各页面侧栏共用同一套卡片；与日历同处吸顶块，视觉顺序不变 -->
       <SidebarIndexCards></SidebarIndexCards>
 
-      <!-- 关于本站：正文 + 两个站内链，正文取站点配置 -->
-      <div class="side-card about-side-card wow">
-        <div class="side-card-head">
-          <span class="side-card-head__title">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"/>
-              <path d="M12 11v5.6M12 7.6v.2"/>
-            </svg>
-            <span>关于本站</span>
-          </span>
-        </div>
-        <div class="side-card-body">
-          <p v-if="aboutText" class="side-text">{{ aboutText }}</p>
-          <div class="side-links">
-            <router-link class="side-link" to="/about">关于我</router-link>
-            <router-link class="side-link" to="/sponsor">打赏支持</router-link>
-          </div>
-        </div>
-      </div>
-
-      <!-- 站点统计：文章 / 分类 / 访问聚合，数据分别取 store 与 /webInfo/getVisitSummary -->
-      <div class="side-card stat-side-card wow">
-        <div class="side-card-head">
-          <span class="side-card-head__title">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 20V9M10 20V4M16 20v-7M22 20H2"/>
-            </svg>
-            <span>站点统计</span>
-          </span>
-        </div>
-        <dl class="side-dl">
-          <div class="side-dl-row">
-            <dt>文章</dt>
-            <dd>{{ articleCount }}</dd>
-          </div>
-          <div class="side-dl-row">
-            <dt>分类</dt>
-            <dd>{{ sortCount }}</dd>
-          </div>
-          <div class="side-dl-row">
-            <dt>今日访客</dt>
-            <dd>{{ statText(visit.ip_count_today) }}</dd>
-          </div>
-          <div class="side-dl-row">
-            <dt>今日访问</dt>
-            <dd>{{ statText(visit.page_view_today) }}</dd>
-          </div>
-          <div class="side-dl-row">
-            <dt>累计访客</dt>
-            <dd>{{ statText(visit.ip_history_count) }}</dd>
-          </div>
-          <div class="side-dl-row">
-            <dt>累计访问</dt>
-            <dd>{{ statText(visit.page_view_total) }}</dd>
-          </div>
-        </dl>
-      </div>
-
-      <!-- 站点信息：全部取站点配置字段，没有的字段整行不渲染 -->
-      <div class="side-card info-side-card wow">
-        <div class="side-card-head">
-          <span class="side-card-head__title">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"
-                 stroke-linecap="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="8.6"/>
-              <path d="M3.4 12h17.2M12 3.4c2.4 2.4 3.6 5.4 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.4-3.6-8.6S9.6 5.8 12 3.4z"/>
-            </svg>
-            <span>站点信息</span>
-          </span>
-        </div>
-        <ul class="side-info-list">
-          <li v-if="webInfo.webName">
-            <span>站点名称</span><span>{{ webInfo.webName }}</span>
-          </li>
-          <li v-if="webInfo.createTime">
-            <span>建站时间</span><span>{{ String(webInfo.createTime).slice(0, 10) }}</span>
-          </li>
-          <li v-if="runDays !== null">
-            <span>已运行</span><span>{{ runDays }} 天</span>
-          </li>
-          <li v-if="webInfo.qq">
-            <span>联系方式</span><span>{{ webInfo.qq }}</span>
-          </li>
-          <li v-if="beian">
-            <span>备案</span><span>{{ beian }}</span>
-          </li>
-        </ul>
-      </div>
-
       <!-- 速览 -->
       <div v-if="!$common.mobile()" class="selectSort">
         <div v-for="(sort, index) in sortInfo"
@@ -404,7 +313,6 @@
   import SidebarIndexCards from "./SidebarIndexCards.vue";
   import WeatherArt from "./WeatherArt.vue";
   import { bgmController, bgmState } from "../../utils/bgmShared";
-  import { sharedGet } from "../../utils/sharedGet";
 
   export default {
     components: {
@@ -436,9 +344,7 @@
         progressDragging: false,
         volumeDragging: false,
         playlistVisible: false,
-        lyricsVisible: false,
-        // 访问聚合：与页脚同一接口，只在首屏之后拉一次
-        visit: {}
+        lyricsVisible: false
       }
     },
     computed: {
@@ -511,37 +417,6 @@
       },
       sortInfo() {
         return this.$store.getters.navigationBar;
-      },
-      // 站点配置：关于本站正文 / 站点信息卡的字段来源
-      webInfo() {
-        return this.$store.state.webInfo || {};
-      },
-      aboutText() {
-        const info = this.webInfo;
-        const text = info.description || info.footer || "";
-        return this.$common.isEmpty(text) ? "" : String(text).trim();
-      },
-      beian() {
-        return (this.$store.state.sysConfig || {}).beian || "";
-      },
-      // 文章总数：取 store 聚合值；未就绪时不显示 NaN
-      articleCount() {
-        const total = Number(this.$store.getters.articleTotal);
-        return Number.isFinite(total) && total > 0 ? total : "—";
-      },
-      // 分类数：优先全站分类列表，其次导航栏里的分类项
-      sortCount() {
-        const list = this.$store.state.sortInfo || [];
-        const count = list.length || (this.sortInfo || []).length;
-        return count > 0 ? count : "—";
-      },
-      // 已运行天数：按站点配置的建站时间计算，取不到就整行不显示
-      runDays() {
-        const start = Date.parse(String(this.webInfo.createTime || "").replace(/-/g, "/"));
-        if (!start || Number.isNaN(start)) {
-          return null;
-        }
-        return Math.max(0, Math.floor((Date.now() - start) / 86400000));
       }
     },
     watch: {
@@ -555,24 +430,9 @@
       afterFirstPaint(() => {
         this.getAdmire();
         this.getWeather();
-        this.loadVisitSummary();
       });
     },
     methods: {
-      /** 访问聚合：接口未返回前显示「—」，不编造数字 */
-      statText(value) {
-        return value === null || value === undefined || value === "" ? "—" : value;
-      },
-
-      loadVisitSummary() {
-        sharedGet(this.$http, "/webInfo/getVisitSummary")
-          .then((res) => {
-            if (res && res.data) {
-              this.visit = res.data;
-            }
-          })
-          .catch(() => {});
-      },
       /** 打开悬浮播放器面板：与卡片共用同一个 audio，不新建播放实例 */
       openPlayer() {
         const player = bgmController();
@@ -1571,11 +1431,6 @@
   }
 
   @media (max-width: 768px) {
-    /* 手机端不渲染「关于本站」卡（桌面端保持原样）；display:none 不占位，其余卡自然衔接 */
-    .about-side-card {
-      display: none;
-    }
-
     .calendar-day-label {
       font-size: 8px;
     }
@@ -1809,105 +1664,6 @@
 
   html.dark .ais-SearchBox-input::placeholder {
     color: #9aa4af;
-  }
-
-  /* ===== 关于本站 / 站点统计 / 站点信息：内容样式沿用现有玻璃卡，外壳走 .side-card ===== */
-  .about-side-card .side-card-body {
-    padding-top: 2px;
-  }
-
-  .side-text {
-    margin: 0;
-    font-size: var(--text-sm);
-    line-height: 1.7;
-    color: var(--fontColor);
-    opacity: .82;
-  }
-
-  .side-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 10px;
-  }
-
-  .side-link {
-    display: inline-flex;
-    align-items: center;
-    height: 28px;
-    padding: 0 12px;
-    border: 1px solid var(--favoriteBorder, rgba(125, 175, 220, .35));
-    border-radius: 999px;
-    background: rgba(125, 175, 220, .10);
-    font-size: var(--text-xs, 12px);
-    color: var(--fontColor);
-    text-decoration: none;
-    transition: background-color .16s ease, border-color .16s ease;
-  }
-
-  .side-link:hover {
-    border-color: var(--themeColor, #3d6c9c);
-    background: rgba(61, 108, 156, .16);
-  }
-
-  .side-dl {
-    margin: 0;
-    padding: 0 16px;
-  }
-
-  .side-dl-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 30px;
-    font-size: var(--text-sm);
-    color: var(--fontColor);
-  }
-
-  .side-dl-row + .side-dl-row {
-    border-top: 1px dashed rgba(125, 175, 220, .22);
-  }
-
-  .side-dl-row dt {
-    opacity: .72;
-  }
-
-  .side-dl-row dd {
-    margin: 0;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .side-info-list {
-    margin: 0;
-    padding: 0 16px;
-    list-style: none;
-  }
-
-  .side-info-list li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 30px;
-    font-size: var(--text-sm);
-    color: var(--fontColor);
-  }
-
-  .side-info-list li + li {
-    border-top: 1px dashed rgba(125, 175, 220, .22);
-  }
-
-  .side-info-list li span:first-child {
-    opacity: .72;
-  }
-
-  .side-info-list li span:last-child {
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
   }
 
 </style>
