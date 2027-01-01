@@ -255,7 +255,7 @@
   }
 
   .feature-card-tilt {
-    border-radius: 16px;
+    border-radius: 24px;
     transition: transform 0.14s ease-out;
   }
 
@@ -478,7 +478,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 18px 16px;
+    padding: 36px;
     min-width: 0;
   }
 
@@ -514,7 +514,7 @@
 
   .feature-card__title {
     margin: 12px 0 0;
-    font-size: 16px;
+    font-size: 26px;
     line-height: 1.3;
     font-weight: 700;
     letter-spacing: -0.02em;
