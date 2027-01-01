@@ -396,6 +396,16 @@
             <span class="sn-icon" v-html="icons['log-out']"></span>
             退出登录
           </button>
+
+          <!-- 站点标识条：图标 + 域名 · 站点描述，贴在抽屉最下沿 -->
+          <div class="sn-drawer__badge">
+            <svg class="sn-drawer__badge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.6"/>
+              <path d="M3.4 12h17.2M12 3.4c2.4 2.4 3.6 5.4 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.4-3.6-8.6S9.6 5.8 12 3.4z"/>
+            </svg>
+            <span class="sn-drawer__badge-text">{{ brandHost }}<template v-if="siteSignature"> · {{ siteSignature }}</template></span>
+          </div>
         </div>
         </div>
       </div>
@@ -3351,6 +3361,41 @@
 
   :global(html.dark) .sn-drawer {
     background: rgba(0, 0, 0, 0.56);
+  }
+
+  /* 底部：整块上移后按比例收紧间距，再补一条贴底的站点标识条 */
+  .sn-drawer__foot {
+    gap: 8px;
+    padding: 10px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sn-drawer__badge {
+    flex: 1 1 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 6px 12px;
+    border: 1px solid var(--sn-drawer-item-border);
+    border-radius: 10px;
+    background: var(--sn-drawer-item-bg);
+    color: var(--sn-muted);
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .sn-drawer__badge-icon {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    opacity: 0.9;
+  }
+
+  .sn-drawer__badge-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 </style>
 
