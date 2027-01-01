@@ -11,110 +11,78 @@
                tabindex="0"
                @click="$router.push({path: `/article/${article.slug || article.id}`})"
                @keydown.enter.prevent="$router.push({path: `/article/${article.slug || article.id}`})">
-        <!-- 文字区（堆叠在封面下方）：标题 / 摘要 / 数据行 / 标签行 / 底部信息行 -->
+        <!-- 文字区 41.67%（左） -->
         <div class="recent-post-item-post">
           <div class="sa-text">
-            <h3 class="post-title" :title="article.articleTitle">{{ article.articleTitle }}</h3>
-
-            <p v-if="summaryOf(article)" class="recent-post-desc">
-              <span class="sa-hash" aria-hidden="true">##</span>{{ summaryOf(article) }}
-            </p>
-
-            <!-- 数据行：阅读（眼睛）/ 评论 / 点赞，三枚线性图标统一 14px -->
-            <div class="sa-metrics">
-              <span class="sa-metric" :title="(article.viewCount || 0) + ' 阅读'">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M2.2 12S6 5.6 12 5.6 21.8 12 21.8 12 18 18.4 12 18.4 2.2 12 2.2 12z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
+            <!-- 元信息：置顶徽标 + 分类/标签（11 等宽） -->
+            <div class="post-meta">
+              <span v-if="article.isTop" class="pinned-btn">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                  <path d="m6.5 22l-1-1v-4H2v-2l1.5-2.65V10H2V8h9v2H9.5v2.35L11 15v2H7.5v4zm5.5-2v-2h8V6H2q0-.825.588-1.412T4 4h16q.825 0 1.413.588T22 6v12q0 .825-.587 1.413T20 20z"></path>
                 </svg>
-                <b>{{ article.viewCount || 0 }}</b>
-                <em>阅读</em>
+                <span>置顶</span>
               </span>
-              <span class="sa-metric" :title="(article.commentCount || 0) + ' 条评论'">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20.6 11.6a7.6 7.6 0 0 1-8 7.6H9l-4.4 2.6v-4.2a7.6 7.6 0 0 1-1.2-4.2 7.6 7.6 0 0 1 8-7.6 7.6 7.6 0 0 1 9.2 5.8z"></path>
-                </svg>
-                <b>{{ article.commentCount || 0 }}</b>
-                <em>条评论</em>
-              </span>
-              <span class="sa-metric" :title="(article.likeCount || 0) + ' 点赞'">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 20.2 4.9 13a4.5 4.5 0 0 1 6.3-6.4l.8.8.8-.8A4.5 4.5 0 0 1 19.1 13z"></path>
-                </svg>
-                <b>{{ article.likeCount || 0 }}</b>
-                <em>点赞</em>
-              </span>
+              <MetaChips :sort="article.sort" :labels="tagsOf(article)"></MetaChips>
             </div>
 
-            <!-- 标签行：分类 chip（文件夹）+ 标签 chip（tag 图标） -->
-            <div class="sa-chips">
-              <span v-if="sortNameOf(article)" class="sa-chip sa-chip--sort" :title="sortNameOf(article)">
-                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor"
-                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 7.2A2.2 2.2 0 0 1 5.2 5h3.4l1.8 2h8.4A2.2 2.2 0 0 1 21 9.2v7.6A2.2 2.2 0 0 1 18.8 19H5.2A2.2 2.2 0 0 1 3 16.8z"></path>
-                </svg>
-                {{ sortNameOf(article) }}
-              </span>
-              <span v-for="(tag, i) in tagsOf(article)"
-                    :key="'sa-tag-' + i"
-                    class="sa-chip"
-                    :title="tagLabel(tag)"><TagIcon :size="12" />{{ tagLabel(tag) }}</span>
-            </div>
+            <div class="post-title" :title="article.articleTitle">{{ article.articleTitle }}</div>
 
-            <!-- 底部信息行：日期 时间 | 字数 | 阅读时长 -->
-            <div class="post-stats">
-              <div class="sa-stats-left">
+            <div class="recent-post-desc">{{ summaryOf(article) }}</div>
+          </div>
+
+          <div class="post-stats">
+            <div class="sa-stats-left">
+              <div class="stat-item">
+                <span class="stat-icon">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                    <path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V2zm12 7H5v11h14V9zM7 11h4v4H7v-4z"></path>
+                  </svg>
+                </span>
                 <span class="stat-text">{{ article.createTime }}</span>
-                <span class="stat-divider">|</span>
+              </div>
+              <span class="stat-divider">|</span>
+              <div class="stat-item">
+                <span class="stat-icon">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                    <path d="M4 18a1 1 0 1 1 0-2h10a1 1 0 1 1 0 2H4zm0-5a1 1 0 1 1 0-2h16a1 1 0 1 1 0 2H4zm0-5a1 1 0 1 1 0-2h16a1 1 0 1 1 0 2H4z"></path>
+                  </svg>
+                </span>
                 <span class="stat-text">{{ wordCount(article) }} 字</span>
-                <span class="stat-divider">|</span>
+              </div>
+              <span class="stat-divider">|</span>
+              <div class="stat-item">
+                <span class="stat-icon">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6V7a1 1 0 0 0-2 0v6a1 1 0 0 0 .3.7l3.3 3.3a1 1 0 0 0 1.4-1.4L13 12.6z"></path>
+                  </svg>
+                </span>
                 <span class="stat-text">{{ readMinutes(article) }} 分钟</span>
               </div>
             </div>
+            <span class="sa-readmore">
+              <span>阅读全文</span>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17L17 7M8 7h9v9"></path>
+              </svg>
+            </span>
           </div>
         </div>
 
-        <!-- 封面区：堆叠在顶部、满卡宽；左上分类/置顶胶囊，右上两枚圆形按钮 -->
+        <!-- 封面区 58.33%（右）：单张封面 -->
         <div class="recent-post-item-image">
-          <img v-if="coverOf(article, index)"
-               class="sa-cover"
-               :src="coverOf(article, index)"
-               :alt="article.articleTitle || '文章封面'"
-               loading="lazy"
-               decoding="async"
-               @error="onCoverError(index)" />
-          <!-- 无封面兜底：渐变底 + 标题首字，避免出现整块空白 -->
-          <div v-else class="sa-cover-fallback myCenter" aria-hidden="true">
-            <span class="sa-cover-glyph">{{ initialOf(article) }}</span>
-          </div>
-
-          <div class="sa-pills">
-            <span v-if="article.isTop" class="pinned-btn">
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
-                <path d="m6.5 22l-1-1v-4H2v-2l1.5-2.65V10H2V8h9v2H9.5v2.35L11 15v2H7.5v4zm5.5-2v-2h8V6H2q0-.825.588-1.412T4 4h16q.825 0 1.413.588T22 6v12q0 .825-.587 1.413T20 20z"></path>
-              </svg>
-              <span>置顶</span>
-            </span>
-          </div>
-
-          <div class="sa-actions">
-            <button type="button" class="sa-icon-btn" title="收藏" aria-label="收藏" @click.stop>
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"
-                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M6 3.8h12a1 1 0 0 1 1 1v15.4l-7-4-7 4V4.8a1 1 0 0 1 1-1z"></path>
-              </svg>
-            </button>
-            <button type="button" class="sa-icon-btn" title="查看封面" aria-label="查看封面" @click.stop>
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"
-                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"></path>
-              </svg>
-            </button>
-          </div>
-
+          <el-image class="my-el-image"
+                    lazy
+                    :src="article.articleCover"
+                    fit="cover">
+            <template #error>
+              <div class="image-slot myCenter" style="background-color: var(--lightGreen)">
+                <div class="error-text">
+                  <div>遇事不决，可问春风</div>
+                </div>
+              </div>
+            </template>
+          </el-image>
           <div class="transformCenter hasVideo" v-if="article.hasVideo">
             <svg viewBox="0 0 1024 1024" width="54" height="54">
               <path
@@ -130,12 +98,10 @@
 
 <script>
   import MetaChips from "./MetaChips.vue";
-  import TagIcon from "./TagIcon.vue";
 
   export default {
     components: {
-      MetaChips,
-      TagIcon
+      MetaChips
     },
     props: {
       articleList: {
@@ -145,9 +111,7 @@
     data() {
       return {
         // 触屏 / 降级动效设备不绑定 3D 倾斜
-        tiltEnabled: false,
-        // 封面加载失败的文章索引：失败后回落渐变色块
-        brokenCovers: {}
+        tiltEnabled: false
       };
     },
     mounted() {
@@ -165,35 +129,6 @@
           return article.labels;
         }
         return article.label ? [article.label] : [];
-      },
-      /** 首页卡封面地址：空串或加载失败都回落占位 */
-      coverOf(article, index) {
-        if (!article || this.brokenCovers[index]) {
-          return "";
-        }
-        const cover = article.articleCover || article.cover || "";
-        return String(cover).trim();
-      },
-      onCoverError(index) {
-        this.brokenCovers = {...this.brokenCovers, [index]: true};
-      },
-      /** 首页卡封面兜底用首字 */
-      initialOf(article) {        const text = String((article && article.articleTitle) || "").trim();
-        return text ? text.charAt(0) : "文";
-      },
-      /** 单个标签的文案：兼容 {labelName} 与纯字符串 */
-      tagLabel(tag) {
-        if (!tag) {
-          return "";
-        }
-        return typeof tag === "string" ? tag : tag.labelName || "";
-      },
-      /** 分类名：sortName 优先，其次 sort.sortName */
-      sortNameOf(article) {
-        if (!article) {
-          return "";
-        }
-        return article.sortName || (article.sort && article.sort.sortName) || "";
       },
       /** 摘要：优先 articleSummary，缺失时退回正文去掉 markdown 符号 */
       summaryOf(article) {
@@ -274,12 +209,11 @@
     --sa-shadow: 0 24px 60px -20px rgba(12, 74, 110, 0.2), 0 2px 10px -2px rgba(14, 116, 198, 0.08),
       inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(186, 230, 253, 0.34);
     position: relative;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    /* 文 41.67% : 图 58.33%（5:7），图在右 */
+    grid-template-columns: 41.6667% 58.3333%;
     box-sizing: border-box;
     width: 100%;
-    /* 卡宽锁定 701；高度回到 min-height:342（内容多时自然变高） */
-    max-width: 701px;
     min-height: 342px;
     border-radius: 24px;
     overflow: hidden;
@@ -330,64 +264,40 @@
     border-color: rgba(125, 211, 252, 0.45);
   }
 
-  /* ---------- 封面区：堆叠在顶部、满卡宽、固定 130px（342 的 38%） ---------- */
+  /* ---------- 封面区（右，58.33%） ---------- */
   .recent-post-item-image {
     position: relative;
-    order: -1;
-    flex: 0 0 130px;
-    width: 100%;
-    height: 130px;
     overflow: hidden;
-    min-height: 0;
+    min-height: 340px;
     background: #0a1220;
   }
 
-  /* 封面用原生 img 铺满容器并按比例裁切（不再依赖 el-image 懒加载与内联尺寸） */
-  .sa-cover {
-    position: absolute;
-    inset: 0;
+  .recent-post-item-image :deep(.el-image) {
+    width: 100%;
+    height: 100%;
     display: block;
+  }
+
+  .recent-post-item-image :deep(.el-image__inner) {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center;
-    will-change: transform;
     transition: transform 0.7s cubic-bezier(0, 0, 0.2, 1);
   }
 
-  .recent-post-item:hover .sa-cover {
+  .recent-post-item:hover .recent-post-item-image :deep(.el-image__inner) {
     transform: scale(1.04);
   }
 
-  /* 无封面兜底：整块渐变 + 首字，保证封面区不会出现纯空白 */
-  .sa-cover-fallback {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, #0b1a2e 0%, #123a5c 48%, #1c6d93 100%);
-  }
-
-  .sa-cover-glyph {
-    font-size: 34px;
-    font-weight: 700;
-    color: rgba(255, 255, 255, 0.72);
-    letter-spacing: 2px;
-  }
-
-  /* ---------- 文字区（堆叠在封面下方） ---------- */
+  /* ---------- 文字区（左，41.67%） ---------- */
   .recent-post-item-post {
     position: relative;
     z-index: 10;
-    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 10px;
     padding: 36px;
     min-width: 0;
-    min-height: 0;
   }
 
   .sa-text {
@@ -426,10 +336,11 @@
     color: #a5f3fc;
   }
 
-  /* 标题：纯文字 2 行封顶（无竖条装饰） */
+  /* 标题：26/700 */
   .post-title {
     position: relative;
-    margin: 0;
+    margin: 12px 0 0;
+    padding-left: 12px;
     font-size: 26px;
     font-weight: 700;
     line-height: 1.3;
@@ -437,10 +348,21 @@
     color: var(--sa-ink);
     overflow: hidden;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     word-break: break-word;
     transition: color 0.3s;
+  }
+
+  .post-title::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 6px;
+    width: 4px;
+    height: 20px;
+    border-radius: 3px;
+    background: var(--themeBackground);
   }
 
   .recent-post-item:hover .post-title {
@@ -453,162 +375,15 @@
 
   /* 摘要：14/1.75，最多 4 行 */
   .recent-post-desc {
-    margin: 0;
+    margin: 12px 0 0;
     font-size: 14px;
     line-height: 1.75;
     color: var(--sa-ink-2);
     overflow: hidden;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 4;
     -webkit-box-orient: vertical;
     word-break: break-word;
-  }
-
-  .sa-hash {
-    margin-right: 3px;
-    color: var(--sa-muted);
-  }
-
-  /* 封面上的胶囊与圆形按钮 */
-  .sa-pills {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .sa-pill {
-    display: inline-flex;
-    align-items: center;
-    height: 22px;
-    padding: 0 9px;
-    border-radius: 9999px;
-    background: rgba(255, 255, 255, 0.82);
-    color: #0b3f61;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1;
-    backdrop-filter: blur(6px);
-  }
-
-  html.dark .sa-pill {
-    background: rgba(8, 20, 36, 0.72);
-    color: #d7ecff;
-  }
-
-  .sa-actions {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .sa-icon-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    border-radius: 9999px;
-    border: 0;
-    background: rgba(255, 255, 255, 0.86);
-    color: #0b3f61;
-    cursor: pointer;
-    transition: background-color 0.2s ease, transform 0.2s ease;
-  }
-
-  .sa-icon-btn:hover {
-    background: #fff;
-    transform: translateY(-1px);
-  }
-
-  html.dark .sa-icon-btn {
-    background: rgba(8, 20, 36, 0.72);
-    color: #d7ecff;
-  }
-
-  /* 数据行：阅读 / 评论 / 点赞，三枚线性图标统一 14px、同线宽、同色 */
-  .sa-metrics {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 2px;
-    font-size: 11px;
-    line-height: 15px;
-    color: var(--sa-muted);
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .sa-metric {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    white-space: nowrap;
-  }
-
-  .sa-metric svg {
-    flex: 0 0 auto;
-    color: var(--sa-muted);
-  }
-
-  .sa-metric b {
-    font-weight: 600;
-    color: var(--sa-ink-2);
-  }
-
-  .sa-metric em {
-    font-style: normal;
-  }
-
-  /* 标签行：分类 chip + 标签 chip */
-  .sa-chips {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-top: 2px;
-    min-width: 0;
-  }
-
-  .sa-chips .sa-chip {
-    display: inline-flex;
-    align-items: center;
-    height: 20px;
-    padding: 0 8px;
-    border-radius: 7px;
-    border: 1px solid rgba(56, 89, 124, 0.12);
-    background: rgba(255, 255, 255, 0.55);
-    font-size: 11px;
-    font-weight: 500;
-    line-height: 1;
-    color: var(--sa-ink-2);
-    white-space: nowrap;
-    max-width: 160px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .sa-chips .sa-chip--sort {
-    color: oklch(0.5 0.134 242.749);
-    background: rgba(14, 165, 233, 0.1);
-    border-color: rgba(14, 165, 233, 0.22);
-  }
-
-  html.dark .sa-chips .sa-chip {
-    border-color: rgba(186, 230, 253, 0.14);
-    background: rgba(148, 197, 255, 0.1);
-  }
-
-  html.dark .sa-chips .sa-chip--sort {
-    color: oklch(0.828 0.111 230.318);
-    background: rgba(56, 189, 248, 0.14);
-    border-color: rgba(56, 189, 248, 0.24);
   }
 
   /* 底部元信息：日期 / 字数 / 时长 + 阅读全文箭头 */
@@ -617,12 +392,12 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-top: 2px;
-    padding-top: 0;
-    border-top: 0;
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(56, 89, 124, 0.08);
     font-family: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
-    font-size: 10.5px;
-    line-height: 14px;
+    font-size: 11px;
+    line-height: 16.5px;
     color: var(--sa-muted);
     min-width: 0;
   }
