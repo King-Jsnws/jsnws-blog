@@ -79,19 +79,17 @@
 
         <!-- 封面区：堆叠在顶部、满卡宽；左上分类/置顶胶囊，右上两枚圆形按钮 -->
         <div class="recent-post-item-image">
-          <el-image class="my-el-image"
-                    lazy
-                    :src="article.articleCover"
-                    fit="cover">
-            <template #error>
-              <!-- 无封面兜底：渐变底 + 标题首字，避免出现整块空白 -->
-              <div class="image-slot myCenter sa-cover-fallback">
-                <div class="error-text">
-                  <div class="sa-cover-glyph">{{ initialOf(article) }}</div>
-                </div>
-              </div>
-            </template>
-          </el-image>
+          <img v-if="coverOf(article, index)"
+               class="sa-cover"
+               :src="coverOf(article, index)"
+               :alt="article.articleTitle || '文章封面'"
+               loading="lazy"
+               decoding="async"
+               @error="onCoverError(index)" />
+          <!-- 无封面兜底：渐变底 + 标题首字，避免出现整块空白 -->
+          <div v-else class="sa-cover-fallback myCenter" aria-hidden="true">
+            <span class="sa-cover-glyph">{{ initialOf(article) }}</span>
+          </div>
 
           <div class="sa-pills">
             <span v-if="article.isTop" class="pinned-btn">
@@ -147,7 +145,9 @@
     data() {
       return {
         // 触屏 / 降级动效设备不绑定 3D 倾斜
-        tiltEnabled: false
+        tiltEnabled: false,
+        // 封面加载失败的文章索引：失败后回落渐变色块
+        brokenCovers: {}
       };
     },
     mounted() {
@@ -166,9 +166,19 @@
         }
         return article.label ? [article.label] : [];
       },
+      /** 首页卡封面地址：空串或加载失败都回落占位 */
+      coverOf(article, index) {
+        if (!article || this.brokenCovers[index]) {
+          return "";
+        }
+        const cover = article.articleCover || article.cover || "";
+        return String(cover).trim();
+      },
+      onCoverError(index) {
+        this.brokenCovers = {...this.brokenCovers, [index]: true};
+      },
       /** 首页卡封面兜底用首字 */
-      initialOf(article) {
-        const text = String((article && article.articleTitle) || "").trim();
+      initialOf(article) {        const text = String((article && article.articleTitle) || "").trim();
         return text ? text.charAt(0) : "文";
       },
       /** 单个标签的文案：兼容 {labelName} 与纯字符串 */
@@ -268,9 +278,8 @@
     flex-direction: column;
     box-sizing: border-box;
     width: 100%;
-    /* 卡宽锁定 701、高度锁定 342（与改动前外框完全一致），内容在框内堆叠 */
+    /* 卡宽锁定 701；高度回到 min-height:342（内容多时自然变高） */
     max-width: 701px;
-    height: 342px;
     min-height: 342px;
     border-radius: 24px;
     overflow: hidden;
@@ -321,30 +330,42 @@
     border-color: rgba(125, 211, 252, 0.45);
   }
 
-  /* ---------- 封面区：堆叠在顶部、满卡宽（16:10，与列表页手机卡一致） ---------- */
+  /* ---------- 封面区：堆叠在顶部、满卡宽、固定 130px（342 的 38%） ---------- */
   .recent-post-item-image {
     position: relative;
     order: -1;
-    flex: 0 0 38%;
+    flex: 0 0 130px;
     width: 100%;
-    height: 38%;
+    height: 130px;
     overflow: hidden;
     min-height: 0;
     background: #0a1220;
   }
 
-  .recent-post-item-image :deep(.el-image) {
+  /* 封面用原生 img 铺满容器并按比例裁切（不再依赖 el-image 懒加载与内联尺寸） */
+  .sa-cover {
     position: absolute;
     inset: 0;
+    display: block;
     width: 100%;
     height: 100%;
-    display: block;
+    object-fit: cover;
+    object-position: center;
+    will-change: transform;
+    transition: transform 0.7s cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  .recent-post-item:hover .sa-cover {
+    transform: scale(1.04);
   }
 
   /* 无封面兜底：整块渐变 + 首字，保证封面区不会出现纯空白 */
   .sa-cover-fallback {
-    width: 100%;
-    height: 100%;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     background: linear-gradient(135deg, #0b1a2e 0%, #123a5c 48%, #1c6d93 100%);
   }
 
@@ -355,17 +376,6 @@
     letter-spacing: 2px;
   }
 
-  .recent-post-item-image :deep(.el-image__inner) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.7s cubic-bezier(0, 0, 0.2, 1);
-  }
-
-  .recent-post-item:hover .recent-post-item-image :deep(.el-image__inner) {
-    transform: scale(1.04);
-  }
-
   /* ---------- 文字区（堆叠在封面下方） ---------- */
   .recent-post-item-post {
     position: relative;
@@ -374,8 +384,8 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 6px;
-    padding: 14px 16px 14px;
+    gap: 10px;
+    padding: 36px;
     min-width: 0;
     min-height: 0;
   }
@@ -420,10 +430,10 @@
   .post-title {
     position: relative;
     margin: 0;
-    font-size: 17px;
+    font-size: 26px;
     font-weight: 700;
-    line-height: 22px;
-    letter-spacing: -0.01em;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
     color: var(--sa-ink);
     overflow: hidden;
     display: -webkit-box;
@@ -444,8 +454,8 @@
   /* 摘要：14/1.75，最多 4 行 */
   .recent-post-desc {
     margin: 0;
-    font-size: 11.5px;
-    line-height: 16px;
+    font-size: 14px;
+    line-height: 1.75;
     color: var(--sa-ink-2);
     overflow: hidden;
     display: -webkit-box;

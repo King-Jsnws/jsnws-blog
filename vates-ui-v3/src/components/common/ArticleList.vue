@@ -50,8 +50,7 @@
             </div>
 
             <div class="feature-card__stats">
-              <span class="stat" :title="(article.viewCount || 0) + ' 阅读'">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+              <span class="stat" :title="(article.viewCount || 0) + ' 阅读'">                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
                      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M2.2 12S6 5.6 12 5.6 21.8 12 21.8 12 18 18.4 12 18.4 2.2 12 2.2 12z"></path>
                   <circle cx="12" cy="12" r="3"></circle>
@@ -76,6 +75,15 @@
                 <em>点赞</em>
               </span>
             </div>
+
+            <!-- 原版右下角的「阅读全文 ↗」，与数据行同一行 -->
+            <span class="read-more">
+              <span>阅读全文</span>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17L17 7M8 7h9v9"></path>
+              </svg>
+            </span>
           </div>
         </div>
 
@@ -306,11 +314,10 @@
       inset 0 1px 0 #fffffffa, inset 0 -1px 0 #bae6fd57;
     position: relative;
     display: grid;
-    /* 左图右文：图 48% / 文 52%（对齐线上原卡尺寸），高度 = 宽度 × 27%（原卡 593×162） */
+    /* 左图右文：图 48% / 文 52%；高度按原版比例由内容自然决定（不再 aspect-ratio 硬锁） */
     grid-template-columns: 48% 52%;
     width: 100%;
-    aspect-ratio: 593 / 162;
-    min-height: 136px;
+    min-height: 173px;
     border-radius: 16px;
     overflow: hidden;
     border: 1px solid var(--glass-border);
@@ -511,8 +518,8 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 6px;
-    padding: 16px 18px;
+    gap: 10px;
+    padding: 36px;
     min-width: 0;
     min-height: 0;
   }
@@ -521,10 +528,10 @@
   .feature-card__title {
     position: relative;
     margin: 0;
-    font-size: 15.5px;
-    line-height: 20px;
+    font-size: 26px;
+    line-height: 1.3;
     font-weight: 700;
-    letter-spacing: -0.005em;
+    letter-spacing: -0.02em;
     color: var(--fg-primary);
     transition: color 0.3s;
     min-width: 0;
@@ -549,9 +556,9 @@
   /* 2. 摘要：保留 # 前缀，2 行封顶 */
   .feature-card__desc {
     margin: 0;
-    font-size: 11.5px;
+    font-size: 14px;
     font-weight: 400;
-    line-height: 18px;
+    line-height: 1.75;
     color: var(--fg-secondary);
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -670,6 +677,36 @@
   .feature-card__foot .feature-card__stats {
     flex: 0 0 auto;
     gap: 10px;
+  }
+
+  /* 原版右下角「阅读全文 ↗」：样式与 23a11bc 一致 */
+  .read-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    color: oklch(0.5 0.134 242.749);
+    white-space: nowrap;
+    transition: transform 0.3s;
+  }
+
+  html.dark .read-more {
+    color: oklch(0.828 0.111 230.318);
+  }
+
+  .feature-card:hover .read-more {
+    transform: translateX(2px);
+  }
+
+  .read-more svg {
+    transition: transform 0.3s;
+  }
+
+  .feature-card:hover .read-more svg {
+    transform: translate(2px, -2px);
   }
 
   .feature-card__foot .sep {
