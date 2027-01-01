@@ -506,7 +506,9 @@
     align-items: flex-end;
     width: 660px;
     max-width: 100%;
-    margin: 0 auto 12px;
+    /* 完整蹲/趴在卡片上沿：底边贴住卡片顶边，不穿入卡片 */
+    margin: 0 auto 0;
+    overflow: visible;
     background: transparent;
     pointer-events: none;
   }
@@ -517,6 +519,7 @@
     width: 660px;
     height: auto;
     max-width: 100%;
+    object-fit: contain;
   }
 
   @media (max-width: 768px) {
