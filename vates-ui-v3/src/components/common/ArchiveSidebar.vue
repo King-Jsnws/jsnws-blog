@@ -1222,4 +1222,11 @@
     line-height: 16.3px;
     color: var(--greyFont);
   }
+
+  /* 窄屏：问候卡不展示（电脑端保持原样），该位置让给左侧栏的资料卡 */
+  @media screen and (max-width: 767px) {
+    .greeting-card {
+      display: none;
+    }
+  }
 </style>
