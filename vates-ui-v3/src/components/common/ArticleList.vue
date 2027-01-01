@@ -12,59 +12,7 @@
                @click="openArticle(article)"
                @keydown.enter.prevent="openArticle(article)"
                @keydown.space.prevent="openArticle(article)">
-        <!-- 封面区 7fr -->
-        <div class="feature-card__media">
-          <img v-if="coverOf(article, index)"
-               class="feature-card__cover"
-               :src="coverOf(article, index)"
-               :alt="titleOf(article)"
-               :loading="index === 0 ? 'eager' : 'lazy'"
-               decoding="async"
-               :fetchpriority="index === 0 ? 'high' : 'auto'"
-               :class="{ 'reveal-once': index === 0 && !revealDone }"
-               @error="onCoverError(index)"
-               @animationend="onRevealEnd" />
-          <!-- 无封面：渐变底 + 标题首字母，永不出现空 src / 破图 -->
-          <div v-else class="feature-card__placeholder" aria-hidden="true">
-            <span class="placeholder-glyph">{{ initialOf(article) }}</span>
-          </div>
-
-          <div class="feature-card__scrim" aria-hidden="true"></div>
-
-          <div class="feature-card__pills">
-            <span v-if="sortOf(article)" class="pill">{{ sortOf(article) }}</span>
-            <span class="pill pill--featured">FEATURED</span>
-          </div>
-
-          <div class="feature-card__actions">
-            <button type="button"
-                    class="icon-btn"
-                    :class="{ 'is-on': !!saved[articleKey(article, index)] }"
-                    :aria-pressed="!!saved[articleKey(article, index)]"
-                    :aria-label="'收藏《' + titleOf(article) + '》'"
-                    title="收藏"
-                    @click.stop="toggleSave(article, index)">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-              </svg>
-            </button>
-            <button v-if="coverOf(article, index)"
-                    type="button"
-                    class="icon-btn"
-                    :aria-label="'放大查看《' + titleOf(article) + '》封面图'"
-                    title="点击缩放查看大图"
-                    @click.stop="openCover(article, index)">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7"></circle>
-                <path d="M20.5 20.5L16 16M11 8v6M8 11h6"></path>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- 文字区 5fr -->
+        <!-- 文字区 5fr（左） -->
         <div class="feature-card__body">
           <div>
             <div class="feature-card__meta">
@@ -105,6 +53,56 @@
             </div>
           </div>
         </div>
+
+        <!-- 封面区 7fr（右）：单张封面，占卡片 58.33% -->
+        <div class="feature-card__media">
+          <img v-if="coverOf(article, index)"
+               class="feature-card__cover"
+               :src="coverOf(article, index)"
+               :alt="titleOf(article)"
+               :loading="index === 0 ? 'eager' : 'lazy'"
+               decoding="async"
+               :fetchpriority="index === 0 ? 'high' : 'auto'"
+               @error="onCoverError(index)" />
+          <!-- 无封面：渐变底 + 标题首字母，永不出现空 src / 破图 -->
+          <div v-else class="feature-card__placeholder" aria-hidden="true">
+            <span class="placeholder-glyph">{{ initialOf(article) }}</span>
+          </div>
+
+          <div class="feature-card__scrim" aria-hidden="true"></div>
+
+          <div class="feature-card__pills">
+            <span v-if="sortOf(article)" class="pill">{{ sortOf(article) }}</span>
+            <span class="pill pill--featured">FEATURED</span>
+          </div>
+
+          <div class="feature-card__actions">
+            <button type="button"
+                    class="icon-btn"
+                    :class="{ 'is-on': !!saved[articleKey(article, index)] }"
+                    :aria-pressed="!!saved[articleKey(article, index)]"
+                    :aria-label="'收藏《' + titleOf(article) + '》'"
+                    title="收藏"
+                    @click.stop="toggleSave(article, index)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </button>
+            <button v-if="coverOf(article, index)"
+                    type="button"
+                    class="icon-btn"
+                    :aria-label="'放大查看《' + titleOf(article) + '》封面图'"
+                    title="点击缩放查看大图"
+                    @click.stop="openCover(article, index)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <path d="M20.5 20.5L16 16M11 8v6M8 11h6"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
       </article>
     </div>
   </div>
@@ -120,8 +118,6 @@
     },
     data() {
       return {
-        // 封面入场只播一次：动画结束后移除类，避免 forwards 的 transform 挡住 hover 缩放
-        revealDone: false,
         brokenCovers: {},
         saved: {},
         tiltEnabled: false
@@ -228,13 +224,6 @@
       onCoverError(index) {
         this.brokenCovers[index] = true;
       },
-      onRevealEnd(event) {
-        // scoped 样式会给 keyframes 名加哈希后缀，这里按前缀判断
-        const name = (event && event.animationName) || "";
-        if (name.indexOf("coverMistReveal") === 0) {
-          this.revealDone = true;
-        }
-      },
       /** 鼠标跟随倾斜：perspective 1100px + ±2.4deg + 0.14s ease-out */
       handleTilt(event) {
         if (!this.tiltEnabled) {
@@ -262,9 +251,7 @@
 <style scoped>
   .feature-list {
     width: 100%;
-    max-width: 1104px;
-    margin: 0 auto;
-    /* 容器查询：以卡片实际可用宽度而非视口宽度决定堆叠，父容器不足 768 才上下排 */
+    /* 容器查询：按卡片实际可用宽度决定是否上下堆叠 */
     container-type: inline-size;
   }
 
@@ -277,18 +264,21 @@
     margin-bottom: 20px;
   }
 
-  /* ---------- 卡片盒 ---------- */
+  /* ---------- 卡片盒：一条一整行，宽度 = 内容栏宽 ---------- */
   .feature-card {
     --fg-primary: #0c2340;
     --fg-secondary: #35587c;
     --fg-muted: #5a7fa3;
     --glass-bg-editorial: #ffffffc2;
     --glass-border: #fffc;
+    /* 四层阴影：外投影 + 外近景 + 内上高光 + 内下描边 */
     --glass-shadow-editorial: 0 24px 60px -20px #0c4a6e33, 0 2px 10px -2px #0e74c614,
       inset 0 1px 0 #fffffffa, inset 0 -1px 0 #bae6fd57;
     position: relative;
     display: grid;
-    grid-template-columns: 7fr 5fr;
+    /* 文 41.67% : 图 58.33%（5:7），图在右 */
+    grid-template-columns: 41.6667% 58.3333%;
+    width: 100%;
     min-height: 342px;
     border-radius: 24px;
     overflow: hidden;
@@ -304,6 +294,8 @@
     user-select: none;
     transition: translate 0.3s cubic-bezier(0.22, 1, 0.36, 1),
       border-color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    /* 入场：挂载时掀开一次，1.85s，forwards；DOM 不重建就不会重播 */
+    animation: cardUnfold 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
   html.dark .feature-card {
@@ -312,22 +304,22 @@
     --fg-muted: #7da3c8;
     --glass-bg-editorial: #0a1730b3;
     --glass-border: #93d7ff33;
-    --glass-shadow-editorial: 0 28px 68px -18px #020817bd, inset 0 1px 0 #e0f2fe4d,
-      inset 0 -1px 0 #38bdf81f;
+    --glass-shadow-editorial: 0 28px 68px -18px #020817bd, 0 2px 10px -2px #02081766,
+      inset 0 1px 0 #e0f2fe4d, inset 0 -1px 0 #38bdf81f;
   }
 
-  /* 斜向冰面高光 */
+  /* 右上斜向高光 */
   .feature-card::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background: linear-gradient(135deg, #ffffff6b, #ffffff0f 28%, #0000 55%, #7dd3fc17);
+    background: linear-gradient(225deg, #ffffff70, #ffffff12 26%, #0000 54%, #7dd3fc14);
   }
 
   html.dark .feature-card::after {
-    background: linear-gradient(135deg, #e0f2fe24, #38bdf808 30%, #0000 58%, #f472b60f);
+    background: linear-gradient(225deg, #e0f2fe26, #38bdf80a 28%, #0000 56%, #f472b60d);
   }
 
   .feature-card:hover {
@@ -339,7 +331,7 @@
     border-color: rgba(125, 211, 252, 0.45);
   }
 
-  /* ---------- 图片区 ---------- */
+  /* ---------- 图片区（右，58.33%） ---------- */
   .feature-card__media {
     position: relative;
     overflow: hidden;
@@ -486,14 +478,14 @@
     color: #fff;
   }
 
-  /* 触屏 / 无悬停设备：圆钮默认显形可点（原站缺口，必须补） */
+  /* 触屏 / 无悬停设备：圆钮默认显形可点 */
   @media (hover: none) {
     .icon-btn {
       opacity: 1;
     }
   }
 
-  /* ---------- 文字区 ---------- */
+  /* ---------- 文字区（左，41.67%） ---------- */
   .feature-card__body {
     position: relative;
     z-index: 10;
@@ -670,36 +662,30 @@
     transform: translate(2px, -2px);
   }
 
-  /* ---------- 单封面入场（方案 A，全页只播一次） ---------- */
-  @keyframes coverMistReveal {
+  /* ---------- 入场：掀开一次（1.85s，forwards，不重播） ---------- */
+  @keyframes cardUnfold {
     0% {
+      clip-path: inset(0 0 100% 0);
       opacity: 0;
-      filter: blur(6px) brightness(1.14);
-      transform: scale(1.055);
     }
-    55% {
-      opacity: 0.88;
-      filter: blur(1.5px) brightness(1.04);
-    }
-    to {
+    14% {
       opacity: 1;
-      filter: blur() brightness();
-      transform: scale(1);
+    }
+    100% {
+      clip-path: inset(0 0 0 0);
+      opacity: 1;
     }
   }
 
-  .feature-card__cover.reveal-once {
-    animation: coverMistReveal 1.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-
-  /* ---------- 响应式：唯一断点 768（按卡片可用宽度判断） ---------- */
-  @container (max-width: 767px) {
+  /* ---------- 响应式：容器不足 560 才上下堆叠（图在上） ---------- */
+  @container (max-width: 559px) {
     .feature-card {
       grid-template-columns: 1fr;
       min-height: 0;
     }
 
     .feature-card__media {
+      order: -1;
       aspect-ratio: 16 / 10;
       min-height: 0;
     }
@@ -718,7 +704,7 @@
     }
   }
 
-  /* 不支持容器查询的浏览器：退回视口断点，保证移动端仍是上下堆叠 */
+  /* 不支持容器查询的浏览器：退回视口断点 */
   @media (max-width: 767px) {
     .feature-card {
       grid-template-columns: 1fr;
@@ -726,6 +712,7 @@
     }
 
     .feature-card__media {
+      order: -1;
       aspect-ratio: 16 / 10;
       min-height: 0;
     }
@@ -744,10 +731,10 @@
     }
   }
 
-  /* ---------- 降级：原站缺口，我们补上 ---------- */
+  /* ---------- 降级 ---------- */
   @media (prefers-reduced-motion: reduce) {
-    .feature-card-tilt,
     .feature-card,
+    .feature-card-tilt,
     .feature-card__cover,
     .feature-card__title,
     .feature-card__tags span,
@@ -758,16 +745,16 @@
       transition: none !important;
     }
 
+    .feature-card {
+      animation: none;
+    }
+
     .feature-card:hover {
       translate: none;
     }
 
     .feature-card:hover .feature-card__cover {
       transform: none;
-    }
-
-    .feature-card__cover.reveal-once {
-      animation: none;
     }
   }
 </style>
