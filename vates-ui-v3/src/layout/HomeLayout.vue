@@ -404,7 +404,7 @@
               <circle cx="12" cy="12" r="8.6"/>
               <path d="M3.4 12h17.2M12 3.4c2.4 2.4 3.6 5.4 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.4-3.6-8.6S9.6 5.8 12 3.4z"/>
             </svg>
-            <span class="sn-drawer__badge-text">{{ brandHost }}<template v-if="siteSignature"> · {{ siteSignature }}</template></span>
+            <span class="sn-drawer__badge-text">{{ siteBadgeText }}</span>
           </div>
         </div>
         </div>
@@ -928,6 +928,14 @@
       brandAvatar() {
         const info = this.$store.state.webInfo || {}
         return this.$common.isEmpty(info.avatar) ? '' : String(info.avatar).trim()
+      },
+      // 抽屉底部标识条文案：正式域名 + 短描述，保证单行不省略
+      siteBadgeText() {
+        const info = this.$store.state.webInfo || {}
+        const raw = String(info.webUrl || info.siteUrl || info.domain || 'jsnws.com')
+        const host = raw.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').replace(/^www\./i, '')
+        const shortDesc = String(info.description || '').trim()
+        return shortDesc ? host + ' · ' + shortDesc : host + ' · ' + this.siteName
       },
       // 抽屉头部的「一行签名」：优先签名 / 简介，其次站点点位文案（页脚那句话）
       siteSignature() {
@@ -3379,12 +3387,11 @@
     box-sizing: border-box;
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 34px;
-    padding: 6px 12px;
-    border: 1px solid var(--sn-drawer-item-border);
-    border-radius: 10px;
-    background: var(--sn-drawer-item-bg);
+    justify-content: center;
+    gap: 6px;
+    padding: 2px 0;
+    border: 0;
+    background: none;
     color: var(--sn-muted);
     font-size: 12px;
     line-height: 1.3;
