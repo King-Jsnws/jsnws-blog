@@ -1061,7 +1061,7 @@
   /* ===== 页面：模糊风景底图 + 冰蓝渐变（只作用于本页） ===== */
   .mv-page {
     position: relative;
-    min-height: 100vh;
+    min-height: 0;
     /* 顶部间距与茶室一致：导航 fixed 顶部 12 + 条体 60 = 72，再留 18 → 首屏内容顶边约 90px */
     padding: 90px 0 150px;
     /* 整页 150ms 淡入：不逐元素 stagger、不带位移（与 makicat 一致） */

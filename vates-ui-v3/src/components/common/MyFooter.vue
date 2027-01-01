@@ -444,6 +444,7 @@
 
   /* ===== 舞台：容器查询的容器，宽度与导航 / 主面板同一套页面外壳公式 ===== */
   .sf-stage {
+    padding-bottom: 48px;
     container-type: inline-size;
     box-sizing: border-box;
     /* 与 .mv-card 同源：min(92vw,1792px) 居中 + 页面内边距，1440 → 73.6 / 1024 → 16 / 1920 → 92.8 */
@@ -1202,9 +1203,10 @@
   /* 窄屏（<1024）底部 Dock 为固定浮层（52px + 8px 底距 ≈ 60），给页脚补 76px 下留白，
      版权/备案可滚到 Dock 之上；桌面无 Dock，不加留白。/music 自带 150px，由 dockSafe 排除 */
   @media (max-width: 1023px) {
-    /* 胶囊/Dock 是 fixed 浮层，不占用文档流高度：这里不再额外留 114px + 76px 的空白 */
+    /* Dock 是 fixed 浮层（实测高 76）：只留 Dock 高度 + 10px 缓冲 + 安全区，
+       让版权/备案能滚到 Dock 之上，又不留大片空白 */
     .sf-stage {
-      padding-bottom: 0;
+      padding-bottom: calc(76px + 10px + env(safe-area-inset-bottom, 0px));
     }
 
     .myFooter-wrap.is-dock-safe {
