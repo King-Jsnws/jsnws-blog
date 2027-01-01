@@ -191,6 +191,12 @@
         0
       ],
       "stageH": 508.1,
+      "centered": {
+        "runtimeCenter": 987.2,
+        "statsCenter": 987.2,
+        "runtimeBottom": 2918,
+        "statsTop": 2928
+      },
       "dockOverlap": null
     },
     "1440-dark": {
@@ -384,6 +390,12 @@
         0
       ],
       "stageH": 508.1,
+      "centered": {
+        "runtimeCenter": 987.2,
+        "statsCenter": 987.2,
+        "runtimeBottom": 2918,
+        "statsTop": 2928
+      },
       "dockOverlap": null
     },
     "390-light": {
@@ -577,6 +589,12 @@
         0
       ],
       "stageH": 586,
+      "centered": {
+        "runtimeCenter": 195.1,
+        "statsCenter": 194.9,
+        "runtimeBottom": 3411.6,
+        "statsTop": 3419.6
+      },
       "dockOverlap": false
     },
     "390-dark": {
@@ -770,6 +788,12 @@
         0
       ],
       "stageH": 586,
+      "centered": {
+        "runtimeCenter": 195.1,
+        "statsCenter": 194.9,
+        "runtimeBottom": 3411.6,
+        "statsTop": 3419.6
+      },
       "dockOverlap": false
     }
   },

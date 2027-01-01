@@ -551,7 +551,7 @@
   .sf-activity {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: center;
     justify-content: center;
     gap: 10px;
     min-width: 0;
@@ -688,7 +688,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
+    /* 运行时长整行居中于五格统计组正上方 */
+    justify-content: center;
     gap: 6px 10px;
     width: 100%;
     min-width: 0;
