@@ -1223,9 +1223,12 @@
     color: var(--greyFont);
   }
 
-  /* 窄屏：问候卡不展示（电脑端保持原样），该位置让给左侧栏的资料卡 */
+  /* 窄屏：问候卡 / 日历卡 / 时间进度卡不展示（电脑端保持原样），
+     右栏只剩「站点统计 / 站点信息」，在窄屏堆叠里排在最前 */
   @media screen and (max-width: 767px) {
-    .greeting-card {
+    .greeting-card,
+    .calendar-widget,
+    .progress-widget {
       display: none;
     }
   }
