@@ -967,23 +967,35 @@
       min-height: 34px;
     }
 
-    /* 技术栈：3 列网格两行 */
+    /* 技术栈：四颗芯片同一行不换行，Powered 单独占第二行 */
     .sf-stack {
-      display: grid;
-      grid-template-columns: auto auto auto;
-      justify-content: space-evenly;
-      width: min(100%, 336px);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
       margin-inline: auto;
       margin-top: 12px;
-      column-gap: 5.6px;
-      font-size: 12px;
+      column-gap: 6px;
+      row-gap: 4px;
+      font-size: 11px;
+      line-height: 16px;
+    }
+
+    .sf-badge {
+      flex: none;
+      gap: 4px;
+    }
+
+    .sf-badge svg {
+      width: 12px;
+      height: 12px;
     }
 
     .sf-powered {
-      grid-column: 1 / -1;
-      justify-self: center;
+      flex: 0 0 100%;
       border: 0;
       padding: 0;
+      text-align: center;
     }
 
     .sf-legal {
@@ -1024,9 +1036,9 @@
       font-size: 11px;
     }
 
-    /* 窄屏三列徽章收窄，避开右侧固定的回到顶部按钮 */
     .sf-stack {
-      width: min(100%, 288px);
+      width: 100%;
+      column-gap: 4px;
     }
 
     .sf-badge svg {
