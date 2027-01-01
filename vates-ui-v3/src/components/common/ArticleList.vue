@@ -12,7 +12,7 @@
                @click="openArticle(article)"
                @keydown.enter.prevent="openArticle(article)"
                @keydown.space.prevent="openArticle(article)">
-        <!-- 文字区 5fr（左） -->
+        <!-- 文字区 41.67%（左） -->
         <div class="feature-card__body">
           <div>
             <div class="feature-card__meta">
@@ -54,7 +54,7 @@
           </div>
         </div>
 
-        <!-- 封面区 7fr（右）：单张封面，占卡片 58.33% -->
+        <!-- 封面区 58.33%（右）：单张封面 -->
         <div class="feature-card__media">
           <img v-if="coverOf(article, index)"
                class="feature-card__cover"
@@ -64,7 +64,7 @@
                decoding="async"
                :fetchpriority="index === 0 ? 'high' : 'auto'"
                @error="onCoverError(index)" />
-          <!-- 无封面：渐变底 + 标题首字母，永不出现空 src / 破图 -->
+          <!-- 无封面：渐变底 + 标题首字母 -->
           <div v-else class="feature-card__placeholder" aria-hidden="true">
             <span class="placeholder-glyph">{{ initialOf(article) }}</span>
           </div>
@@ -73,7 +73,6 @@
 
           <div class="feature-card__pills">
             <span v-if="sortOf(article)" class="pill">{{ sortOf(article) }}</span>
-            <span class="pill pill--featured">FEATURED</span>
           </div>
 
           <div class="feature-card__actions">
@@ -420,19 +419,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .pill--featured {
-    font-family: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 15px;
-    letter-spacing: 1.4px;
-    padding: 4px 10px;
-    background: rgba(14, 165, 233, 0.72);
-    border-color: rgba(186, 230, 253, 0.45);
-    color: #fff;
-    flex: none;
   }
 
   /* ---------- 右上圆钮 ---------- */
