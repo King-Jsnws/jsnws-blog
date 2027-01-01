@@ -12,45 +12,67 @@
                @click="openArticle(article)"
                @keydown.enter.prevent="openArticle(article)"
                @keydown.space.prevent="openArticle(article)">
-        <!-- 文字区 41.67%（左） -->
+        <!-- 文字区 52%（右）：标题 / 摘要 / 数据行 / 标签行 / 底部信息行，按线上原卡结构 -->
         <div class="feature-card__body">
-          <div>
-            <div class="feature-card__meta">
-              <span>{{ dateOf(article) }}</span>
-              <span class="sep" aria-hidden="true">/</span>
-              <span>{{ readMinutes(article) }} MIN READ</span>
-              <template v-if="sortOf(article)">
-                <span class="sep" aria-hidden="true">·</span>
-                <span class="cat">{{ sortOf(article) }}</span>
-              </template>
-            </div>
+          <!-- 1. 标题：左侧蓝色 accent 竖条 + 2 行封顶加粗 -->
+          <h3 class="feature-card__title">
+            <span class="feature-card__accent" aria-hidden="true"></span>
+            <span class="feature-card__title-text">{{ titleOf(article) }}</span>
+          </h3>
 
-            <h3 class="feature-card__title">{{ titleOf(article) }}</h3>
+          <!-- 2. 摘要：保留原卡的 # 前缀，2 行封顶 -->
+          <p v-if="summaryOf(article)" class="feature-card__desc">
+            <span class="feature-card__hash" aria-hidden="true">#</span>{{ summaryOf(article) }}
+          </p>
 
-            <p v-if="summaryOf(article)" class="feature-card__desc">{{ summaryOf(article) }}</p>
+          <!-- 3. 数据行：热度 / 评论 / 点赞 -->
+          <div class="feature-card__stats">
+            <span class="stat" :title="(article.viewCount || 0) + ' 热度'">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+                <path d="M12 2c.6 3.2-.5 4.8-2 6.4C8.3 10.2 6.5 12 6.5 15a5.5 5.5 0 0 0 11 0c0-2.3-1-3.8-2.2-5.2-.7-.8-1.4-1.6-1.8-2.6-1.2 1-1.6 2.2-1.5 3.4-1-.7-1.6-1.8-1.7-3.1C10 5.5 11 3.4 12 2z"></path>
+              </svg>
+              <b>{{ article.viewCount || 0 }}</b>
+              <em>热度</em>
+            </span>
+            <span class="stat" :title="(article.commentCount || 0) + ' 条评论'">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor"
+                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a8 8 0 0 1-8 8H8l-4 3v-6.4A8 8 0 0 1 13 4a8 8 0 0 1 8 8z"></path>
+              </svg>
+              <b>{{ article.commentCount || 0 }}</b>
+              <em>条评论</em>
+            </span>
+            <span class="stat stat--like" :title="(article.likeCount || 0) + ' 点赞'">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+                <path d="M12 20.4 4.6 13a4.6 4.6 0 0 1 6.5-6.5l.9.9.9-.9A4.6 4.6 0 0 1 19.4 13z"></path>
+              </svg>
+              <b>{{ article.likeCount || 0 }}</b>
+              <em>点赞</em>
+            </span>
           </div>
 
+          <!-- 4. 标签行：分类 chip（文件夹图标）+ 标签 chip（统一 tag 图标） -->
+          <div class="feature-card__chips">
+            <span v-if="sortOf(article)" class="chip chip--sort" :title="sortOf(article)">
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor"
+                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7.2A2.2 2.2 0 0 1 5.2 5h3.4l1.8 2h8.4A2.2 2.2 0 0 1 21 9.2v7.6A2.2 2.2 0 0 1 18.8 19H5.2A2.2 2.2 0 0 1 3 16.8z"></path>
+              </svg>
+              {{ sortOf(article) }}
+            </span>
+            <span v-for="(label, i) in labelsOf(article)"
+                  :key="'label-' + i"
+                  class="chip"
+                  :title="label"><TagIcon :size="12" />{{ label }}</span>
+          </div>
+
+          <!-- 5. 底部信息行：日期时间 · 字数 · 阅读时长 -->
           <div class="feature-card__foot">
-            <div class="feature-card__tags">
-              <span v-for="(label, i) in labelsOf(article)" :key="'label-' + i"><TagIcon :size="12" />{{ label }}</span>
-            </div>
-            <div class="feature-card__cta">
-              <span v-if="article.viewCount != null" class="view-count" :title="article.viewCount + ' 次阅读'">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"
-                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-                <span>{{ article.viewCount }}</span>
-              </span>
-              <span class="read-more">
-                <span>阅读全文</span>
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M7 17L17 7M8 7h9v9"></path>
-                </svg>
-              </span>
-            </div>
+            <span>{{ dateOf(article) }} {{ timeOf(article) }}</span>
+            <span class="sep" aria-hidden="true">|</span>
+            <span>{{ wordCount(article) }} 字</span>
+            <span class="sep" aria-hidden="true">|</span>
+            <span>{{ readMinutes(article) }} 分钟</span>
           </div>
         </div>
 
@@ -201,6 +223,12 @@
           return matched[1] + "." + matched[2].padStart(2, "0") + "." + matched[3].padStart(2, "0");
         }
         return raw.slice(0, 10);
+      },
+      /** 时间：createTime 里的 HH:mm（原卡底部就是「日期 时间」） */
+      timeOf(article) {
+        const raw = String((article && article.createTime) || "").trim();
+        const matched = raw.match(/(\d{1,2}):(\d{2})/);
+        return matched ? matched[1].padStart(2, "0") + ":" + matched[2] : "";
       },
       /** 粗略统计正文字数（去掉 markdown 符号与空白） */
       wordCount(article) {
@@ -477,60 +505,53 @@
     }
   }
 
-  /* ---------- 文字区（左，41.67%） ---------- */
+  /* ---------- 文字区（右，52%）：标题 / 摘要 / 数据 / 标签 / 底部五行 ---------- */
   .feature-card__body {
     position: relative;
     z-index: 10;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    padding: 18px 20px;
+    justify-content: center;
+    gap: 4px;
+    padding: 14px 18px;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* 1. 标题：左侧蓝色 accent 竖条，2 行封顶 */
+  .feature-card__title {
+    position: relative;
+    margin: 0;
+    padding-left: 11px;
+    font-size: 15.5px;
+    line-height: 20px;
+    font-weight: 700;
+    letter-spacing: -0.005em;
+    color: var(--fg-primary);
+    transition: color 0.3s;
     min-width: 0;
   }
 
-  .feature-card__meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    font-family: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
-    font-size: 11px;
-    font-weight: 400;
-    line-height: 16.5px;
-    letter-spacing: 0.66px;
-    color: var(--fg-muted);
+  .feature-card__accent {
+    position: absolute;
+    left: 0;
+    top: 2px;
+    bottom: 2px;
+    width: 3px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #38bdf8, #0284c7);
   }
 
-  .feature-card__meta .sep {
-    opacity: 0.4;
+  html.dark .feature-card__accent {
+    background: linear-gradient(180deg, #7dd3fc, #0ea5e9);
   }
 
-  .feature-card__meta .cat {
-    font-family: inherit;
-    font-size: 11px;
-    color: rgba(3, 105, 161, 0.85);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  html.dark .feature-card__meta .cat {
-    color: rgba(125, 211, 252, 0.85);
-  }
-
-  .feature-card__title {
-    margin: 8px 0 0;
-    font-size: 17px;
-    line-height: 1.4;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: var(--fg-primary);
+  .feature-card__title-text {
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
     word-break: break-word;
-    transition: color 0.3s;
   }
 
   .feature-card:hover .feature-card__title {
@@ -541,119 +562,120 @@
     color: oklch(0.828 0.111 230.318);
   }
 
+  /* 2. 摘要：保留 # 前缀，2 行封顶 */
   .feature-card__desc {
-    margin: 8px 0 0;
-    font-size: 12.5px;
+    margin: 0;
+    font-size: 11.5px;
     font-weight: 400;
-    line-height: 1.6;
+    line-height: 18px;
     color: var(--fg-secondary);
     display: -webkit-box;
-    -webkit-line-clamp: 1;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
     word-break: break-word;
   }
 
-  .feature-card__foot {
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px solid rgba(56, 89, 124, 0.08);
+  .feature-card__hash {
+    margin-right: 3px;
+    color: var(--fg-muted);
+  }
+
+  /* 3. 数据行：热度 / 评论 / 点赞 */
+  .feature-card__stats {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--fg-muted);
     min-width: 0;
+    overflow: hidden;
   }
 
-  html.dark .feature-card__foot {
-    border-top-color: rgba(186, 230, 253, 0.1);
-  }
-
-  .feature-card__tags {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 10px;
-    row-gap: 4px;
-    min-width: 0;
-  }
-
-  .feature-card__tags span {
+  .feature-card__stats .stat {
     display: inline-flex;
     align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+  }
+
+  .feature-card__stats .stat:first-child svg {
+    color: #ef4444;
+  }
+
+  .feature-card__stats .stat--like svg {
+    color: #f43f5e;
+  }
+
+  .feature-card__stats b {
+    font-weight: 600;
+    color: var(--fg-secondary);
+  }
+
+  .feature-card__stats em {
+    font-style: normal;
+  }
+
+  /* 4. 标签行：分类 chip + 标签 chip */
+  .feature-card__chips {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .feature-card__chips .chip {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 7px;
+    border: 1px solid rgba(56, 89, 124, 0.12);
+    background: rgba(255, 255, 255, 0.55);
     font-size: 11px;
     font-weight: 500;
-    line-height: 16.5px;
-    color: var(--fg-muted);
-    transition: color 0.15s;
+    line-height: 1;
+    color: var(--fg-secondary);
+    white-space: nowrap;
+    max-width: 150px;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 140px;
+    flex: 0 1 auto;
   }
 
-  .feature-card:hover .feature-card__tags span {
+  .feature-card__chips .chip--sort {
     color: oklch(0.5 0.134 242.749);
+    background: rgba(14, 165, 233, 0.1);
+    border-color: rgba(14, 165, 233, 0.22);
   }
 
-  html.dark .feature-card:hover .feature-card__tags span {
+  html.dark .feature-card__chips .chip {
+    border-color: rgba(186, 230, 253, 0.14);
+    background: rgba(148, 197, 255, 0.1);
+  }
+
+  html.dark .feature-card__chips .chip--sort {
     color: oklch(0.828 0.111 230.318);
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.24);
   }
 
-  .feature-card__cta {
+  /* 5. 底部信息行：日期时间 | 字数 | 阅读时长 */
+  .feature-card__foot {
     display: flex;
-    flex-shrink: 0;
     align-items: center;
-    gap: 12px;
-  }
-
-  .view-count {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 8px;
-    border-radius: 9999px;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 16.5px;
+    gap: 7px;
+    font-size: 10.5px;
+    line-height: 14px;
     color: var(--fg-muted);
     white-space: nowrap;
-    transition: color 0.15s, background-color 0.15s;
+    overflow: hidden;
   }
 
-  .feature-card:hover .view-count {
-    background: rgba(14, 165, 233, 0.12);
-    color: oklch(0.5 0.134 242.749);
-  }
-
-  .read-more {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 16px;
-    color: oklch(0.5 0.134 242.749);
-    white-space: nowrap;
-    transition: transform 0.3s;
-  }
-
-  html.dark .read-more {
-    color: oklch(0.828 0.111 230.318);
-  }
-
-  .feature-card:hover .read-more {
-    transform: translateX(2px);
-  }
-
-  .read-more svg {
-    width: 14px;
-    height: 14px;
-    transition: transform 0.3s;
-  }
-
-  .feature-card:hover .read-more svg {
-    transform: translate(2px, -2px);
+  .feature-card__foot .sep {
+    opacity: 0.35;
   }
 
   /* ---------- 入场：掀开一次（1.85s，forwards，不重播） ---------- */
@@ -734,10 +756,7 @@
     .feature-card-tilt,
     .feature-card__cover,
     .feature-card__title,
-    .feature-card__tags span,
-    .view-count,
-    .read-more,
-    .read-more svg,
+    .feature-card__chips .chip,
     .icon-btn {
       transition: none !important;
     }
