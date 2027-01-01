@@ -95,10 +95,6 @@
 
           <div class="feature-card__scrim" aria-hidden="true"></div>
 
-          <div class="feature-card__pills">
-            <span v-if="sortOf(article)" class="pill">{{ sortOf(article) }}</span>
-          </div>
-
           <div class="feature-card__actions">
             <button type="button"
                     class="icon-btn"

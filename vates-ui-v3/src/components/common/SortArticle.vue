@@ -99,7 +99,6 @@
               </svg>
               <span>置顶</span>
             </span>
-            <span v-if="sortNameOf(article)" class="sa-pill">{{ sortNameOf(article) }}</span>
           </div>
 
           <div class="sa-actions">
