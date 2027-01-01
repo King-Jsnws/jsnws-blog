@@ -443,10 +443,9 @@
         {label: '标签', href: '/tags', icon: 'tag'},
         {label: '知识图谱', href: '/graph', icon: 'graph'},
         {label: '时光归档', href: '/archive', icon: 'archive'},
-        // TODO: RSS / Atom 的 href 待线上原站实测确认（原站是独立页面，不是直链 xml），
-        //       确认前 href 留空占位，点击不跳转；桌面下拉展示、手机抽屉仍只显示上面 5 项。
-        {label: 'RSS', href: '', icon: 'rss'},
-        {label: 'Atom', href: '', icon: 'atom'}
+        // 订阅页：站内 /rss 与 /atom（订阅页内容各自读取 /rss.xml、/atom.xml），不直链 xml
+        {label: 'RSS', href: '/rss', icon: 'rss'},
+        {label: 'Atom', href: '/atom', icon: 'atom'}
       ],
     },
     social: {
