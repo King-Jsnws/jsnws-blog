@@ -1293,6 +1293,128 @@
       animation: none;
     }
   }
+  /* ===== 按参考站 rainzt.cn 页脚排版（1440）：两栏紧邻、竖线居中、内容块 820 居中 ===== */
+  @media (min-width: 640px) {
+    .sf-intro {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      max-width: 820px;
+      margin: 0 auto;
+      gap: 0;
+    }
+
+    .sf-identity {
+      padding-right: 32px;
+      gap: 9.6px;
+    }
+
+    .sf-activity {
+      align-items: stretch;
+      padding-left: 32px;
+      border-left: 1px solid var(--sf-rule);
+      text-align: center;
+      gap: 4px;
+      width: auto;
+    }
+
+    .sf-stat-group {
+      width: 100%;
+      margin-left: 0;
+      align-items: stretch;
+      gap: 4px;
+    }
+
+    .sf-runtime-row {
+      justify-content: center;
+    }
+
+    .sf-traffic {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      width: 100%;
+    }
+
+    .sf-traffic-cell {
+      padding: 0;
+      border-left: 1px solid var(--sf-rule);
+    }
+
+    .sf-traffic-cell:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    .sf-stack,
+    .sf-legal {
+      max-width: 820px;
+      margin-inline: auto;
+    }
+
+    .sf-stack {
+      column-gap: 24.8px;
+      font-size: 12.8px;
+    }
+
+    .sf-legal {
+      column-gap: 24px;
+      font-size: 12px;
+    }
+  }
+
+  /* ===== 按参考站 rainzt.cn 页脚排版（390）：上下堆叠、五格一排 ===== */
+  @media (max-width: 639px) {
+    .sf-intro {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 100%;
+      gap: 6px;
+    }
+
+    .sf-identity {
+      padding-right: 0;
+      gap: 6px;
+    }
+
+    .sf-activity {
+      align-items: stretch;
+      width: 100%;
+      padding: 6px 0 0;
+      border-left: 0;
+      text-align: center;
+      gap: 4px;
+    }
+
+    .sf-stat-group {
+      width: 100%;
+      margin-left: 0;
+      align-items: stretch;
+      gap: 4px;
+    }
+
+    .sf-traffic {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      width: 100%;
+    }
+
+    .sf-traffic-cell {
+      padding: 0;
+      border-left: 1px solid var(--sf-rule);
+    }
+
+    .sf-traffic-cell:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    .sf-stack,
+    .sf-legal {
+      max-width: 100%;
+    }
+
+    .sf-legal {
+      font-size: 11px;
+      column-gap: 21px;
+    }
+  }
 </style>
 
 <!-- 在线列表弹窗传送到 body，窄屏宽度兜底放在非 scoped 样式中 -->
@@ -1340,4 +1462,6 @@
       border-left: 0;
     }
   }
+
+
 </style>
