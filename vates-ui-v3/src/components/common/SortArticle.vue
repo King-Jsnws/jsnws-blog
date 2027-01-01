@@ -263,6 +263,8 @@
     flex-direction: column;
     box-sizing: border-box;
     width: 100%;
+    /* 卡宽锁定 701：内容栏更宽时也不再铺满（封面尺寸随之稳定在 701×438） */
+    max-width: 701px;
     min-height: 0;
     border-radius: 24px;
     overflow: hidden;
