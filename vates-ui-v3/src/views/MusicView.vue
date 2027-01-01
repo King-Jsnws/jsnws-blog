@@ -1062,8 +1062,9 @@
   .mv-page {
     position: relative;
     min-height: 0;
-    /* 顶部间距与茶室一致：导航 fixed 顶部 12 + 条体 60 = 72，再留 18 → 首屏内容顶边约 90px */
-    padding: 90px 0 150px;
+    /* 顶部间距与茶室一致：导航 fixed 顶部 12 + 条体 60 = 72，再留 18 → 首屏内容顶边约 90px；
+       底部交给页脚自身的留白，页面不再额外撑高，滚到底与其它页一致 */
+    padding: 90px 0 0;
     /* 整页 150ms 淡入：不逐元素 stagger、不带位移（与 makicat 一致） */
     animation: mvPageIn .15s ease-out both;
   }
@@ -1098,10 +1099,10 @@
   /* ===== 茶室同款令牌：亮色为默认，html.dark 只做反相 =====
      下面各块一律引用这些变量，切主题立即生效，不再出现深色水晶风的硬编码色 */
   .mv-page {
-    /* 画布：径向渐变 #f6f9ff → #eef5ff（半透明地压在随机背景图上，保留一点纹理） */
-    --mv-canvas: radial-gradient(1400px 720px at 50% -10%, rgba(246, 249, 255, 0.52), rgba(238, 245, 255, 0.70));
+    /* 画布：径向渐变 #f6f9ff → #eef5ff（薄纱压图，透明度 ≤0.20，保证背景照片主体清晰） */
+    --mv-canvas: radial-gradient(1400px 720px at 50% -10%, rgba(246, 249, 255, 0.14), rgba(238, 245, 255, 0.20));
     /* 手机端画布（≤767）：压得更淡，保证背景照片清晰透出 */
-    --mv-canvas-soft: radial-gradient(1400px 720px at 50% -10%, rgba(246, 249, 255, 0.24), rgba(238, 245, 255, 0.38));
+    --mv-canvas-soft: radial-gradient(1400px 720px at 50% -10%, rgba(246, 249, 255, 0.10), rgba(238, 245, 255, 0.15));
     /* 玻璃卡 / 内层小块 */
     --mv-panel-1: rgba(255, 255, 255, 0.86);
     --mv-panel-2: rgba(255, 255, 255, 0.45);
@@ -1176,11 +1177,6 @@
     content: "";
     position: absolute;
     inset: 0;
-    /* 亮色：薄纱（≤0.15 白）让照片主体清晰；暗色沿用原画布渐变，观感不变 */
-    background: rgba(246, 249, 255, 0.14);
-  }
-
-  :global(html.dark) .mv-bg::after {
     background: var(--mv-canvas);
   }
 
@@ -2348,8 +2344,9 @@
   }
   @media (max-width: 720px) {
     .mv-page {
-      /* 移动端导航同为 12 + 60，保持与桌面一致的 18px 安全距离 */
-      padding: 90px 0 180px;
+      /* 移动端导航同为 12 + 60，保持与桌面一致的 18px 安全距离；
+         底部让位交给页脚的 Dock 留白（Dock 高 + 安全区），这里不再叠加 */
+      padding: 90px 0 0;
     }
 
     .mv-wrap {
