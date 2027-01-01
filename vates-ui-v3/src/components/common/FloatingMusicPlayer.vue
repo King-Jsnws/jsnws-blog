@@ -270,7 +270,7 @@
           <span class="bgm-capsule__sub">
             <!-- 副行固定「EQ + 文案」：暂停时 EQ 静止 0.25；播放时副行让位给「当前/总时长」 -->
             <span class="bgm-eq" aria-hidden="true">
-              <i v-for="(level, i) in capsuleLevels"
+              <i v-for="(level, i) in eqLevels"
                  :key="i"
                  :style="{ transform: 'scaleY(' + level + ')' }"></i>
             </span>
@@ -422,7 +422,7 @@
         forcedPuck: false,
         modeBeforeForce: '',
         levels: new Array(16).fill(0.16),
-        capsuleLevels: new Array(4).fill(0.25),
+        capsuleLevels: new Array(8).fill(0.25),
         lyricLines: [],
         lyricIndex: -1,
         scrollable: false,
@@ -467,6 +467,11 @@
 
       durationText() {
         return this.formatTime(this.durationSeconds)
+      },
+
+      // 音柱：播放态 8 条，暂停态保持原来的 4 条
+      eqLevels() {
+        return this.playing ? this.capsuleLevels : this.capsuleLevels.slice(0, 4)
       },
 
       // 胶囊播放态时长：当前/总时长（01:23/04:04），随 timeupdate 实时刷新
@@ -676,7 +681,7 @@
         this.lyricLines = parseLrc(this.tracks[nextIndex] && this.tracks[nextIndex].lyrics)
         this.lyricIndex = -1
         this.levels = new Array(16).fill(0.16)
-        this.capsuleLevels = new Array(4).fill(0.25)
+        this.capsuleLevels = new Array(8).fill(0.25)
       },
 
       /**
@@ -1344,7 +1349,7 @@
           this.meterRaf = null
         }
         this.levels = new Array(16).fill(0.16)
-        this.capsuleLevels = new Array(4).fill(0.25)
+        this.capsuleLevels = new Array(8).fill(0.25)
       },
 
       sampleMeter() {
@@ -1371,9 +1376,10 @@
           const value = data[Math.floor((i / 16) * 20) + 1] || 0
           levels[i] = Math.min(1, Math.max(0.16, 1.18 * Math.pow(value / 255, 0.72) + 0.12))
         }
-        const capsule = new Array(4)
-        for (let i = 0; i < 4; i += 1) {
-          const value = data[3 * i + 2] || 0
+        // 胶囊音柱 8 条：在 20 段频谱上等距取样
+        const capsule = new Array(8)
+        for (let i = 0; i < 8; i += 1) {
+          const value = data[2 + 2 * i] || 0
           capsule[i] = Math.min(1, Math.max(0.22, 1.15 * Math.pow(value / 255, 0.7) + 0.18))
         }
         this.levels = levels
@@ -1388,8 +1394,8 @@
           const value = 0.42 + 0.34 * Math.sin(time * 1.6 + i * 0.55) + 0.16 * Math.cos(time * 2.6 - i * 0.3)
           levels[i] = Math.min(1, Math.max(0.16, value))
         }
-        const capsule = new Array(4)
-        for (let i = 0; i < 4; i += 1) {
+        const capsule = new Array(8)
+        for (let i = 0; i < 8; i += 1) {
           const value = 0.4 + 0.32 * Math.sin(time * 2.2 + i * 0.8) + 0.18 * Math.cos(time * 3.1 - i * 0.4)
           capsule[i] = Math.min(1, Math.max(0.22, value))
         }
@@ -1529,7 +1535,7 @@
   /* —— 胶囊 / 纯唱片 —— */
   .bgm-capsule {
     position: relative;
-    /* 尺寸定死（makicat）：暂停 193×54、播放 223×54（切换 +30 走过渡）；
+    /* 尺寸定死（makicat）：暂停 193×54、播放 283×54（向左加宽 90，右边缘不动）；
        puck 收起态 78×54，≤639 固定 82×50 */
     width: 193px;
     min-width: 193px;
@@ -1550,8 +1556,8 @@
   }
 
   .bgm-capsule.is-playing {
-    width: 223px;
-    min-width: 223px;
+    width: 283px;
+    min-width: 283px;
     border-color: rgba(56, 189, 248, .55);
     box-shadow: var(--bgm-shadow-play);
   }
@@ -1820,7 +1826,7 @@
     opacity: .82;
   }
 
-  /* 播放态：音柱保留在歌手名之前（音柱 → 歌手 → 时间），整行只做微调，保证 223 内放得下 */
+  /* 播放态：音柱保留在歌手名之前（音柱 → 歌手 → 时间），整行只做微调，保证 283 内放得下 */
   .bgm-capsule.is-playing .bgm-capsule__sub .bgm-eq {
     display: inline-flex;
     gap: .5px;
@@ -2705,8 +2711,8 @@
     }
 
     .bgm-capsule.is-playing {
-      width: 223px;
-      min-width: 223px;
+      width: 283px;
+      min-width: 283px;
     }
 
     /* 82×50 图标态：scoped 的 78×54 带属性选择器，这里用更具体的选择器压过去 */

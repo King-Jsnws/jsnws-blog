@@ -145,6 +145,7 @@
 
         <!-- 卡片下方：技术栈徽章 + 署名 -->
         <div class="sf-stack">
+          <div class="sf-stack-row">
           <span class="sf-badge" style="--brand:#42b883">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h4l6 10 6-10h4L12 22z" fill="currentColor"/></svg>
             <span>Vue 3</span>
@@ -171,6 +172,7 @@
             </svg>
             <span>MySQL</span>
           </span>
+          </div>
           <span class="sf-powered">Powered by Vue 3 &amp; Spring Boot</span>
         </div>
 
@@ -941,16 +943,25 @@
   /* ===== 卡片下方：技术栈徽章 + 署名（居中、12.8px） ===== */
   .sf-stack {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: .13rem clamp(14.4px, 2.8cqi, 30.4px);
+    gap: 6px;
     min-height: 32px;
     margin-top: 14px;
     font-size: max(.8rem, 12.8px);
     font-weight: 550;
     line-height: 19.2px;
     color: var(--sf-muted);
+  }
+
+  /* 四个芯片同一排、整排居中 */
+  .sf-stack-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .13rem clamp(14.4px, 2.8cqi, 30.4px);
   }
 
   .sf-badge {
@@ -973,9 +984,10 @@
   }
 
   .sf-powered {
-    padding-left: 1.35rem;
-    border-left: 1px solid var(--sf-rule);
+    padding-left: 0;
+    border-left: 0;
     color: var(--sf-accent);
+    text-align: center;
   }
 
   /* ===== 卡片下方：版权 + 备案（居中、12px，图标 13.8，点击区 32） ===== */
@@ -1406,8 +1418,12 @@
     }
 
     .sf-stack {
-      column-gap: 24.8px;
+      row-gap: 6px;
       font-size: 12.8px;
+    }
+
+    .sf-stack-row {
+      column-gap: 24.8px;
     }
 
     .sf-legal {
@@ -1493,9 +1509,11 @@
     }
   }
 
-  /* ===== 字号按参考站比例放大（仅字号/尺寸，其它不动） ===== */
+  /* ===== 字号 / 图标尺寸按参考站实测值校准（只调字号与尺寸，布局不动） ===== */
   .sf-sign-name {
-    font-size: clamp(1.9rem, 2.6vw, 2.25rem);
+    font-size: 30.4px;
+    font-weight: 400;
+    line-height: 1;
   }
 
   .sf-poem {
@@ -1518,39 +1536,48 @@
     height: 22px;
   }
 
+  /* 导航行：图标 16.6×16.6、图标与文字间距 5.76、图标旁文字 12.8/550 */
   .sf-nav {
     gap: 20px;
-    font-size: 14px;
+    font-size: 12.8px;
+    font-weight: 550;
   }
 
   .sf-link {
-    gap: 7px;
+    gap: 5.76px;
   }
 
   .sf-link svg {
-    width: 20px;
-    height: 20px;
+    width: 16.6px;
+    height: 16.6px;
   }
 
+  /* 运行时长：文字 14/550，数字 16.1/750 */
   .sf-runtime {
-    font-size: 17px;
+    font-size: 14px;
+    font-weight: 550;
   }
 
   .sf-runtime strong {
-    font-size: 1.1em;
+    font-size: 16.1px;
+    font-weight: 750;
   }
 
   .sf-runtime-row {
     gap: 8px;
   }
 
+  /* 统计：标签 12/400、数字 14.4/700、数字上间距 2.24 */
   .sf-cell-label {
-    font-size: 13.5px;
+    font-size: 12px;
+    font-weight: 400;
   }
 
   .sf-cell-value {
-    font-size: 19px;
-    line-height: 22px;
+    margin-top: 2.24px;
+    font-size: 14.4px;
+    font-weight: 700;
+    line-height: 1.4;
   }
 
   .sf-traffic-cell {
@@ -1561,9 +1588,39 @@
     padding-left: 0;
   }
 
+  /* 版权 12 / 备案 12；技术栈芯片文字 12.8/550、芯片图标 15.6 */
+  .sf-legal {
+    font-size: 12px;
+  }
+
+  .sf-stack {
+    font-size: 12.8px;
+    font-weight: 550;
+  }
+
+  .sf-badge svg {
+    width: 15.6px;
+    height: 15.6px;
+  }
+
+  /* ===== 左栏三排（站名 / 诗句 / 社交图标排）水平居中，尺寸不动 ===== */
+  .sf-identity {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .sf-links {
+    align-items: center;
+  }
+
+  .sf-contact {
+    justify-content: center;
+  }
+
+  /* 390 按参考站等比：站名 20.3、图标 18（竖排：图标在上文字在下）、统计 12/13、版权 11 */
   @media (max-width: 639px) {
     .sf-sign-name {
-      font-size: 1.6rem;
+      font-size: 20.3px;
     }
 
     .sf-poem {
@@ -1585,8 +1642,14 @@
     }
 
     .sf-nav {
-      gap: 12px;
-      font-size: 12.5px;
+      gap: 10px 12px;
+      font-size: 12px;
+    }
+
+    .sf-link {
+      flex-direction: column;
+      gap: 5.76px;
+      line-height: 1.15;
     }
 
     .sf-link svg {
@@ -1599,16 +1662,20 @@
     }
 
     .sf-cell-label {
-      font-size: 12.5px;
+      font-size: 12px;
     }
 
     .sf-cell-value {
-      font-size: 16.5px;
+      font-size: 13px;
       line-height: 20px;
     }
 
     .sf-traffic-cell {
       padding: 0 6px;
+    }
+
+    .sf-legal {
+      font-size: 11px;
     }
   }
 </style>
