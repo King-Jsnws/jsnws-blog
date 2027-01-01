@@ -1,8 +1,8 @@
 <template>
   <div class="myAside-root">
     <div class="myAside-container">
-      <!-- 网站信息（统一复用站点信息卡组件） -->
-      <SiteInfoCard v-if="!$common.mobile()"></SiteInfoCard>
+      <!-- 网站信息（统一复用站点信息卡组件）：手机端同样显示，补齐侧栏个人信息卡 -->
+      <SiteInfoCard></SiteInfoCard>
 
       <!-- 搜索 -->
       <div class="side-card search-card wow">

@@ -1688,13 +1688,30 @@
     }
 
     .sf-runtime {
-      font-size: 12.8px;
-      padding: 6px 0;
+      font-size: 12.6px;
+      font-weight: 550;
+      padding: 5.6px 0 4.2px;
     }
 
     .sf-runtime strong {
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 750;
+      color: var(--sf-accent);
+    }
+
+    .sf-planet {
+      width: 39.2px;
+    }
+  }
+
+  /* 360 一档等比收一档（×0.92），不写死成与 390 相同的值 */
+  @media (max-width: 375px) {
+    .sf-runtime {
+      font-size: 11.6px;
+    }
+
+    .sf-runtime strong {
+      font-size: 13.3px;
     }
   }
 </style>
