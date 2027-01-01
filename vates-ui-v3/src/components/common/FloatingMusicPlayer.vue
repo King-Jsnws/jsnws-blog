@@ -450,14 +450,11 @@
         return this.formatTime(this.currentTime)
       },
 
-      // 胶囊副行只显示「歌名 / 歌手」：暂停固定歌名，播放固定歌手；
-      // 播放态 artist 缺失时用「未知歌手」兜底，绝不退回歌名（否则与标题重复）
+      // 标题恒为歌名、副行恒为歌手（暂停/播放同一条规则，两行永不重复）；
+      // artist 缺失时用「未知歌手」兜底，绝不退回歌名
       capsuleSubText() {
         const track = this.track || {}
-        if (this.playing) {
-          return track.artist || '未知歌手'
-        }
-        return track.title || ''
+        return track.artist || '未知歌手'
       },
 
       durationText() {
