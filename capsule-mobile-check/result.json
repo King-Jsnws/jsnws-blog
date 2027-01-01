@@ -38,22 +38,22 @@
     {
       "name": "[1440] 时间在分隔竖线前且无溢出",
       "pass": true,
-      "detail": "timeRight=1340 actionsLeft=1347 cap=0 sub=0"
+      "detail": "timeRight=1340 actionsLeft=1348 cap=0 sub=0"
     },
     {
       "name": "[1440] 播放态 EQ 音柱可见且在歌手与时间之间",
-      "pass": false,
-      "detail": "{\"eq\":{\"x\":1276.2,\"y\":801.5,\"w\":9,\"h\":10,\"right\":1285.2,\"bottom\":811.5},\"bars\":[1.5,1.5,1.5,1.5],\"order\":[\"bgm-eq\",\"bgm-capsule__tag\",\"bgm-capsule__time\"]}"
+      "pass": true,
+      "detail": "{\"eq\":{\"x\":1248,\"y\":801.5,\"w\":7.5,\"h\":10,\"right\":1255.5,\"bottom\":811.5},\"bars\":[1.5,1.5,1.5,1.5],\"order\":[\"bgm-eq\",\"bgm-capsule__tag\",\"bgm-capsule__time\"]}"
     },
     {
       "name": "[1440] 歌手名未被省略号截断",
-      "pass": false,
-      "detail": "{\"scroll\":[30,27],\"sub\":\"张国荣\"}"
+      "pass": true,
+      "detail": "{\"scroll\":[30,30],\"sub\":\"张国荣\"}"
     },
     {
       "name": "[1440] 封面 40×40",
       "pass": true,
-      "detail": "{\"x\":1199,\"y\":777,\"w\":40,\"h\":40,\"right\":1239,\"bottom\":817}"
+      "detail": "{\"x\":1200,\"y\":777,\"w\":40,\"h\":40,\"right\":1240,\"bottom\":817}"
     },
     {
       "name": "[1440] 收起 78×54",
@@ -108,22 +108,22 @@
     {
       "name": "[390] 时间在分隔竖线前且无溢出",
       "pass": true,
-      "detail": "timeRight=302 actionsLeft=309 cap=0 sub=0"
+      "detail": "timeRight=302 actionsLeft=310 cap=0 sub=0"
     },
     {
       "name": "[390] 播放态 EQ 音柱可见且在歌手与时间之间",
-      "pass": false,
-      "detail": "{\"eq\":{\"x\":238.2,\"y\":735.5,\"w\":9,\"h\":10,\"right\":247.2,\"bottom\":745.5},\"bars\":[1.5,1.5,1.5,1.5],\"order\":[\"bgm-eq\",\"bgm-capsule__tag\",\"bgm-capsule__time\"]}"
+      "pass": true,
+      "detail": "{\"eq\":{\"x\":210,\"y\":735.5,\"w\":7.5,\"h\":10,\"right\":217.5,\"bottom\":745.5},\"bars\":[1.5,1.5,1.5,1.5],\"order\":[\"bgm-eq\",\"bgm-capsule__tag\",\"bgm-capsule__time\"]}"
     },
     {
       "name": "[390] 歌手名未被省略号截断",
-      "pass": false,
-      "detail": "{\"scroll\":[30,27],\"sub\":\"张国荣\"}"
+      "pass": true,
+      "detail": "{\"scroll\":[30,30],\"sub\":\"张国荣\"}"
     },
     {
       "name": "[390] 封面 40×40",
       "pass": true,
-      "detail": "{\"x\":161,\"y\":711,\"w\":40,\"h\":40,\"right\":201,\"bottom\":751}"
+      "detail": "{\"x\":162,\"y\":711,\"w\":40,\"h\":40,\"right\":202,\"bottom\":751}"
     },
     {
       "name": "[390] 播放态不与 Dock 相交",
@@ -188,22 +188,22 @@
     {
       "name": "[360] 时间在分隔竖线前且无溢出",
       "pass": true,
-      "detail": "timeRight=272 actionsLeft=279 cap=0 sub=0"
+      "detail": "timeRight=272 actionsLeft=280 cap=0 sub=0"
     },
     {
       "name": "[360] 播放态 EQ 音柱可见且在歌手与时间之间",
-      "pass": false,
-      "detail": "{\"eq\":{\"x\":208.2,\"y\":631.5,\"w\":9,\"h\":10,\"right\":217.2,\"bottom\":641.5},\"bars\":[1.5,1.5,1.5,1.5],\"order\":[\"bgm-eq\",\"bgm-capsule__tag\",\"bgm-capsule__time\"]}"
+      "pass": true,
+      "detail": "{\"eq\":{\"x\":180,\"y\":631.5,\"w\":7.5,\"h\":10,\"right\":187.5,\"bottom\":641.5},\"bars\":[1.5,1.5,1.5,1.5],\"order\":[\"bgm-eq\",\"bgm-capsule__tag\",\"bgm-capsule__time\"]}"
     },
     {
       "name": "[360] 歌手名未被省略号截断",
-      "pass": false,
-      "detail": "{\"scroll\":[30,27],\"sub\":\"张国荣\"}"
+      "pass": true,
+      "detail": "{\"scroll\":[30,30],\"sub\":\"张国荣\"}"
     },
     {
       "name": "[360] 封面 40×40",
       "pass": true,
-      "detail": "{\"x\":131,\"y\":607,\"w\":40,\"h\":40,\"right\":171,\"bottom\":647}"
+      "detail": "{\"x\":132,\"y\":607,\"w\":40,\"h\":40,\"right\":172,\"bottom\":647}"
     },
     {
       "name": "[360] 播放态不与 Dock 相交",

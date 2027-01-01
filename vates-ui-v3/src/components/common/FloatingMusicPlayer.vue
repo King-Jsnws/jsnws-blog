@@ -1735,29 +1735,23 @@
     opacity: .82;
   }
 
-  /* 播放态：EQ 音柱保留，排在歌手名与时间之间；整行略微收紧，保证 223 内三者放得下 */
-  .bgm-capsule.is-playing .bgm-capsule__row {
-    padding: 5px;
-    gap: 7px;
-  }
-
+  /* 播放态：音柱保留在歌手名之前（音柱 → 歌手 → 时间），整行只做微调，保证 223 内放得下 */
   .bgm-capsule.is-playing .bgm-capsule__sub .bgm-eq {
     display: inline-flex;
-    order: 2;
-    gap: 1px;
-    margin: 0 0 0 3px;
+    gap: .5px;
+    margin: 0 2px 0 0;
   }
 
   .bgm-capsule.is-playing .bgm-capsule__sub .bgm-eq i {
     width: 1.5px;
   }
 
-  .bgm-capsule.is-playing .bgm-capsule__sub .bgm-capsule__tag {
-    order: 1;
+  .bgm-capsule.is-playing .bgm-capsule__time {
+    padding-left: 0;
+    letter-spacing: -.2px;
   }
 
-  .bgm-capsule.is-playing .bgm-capsule__time {
-    order: 3;
+  .bgm-capsule.is-playing .bgm-capsule__actions {
     padding-left: 2px;
   }
 
