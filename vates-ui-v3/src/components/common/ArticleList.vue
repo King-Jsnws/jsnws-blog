@@ -32,7 +32,7 @@
 
           <div class="feature-card__foot">
             <div class="feature-card__tags">
-              <span v-for="(label, i) in labelsOf(article)" :key="'label-' + i">{{ label }}</span>
+              <span v-for="(label, i) in labelsOf(article)" :key="'label-' + i"><TagIcon :size="12" />{{ label }}</span>
             </div>
             <div class="feature-card__cta">
               <span v-if="article.viewCount != null" class="view-count" :title="article.viewCount + ' 次阅读'">
@@ -108,8 +108,13 @@
 </template>
 
 <script>
+  import TagIcon from "./TagIcon.vue";
+
   export default {
     name: "ArticleList",
+    components: {
+      TagIcon
+    },
     props: {
       articleList: {
         type: Array
@@ -155,8 +160,7 @@
         }
         return raw
           .map((item) => (typeof item === "string" ? item : (item && item.labelName) || ""))
-          .filter((name) => Boolean(name))
-          .map((name) => "#" + name);
+          .filter((name) => Boolean(name));
       },
       /** 去 markdown 符号，正文兜底成纯文本摘要 */
       plainText(source) {
@@ -574,6 +578,8 @@
   }
 
   .feature-card__tags span {
+    display: inline-flex;
+    align-items: center;
     font-size: 11px;
     font-weight: 500;
     line-height: 16.5px;

@@ -36,7 +36,7 @@
                 <span class="crumb-sep">/</span>
                 <template v-for="(name, index) in tagNames" :key="'crumb-' + name">
                   <router-link class="crumb-tag"
-                               :to="{name: 'tag', params: {slug: name}}">#{{ name }}</router-link>
+                               :to="{name: 'tag', params: {slug: name}}"><TagIcon :size="12" />{{ name }}</router-link>
                   <span v-if="index < tagNames.length - 1" class="crumb-sep">/</span>
                 </template>
               </template>
@@ -96,7 +96,11 @@
                     <span class="row-title">{{ article.articleTitle }}</span>
                   </div>
                   <div class="col-tags">
-                    <template v-if="getLabelNames(article).length">#{{ getLabelNames(article).join(' #') }}</template>
+                    <template v-if="getLabelNames(article).length">
+                      <template v-for="(name, labelIndex) in getLabelNames(article)" :key="'al-' + labelIndex">
+                        <TagIcon :size="11" />{{ name }}<span v-if="labelIndex < getLabelNames(article).length - 1" class="col-tags-sep"> </span>
+                      </template>
+                    </template>
                   </div>
                 </router-link>
               </div>
@@ -122,6 +126,7 @@
   import MetaChips from '../components/common/MetaChips.vue'
   import MyFooter from '../components/common/MyFooter.vue'
   import TwoPoem from '../components/common/TwoPoem.vue'
+  import TagIcon from '../components/common/TagIcon.vue'
   import { fetchAllArticles } from '../utils/article'
   import { ArchiveSolidIcon } from '../components/common/articleMenuIcons'
 
@@ -133,6 +138,7 @@
       MetaChips,
       MyFooter,
       TwoPoem,
+      TagIcon,
       ArchiveSolidIcon
     },
     data() {

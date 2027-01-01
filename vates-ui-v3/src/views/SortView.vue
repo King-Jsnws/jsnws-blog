@@ -52,7 +52,7 @@
                       v-for="label in labels"
                       :key="'label-' + label.id"
                       :class="{'sort-chip-active': isLabelActive(label)}"
-                      @click="pickLabel(label)">#{{ label.labelName }}</button>
+                      @click="pickLabel(label)"><TagIcon :size="12" />{{ label.labelName }}</button>
             </div>
           </div>
         </section>
@@ -101,6 +101,7 @@
   import MyFooter from '../components/common/MyFooter.vue'
   import TwoPoem from '../components/common/TwoPoem.vue'
   import ArticleList from '../components/common/ArticleList.vue'
+  import TagIcon from '../components/common/TagIcon.vue'
   import { DocumentSolidIcon } from '../components/common/articleMenuIcons'
 
   export default {
@@ -110,6 +111,7 @@
       ArchiveSidebar,
       MyFooter,
       ArticleList,
+      TagIcon,
       TwoPoem,
       DocumentSolidIcon
     },

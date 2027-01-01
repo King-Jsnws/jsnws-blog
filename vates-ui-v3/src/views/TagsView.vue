@@ -15,7 +15,7 @@
         <!-- 标题卡：仅标题 + 一行数量说明 -->
         <header class="tag-head-card">
           <div class="page-head-row">
-            <span class="page-head-icon" aria-hidden="true"><HashSolidIcon /></span>
+            <span class="page-head-icon" aria-hidden="true"><TagIcon :size="20" /></span>
             <h1 class="tag-head-title">标签</h1>
           </div>
           <p class="tag-head-sub">全部标签 · {{ tags.length }} 个标签</p>
@@ -30,7 +30,7 @@
                :href="archiveHref(tag)"
                :style="{ '--tag-depth': 0 }"
                @click.prevent="openTag(tag)">
-              <span class="font-medium"><span class="opacity-50">#</span>{{ tag.labelName }}</span>
+              <span class="font-medium"><TagIcon :size="12" />{{ tag.labelName }}</span>
               <span class="tag-count-badge text-xs font-bold px-1.5 rounded-md min-w-[1.5rem] text-center">{{ tag.countOfLabel || 0 }}</span>
             </a>
           </div>
@@ -52,7 +52,7 @@
               <span class="tag-top-rank">{{ index + 1 }}</span>
               <div class="tag-top-main">
                 <div class="tag-top-line">
-                  <span class="tag-top-name">#{{ tag.labelName }}</span>
+                  <span class="tag-top-name"><TagIcon :size="12" />{{ tag.labelName }}</span>
                   <span class="tag-top-count">{{ tag.countOfLabel || 0 }} 篇文章</span>
                 </div>
                 <div class="tag-top-track">
@@ -81,6 +81,7 @@
   import MyFooter from "../components/common/MyFooter.vue";
   import MyAside from "../components/common/MyAside.vue";
   import ArchiveSidebar from "../components/common/ArchiveSidebar.vue";
+  import TagIcon from "../components/common/TagIcon.vue";
   import { HashSolidIcon } from "../components/common/articleMenuIcons";
 
   export default {
@@ -89,6 +90,7 @@
       MyFooter,
       MyAside,
       ArchiveSidebar,
+      TagIcon,
       HashSolidIcon
     },
     data() {
