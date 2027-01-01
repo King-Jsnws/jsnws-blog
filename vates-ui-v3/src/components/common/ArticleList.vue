@@ -279,8 +279,8 @@
       inset 0 1px 0 #fffffffa, inset 0 -1px 0 #bae6fd57;
     position: relative;
     display: grid;
-    /* 左文右图：文 52% / 图 48%（对齐线上原卡），高度 = 宽度 × 27%（原卡 593×162） */
-    grid-template-columns: 52% 48%;
+    /* 左图右文：图 48% / 文 52%（对齐线上原卡尺寸），高度 = 宽度 × 27%（原卡 593×162） */
+    grid-template-columns: 48% 52%;
     width: 100%;
     aspect-ratio: 593 / 162;
     min-height: 136px;
@@ -335,9 +335,10 @@
     border-color: rgba(125, 211, 252, 0.45);
   }
 
-  /* ---------- 图片区（右，58.33%） ---------- */
+  /* ---------- 图片区（左，48%）：靠左放，圆角由卡片 overflow 裁切到左侧两角 ---------- */
   .feature-card__media {
     position: relative;
+    order: -1;
     overflow: hidden;
     min-height: 0;
     background: #0a1220;
