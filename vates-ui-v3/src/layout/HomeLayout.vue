@@ -278,22 +278,49 @@
            @click.self="closeDrawer">
         <div class="sn-drawer__panel">
         <div class="sn-drawer__head">
-          <span class="sn-brand__avatar sn-drawer__avatar">
-            <img v-if="brandAvatar && !avatarError"
-                 :src="brandAvatar"
-                 :srcset="$avatar.srcSet(brandAvatar, 40)"
-                 sizes="40px"
-                 :alt="siteName"
-                 @error="avatarError = true">
-            <span v-else class="sn-brand__initial">{{ siteInitial }}</span>
-          </span>
-          <span class="sn-drawer__names">
-            <span class="sn-drawer__name">{{ siteName }}</span>
-            <span class="sn-drawer__tag">{{ brandHost }}</span>
-          </span>
+          <!-- 封面图：站内默认背景图（与首页 / 音乐页同一张），铺满头部顶端 -->
+          <div class="sn-drawer__cover" aria-hidden="true"></div>
           <button ref="drawerCloseRef" type="button" class="sn-drawer__close" aria-label="关闭导航" @click="closeDrawer">
             <span class="sn-icon" v-html="icons.x"></span>
           </button>
+          <div class="sn-drawer__profile">
+            <span class="sn-brand__avatar sn-drawer__avatar">
+              <img v-if="brandAvatar && !avatarError"
+                   :src="brandAvatar"
+                   :srcset="$avatar.srcSet(brandAvatar, 86)"
+                   sizes="86px"
+                   :alt="siteName"
+                   @error="avatarError = true">
+              <span v-else class="sn-brand__initial">{{ siteInitial }}</span>
+            </span>
+            <span class="sn-drawer__name">{{ siteName }}</span>
+            <span v-if="siteSignature" class="sn-drawer__sign">{{ siteSignature }}</span>
+            <div class="sn-drawer__social">
+              <a v-if="siteLinks.qq" :href="siteLinks.qq" target="_blank" rel="noopener" title="QQ" aria-label="QQ">
+                <i class="fa fa-qq"></i>
+              </a>
+              <a v-if="siteLinks.github" :href="siteLinks.github" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub">
+                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+                </svg>
+              </a>
+              <a v-if="siteLinks.gitee" :href="siteLinks.gitee" target="_blank" rel="noopener" title="Gitee" aria-label="Gitee">
+                <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M0 8a8 8 0 1 0 16 0a8 8 0 1 0-16 0ZM3.82 2.82H12.18A1 1 0 0 1 13.18 3.82V4.21A0.5 0.5 0 0 1 12.68 4.71H5.21A0.5 0.5 0 0 0 4.71 5.21V10.79A0.5 0.5 0 0 0 5.21 11.29H10.79A0.5 0.5 0 0 0 11.29 10.79V9.91A0.5 0.5 0 0 0 10.79 9.41H8.03A0.5 0.5 0 0 1 7.53 8.91V8.03A0.5 0.5 0 0 1 8.03 7.53H12.68A0.5 0.5 0 0 1 13.18 8.03V12.18A1 1 0 0 1 12.18 13.18H3.82A1 1 0 0 1 2.82 12.18V3.82A1 1 0 0 1 3.82 2.82Z"/>
+                </svg>
+              </a>
+              <a v-if="siteLinks.email" :href="'mailto:' + siteLinks.email" title="邮箱" aria-label="邮箱">
+                <i class="fa fa-envelope-o"></i>
+              </a>
+              <a v-if="siteLinks.bilibili" :href="siteLinks.bilibili" target="_blank" rel="noopener" title="Bilibili" aria-label="Bilibili">
+                <svg viewBox="3 3 18 17" fill="currentColor" aria-hidden="true">
+                  <path d="M7.2 3.2 9 5h6l1.8-1.8 1.4 1.4L17 6h1.5A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-9A2.5 2.5 0 0 1 5.5 6H7L5.8 4.6l1.4-1.4zM5.5 8a.5.5 0 0 0-.5.5v9c0 .28.22.5.5.5h13a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-13z"/>
+                  <circle cx="9" cy="12" r="1.2"/>
+                  <circle cx="15" cy="12" r="1.2"/>
+                </svg>
+              </a>
+            </div>
+          </div>
         </div>
 
         <div class="sn-drawer__list scroll-thin">
@@ -891,6 +918,23 @@
       brandAvatar() {
         const info = this.$store.state.webInfo || {}
         return this.$common.isEmpty(info.avatar) ? '' : String(info.avatar).trim()
+      },
+      // 抽屉头部的「一行签名」：优先签名 / 简介，其次站点点位文案（页脚那句话）
+      siteSignature() {
+        const info = this.$store.state.webInfo || {}
+        const text = info.signature || info.introduction || info.footer || ''
+        return this.$common.isEmpty(text) ? '' : String(text).trim()
+      },
+      // 抽屉头部的社交图标：与页脚、侧边个人卡同一批字段
+      siteLinks() {
+        const info = this.$store.state.webInfo || {}
+        return {
+          qq: info.qq || '',
+          github: info.github || '',
+          gitee: info.gitee || '',
+          email: info.email || '',
+          bilibili: info.bilibili || ''
+        }
       },
       // 下拉卡片里代表当前登录用户：优先昵称，没有昵称时回退账号，不能沿用站长名称
       userDisplayName() {
@@ -3147,6 +3191,166 @@
     .nav-avatar:hover :deep(img) {
       transform: none;
     }
+  }
+  /* ===== 抽屉头部按参考站结构重排：封面 + 居中大头像 + 站名 + 一行签名 + 社交图标 =====
+     只改结构与排布，配色 / 玻璃质感沿用本站既有令牌 */
+  .sn-drawer__head {
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .sn-drawer__cover {
+    height: 18vh;
+    min-height: 118px;
+    background-image: url("/images/home-default-bg.webp");
+    background-size: cover;
+    background-position: center;
+  }
+
+  /* 关闭按钮：白色圆形，移到封面右上角 */
+  .sn-drawer__close {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    background: rgba(255, 255, 255, 0.94);
+    color: #0c2340;
+    box-shadow: 0 4px 12px -6px rgba(6, 24, 44, 0.45);
+  }
+
+  .sn-drawer__profile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-top: -43px;
+    padding: 0 20px 14px;
+    text-align: center;
+  }
+
+  /* 头像压在封面与内容的交界处，水平居中 */
+  .sn-drawer__avatar {
+    width: 86px;
+    height: 86px;
+    border: 3px solid var(--sn-drawer-panel-bg);
+    box-shadow: 0 8px 20px -10px rgba(6, 24, 44, 0.5);
+  }
+
+  .sn-drawer__avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+  }
+
+  .sn-drawer__name {
+    margin-top: 8px;
+    font-size: 17px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .sn-drawer__sign {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--sn-muted);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-align: center;
+  }
+
+  .sn-drawer__social {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 26px;
+    margin-top: 8px;
+  }
+
+  .sn-drawer__social a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    color: var(--sn-muted);
+    font-size: 20px;
+    line-height: 1;
+    text-decoration: none;
+    transition: color 160ms var(--sn-ease-std);
+  }
+
+  .sn-drawer__social a:hover {
+    color: var(--sn-item-fg-active);
+  }
+
+  .sn-drawer__social svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+  }
+
+  /* 菜单列表：行高 58、左图标 20、文字 15；当前项整行淡色 8px 圆角 + 右侧小指示 */
+  .sn-drawer__list {
+    padding: 8px 16px;
+    gap: 2px;
+  }
+
+  .sn-drawer__group {
+    gap: 2px;
+  }
+
+  .sn-drawer__item {
+    height: 58px;
+    gap: 12px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 15px;
+  }
+
+  .sn-icon--drawer {
+    width: 20px;
+    height: 20px;
+  }
+
+  .sn-drawer__item.is-active {
+    background: var(--sn-active-bg);
+    border-color: transparent;
+  }
+
+  .sn-drawer__item.is-active::after {
+    content: "";
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    margin-left: 2px;
+    border-radius: 50%;
+    background: var(--sn-item-fg-active);
+  }
+
+  .sn-drawer__item.is-active .sn-drawer__label {
+    font-weight: 600;
+  }
+
+  /* 遮罩：抽屉以外的区域压暗但保持页面可辨（不要纯白 / 纯灰实心层，也不做模糊） */
+  .sn-drawer {
+    background: rgba(9, 19, 33, 0.42);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  :global(html.dark) .sn-drawer {
+    background: rgba(0, 0, 0, 0.56);
   }
 </style>
 
