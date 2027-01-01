@@ -263,9 +263,10 @@
     flex-direction: column;
     box-sizing: border-box;
     width: 100%;
-    /* 卡宽锁定 701：内容栏更宽时也不再铺满（封面尺寸随之稳定在 701×438） */
+    /* 卡宽锁定 701、高度锁定 342（与改动前外框完全一致），内容在框内堆叠 */
     max-width: 701px;
-    min-height: 0;
+    height: 342px;
+    min-height: 342px;
     border-radius: 24px;
     overflow: hidden;
     border: 1px solid var(--sa-border);
@@ -319,8 +320,9 @@
   .recent-post-item-image {
     position: relative;
     order: -1;
+    flex: 0 0 38%;
     width: 100%;
-    aspect-ratio: 16 / 10;
+    height: 38%;
     overflow: hidden;
     min-height: 0;
     background: #0a1220;
@@ -347,11 +349,14 @@
   .recent-post-item-post {
     position: relative;
     z-index: 10;
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    padding: 16px 20px 18px;
+    gap: 4px;
+    padding: 10px 16px 12px;
     min-width: 0;
+    min-height: 0;
   }
 
   .sa-text {
@@ -394,10 +399,10 @@
   .post-title {
     position: relative;
     margin: 0;
-    font-size: 24px;
+    font-size: 17px;
     font-weight: 700;
-    line-height: 1.3;
-    letter-spacing: -0.02em;
+    line-height: 22px;
+    letter-spacing: -0.01em;
     color: var(--sa-ink);
     overflow: hidden;
     display: -webkit-box;
@@ -417,9 +422,9 @@
 
   /* 摘要：14/1.75，最多 4 行 */
   .recent-post-desc {
-    margin: 10px 0 0;
-    font-size: 14px;
-    line-height: 1.7;
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 16px;
     color: var(--sa-ink-2);
     overflow: hidden;
     display: -webkit-box;
@@ -500,10 +505,10 @@
   .sa-metrics {
     display: flex;
     align-items: center;
-    gap: 14px;
-    margin-top: 10px;
+    gap: 12px;
+    margin-top: 2px;
     font-size: 11px;
-    line-height: 16px;
+    line-height: 15px;
     color: var(--sa-muted);
     min-width: 0;
     overflow: hidden;
@@ -535,15 +540,15 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    margin-top: 10px;
+    gap: 6px;
+    margin-top: 2px;
     min-width: 0;
   }
 
   .sa-chips .sa-chip {
     display: inline-flex;
     align-items: center;
-    height: 22px;
+    height: 20px;
     padding: 0 8px;
     border-radius: 7px;
     border: 1px solid rgba(56, 89, 124, 0.12);
@@ -581,12 +586,12 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-top: 20px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(56, 89, 124, 0.08);
+    margin-top: 2px;
+    padding-top: 0;
+    border-top: 0;
     font-family: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
-    font-size: 11px;
-    line-height: 16.5px;
+    font-size: 10.5px;
+    line-height: 14px;
     color: var(--sa-muted);
     min-width: 0;
   }
