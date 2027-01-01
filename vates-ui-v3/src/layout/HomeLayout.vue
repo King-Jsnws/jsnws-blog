@@ -442,7 +442,10 @@
         {label: '分类', href: '/categories', icon: 'folder'},
         {label: '标签', href: '/tags', icon: 'tag'},
         {label: '知识图谱', href: '/graph', icon: 'graph'},
-        {label: '时光归档', href: '/archive', icon: 'archive'}
+        {label: '时光归档', href: '/archive', icon: 'archive'},
+        // 订阅页：站内 /rss 与 /atom（订阅页内容各自读取 /rss.xml、/atom.xml），不直链 xml
+        {label: 'RSS', href: '/rss', icon: 'rss'},
+        {label: 'Atom', href: '/atom', icon: 'atom'}
       ],
     },
     social: {
