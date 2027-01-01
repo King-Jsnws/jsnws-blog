@@ -578,10 +578,13 @@
     float: right;
   }
 
-  /* 右栏默认隐藏，与归档页同一断点：≥1280 才出现第三列 */
+  /* 右栏与归档页同一断点：≥1280 作为第三列并排；窄屏改为正文下方整宽堆叠，
+     与 PC 复用同一批组件，只是宽度响应式变化 */
   .index-side {
-    display: none;
+    display: block;
+    clear: both;
     min-width: 0;
+    margin-top: 24px;
   }
 
   @media screen and (min-width: 1280px) {
@@ -748,6 +751,12 @@
     .signature-wall {
       height: 78vh;
       height: 78dvh;
+    }
+
+    /* 首页右栏卡片与 PC 保持同一圆角：只在首页作用域内覆盖窄屏的 14px 令牌，
+       不影响站内其它页面的卡片 */
+    .page-container {
+      --ui-card-radius: 16px;
     }
   }
 
