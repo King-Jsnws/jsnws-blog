@@ -100,7 +100,7 @@
             </div>
           </div>
 
-          <!-- 右栏：运行时长（+ 在线 chip）+ 四格统计 -->
+          <!-- 右栏：运行时长 + 五格统计（在线并入统计行） -->
           <div class="sf-activity">
             <div class="sf-runtime-row">
               <div v-if="hasSiteStart" class="sf-runtime">
@@ -114,18 +114,19 @@
                   <strong>{{ uptime.seconds }}</strong> 秒
                 </time>
               </div>
-              <!-- 在线：不占统计格，改成运行时长行右侧的小 chip，点击仍打开在线列表 -->
-              <button type="button"
-                      class="stat-online sf-online"
-                      title="点击查看在线列表"
-                      @click="openOnline">
-                <span class="online-dot"></span>
-                <span>在线 {{ onlineCount }}</span>
-              </button>
             </div>
 
-            <!-- 四格统计：等宽、整体贴卡片内缘、格间 1px 竖线 -->
+            <!-- 五格统计：等宽、整体贴卡片内缘、格间 1px 竖线；在线点击仍打开在线列表 -->
             <dl class="sf-traffic">
+              <div class="sf-traffic-cell sf-traffic-cell--online">
+                <button type="button"
+                        class="stat-online sf-online"
+                        title="点击查看在线列表"
+                        @click="openOnline">
+                  <span class="sf-cell-label"><span class="online-dot"></span>在线</span>
+                  <strong class="sf-cell-value">{{ onlineCount }}人</strong>
+                </button>
+              </div>
               <div class="sf-traffic-cell">
                 <dt class="sf-cell-label">今日访客</dt>
                 <dd class="sf-cell-value">{{ displayStat(historyInfo.ip_count_today) }}</dd>
@@ -737,35 +738,40 @@
     transform: none;
   }
 
-  /* 「在线」chip：不占统计格，点击仍打开在线列表 */
+  /* 「在线」并入统计行首格：与其它格同构（标签在上、数字在下），点击仍打开在线列表 */
   .sf-online {
-    display: inline-flex;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    flex: none;
-    height: 26px;
-    padding: 0 10px;
-    border: 1px solid var(--sf-rule);
-    border-radius: var(--radius-pill);
+    justify-content: center;
+    width: 100%;
+    padding: 0;
+    border: 0;
     background: transparent;
     color: var(--sf-muted);
     font-family: inherit;
-    font-size: max(.72rem, 11.5px);
-    font-weight: 550;
-    line-height: 1;
+    font-size: inherit;
+    font-weight: 400;
+    line-height: 18px;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color .18s ease, color .15s ease, border-color .15s ease;
+    transition: color .15s ease;
+  }
+
+  .sf-online .sf-cell-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
   }
 
   .sf-online:hover {
     color: var(--sf-accent);
-    border-color: var(--sf-accent);
   }
 
-  /* ===== 四格统计：等宽、整体贴右内缘、格间 1px 竖线 ===== */
+  /* ===== 五格统计：等宽、整体贴右内缘、格间 1px 竖线 ===== */
   .sf-traffic {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     width: 100%;
     margin: 0;
     font-size: max(.75rem, 12px);
@@ -917,12 +923,13 @@
     }
 
     .sf-traffic {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      /* 五格窄屏排两行：3 + 2，行距与列线保持一致 */
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       row-gap: 10px;
     }
 
-    /* 2×2 时只在同行两格之间留竖线：奇数格（每行首格）去掉左边线 */
-    .sf-traffic-cell:nth-child(odd) {
+    /* 每行首格去掉左边线（第 1、4 格） */
+    .sf-traffic-cell:nth-child(3n + 1) {
       border-left: 0;
     }
 
