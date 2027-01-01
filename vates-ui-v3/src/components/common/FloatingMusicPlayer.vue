@@ -450,11 +450,12 @@
         return this.formatTime(this.currentTime)
       },
 
-      // 胶囊副行只显示「歌名 / 歌手」：暂停显示歌名，播放显示歌手，任何状态都不出现时间
+      // 胶囊副行只显示「歌名 / 歌手」：暂停固定歌名，播放固定歌手；
+      // 播放态 artist 缺失时用「未知歌手」兜底，绝不退回歌名（否则与标题重复）
       capsuleSubText() {
         const track = this.track || {}
         if (this.playing) {
-          return track.artist || track.title || ''
+          return track.artist || '未知歌手'
         }
         return track.title || ''
       },
@@ -1904,67 +1905,8 @@
     transform: translateY(-10px);
   }
 
-  @media (max-width: 639px) {
-    /* 窄屏（≤639）只留封面 36 + 展开箭头 24×28：文字列整列隐藏，胶囊固定 82×50 */
-    .bgm-capsule,
-    .bgm-capsule.is-playing {
-      width: 82px;
-      min-width: 82px;
-      height: 50px;
-    }
-
-    .bgm-capsule__row {
-      justify-content: space-between;
-      gap: 6px;
-      padding: 6px;
-    }
-
-    .bgm-capsule__meta {
-      display: none;
-    }
-
-    .bgm-capsule__actions {
-      display: flex;
-      /* 竖排两枚小图标（展开面板 / 收起），在 82×50 内不挤压封面 */
-      flex-direction: column;
-      gap: 0;
-      padding-left: 4px;
-      border-left: 1px solid var(--bgm-divider);
-    }
-
-    /* 手机上也要能收起：不再隐藏，只把图标缩到 22×18 */
-    .bgm-capsule__actions .bgm-capsule__collapse {
-      display: flex;
-    }
-
-    .bgm-capsule__icon-btn {
-      width: 22px;
-      height: 18px;
-      border-radius: 7px;
-    }
-
-    .bgm-capsule__icon-btn svg {
-      width: 12px;
-      height: 12px;
-    }
-
-    /* 收起态固定 78×50 正圆，与播放状态无关 */
-    .bgm-capsule.is-puck {
-      width: 78px;
-      min-width: 78px;
-      height: 50px;
-    }
-
-    .bgm-capsule.is-puck .bgm-capsule__meta {
-      display: none;
-    }
-
-    .bgm-capsule.is-puck .bgm-capsule__row {
-      justify-content: center;
-      gap: 4px;
-      padding: 6px;
-    }
-  }
+  /* ≤639 与桌面同构：封面、标题、副行、播放态时间、展开/收起全部保留，
+     只有锚点改成 right 12 / bottom 86（见上方媒体查询），尺寸随桌面 193/223/78 × 54 */
 
   /* —— 展开面板 —— */
   .bgm-deck {
