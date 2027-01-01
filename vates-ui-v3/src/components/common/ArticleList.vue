@@ -25,26 +25,29 @@
             <span class="feature-card__hash" aria-hidden="true">#</span>{{ summaryOf(article) }}
           </p>
 
-          <!-- 3. 数据行：热度 / 评论 / 点赞 -->
+          <!-- 3. 数据行：阅读（眼睛）/ 评论 / 点赞，三个图标同一套线性风格 14px -->
           <div class="feature-card__stats">
-            <span class="stat" :title="(article.viewCount || 0) + ' 热度'">
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
-                <path d="M12 2c.6 3.2-.5 4.8-2 6.4C8.3 10.2 6.5 12 6.5 15a5.5 5.5 0 0 0 11 0c0-2.3-1-3.8-2.2-5.2-.7-.8-1.4-1.6-1.8-2.6-1.2 1-1.6 2.2-1.5 3.4-1-.7-1.6-1.8-1.7-3.1C10 5.5 11 3.4 12 2z"></path>
+            <span class="stat" :title="(article.viewCount || 0) + ' 阅读'">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2.2 12S6 5.6 12 5.6 21.8 12 21.8 12 18 18.4 12 18.4 2.2 12 2.2 12z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
               </svg>
               <b>{{ article.viewCount || 0 }}</b>
-              <em>热度</em>
+              <em>阅读</em>
             </span>
             <span class="stat" :title="(article.commentCount || 0) + ' 条评论'">
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor"
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
                    stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12a8 8 0 0 1-8 8H8l-4 3v-6.4A8 8 0 0 1 13 4a8 8 0 0 1 8 8z"></path>
+                <path d="M20.6 11.6a7.6 7.6 0 0 1-8 7.6H9l-4.4 2.6v-4.2a7.6 7.6 0 0 1-1.2-4.2 7.6 7.6 0 0 1 8-7.6 7.6 7.6 0 0 1 9.2 5.8z"></path>
               </svg>
               <b>{{ article.commentCount || 0 }}</b>
               <em>条评论</em>
             </span>
-            <span class="stat stat--like" :title="(article.likeCount || 0) + ' 点赞'">
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
-                <path d="M12 20.4 4.6 13a4.6 4.6 0 0 1 6.5-6.5l.9.9.9-.9A4.6 4.6 0 0 1 19.4 13z"></path>
+            <span class="stat" :title="(article.likeCount || 0) + ' 点赞'">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20.2 4.9 13a4.5 4.5 0 0 1 6.3-6.4l.8.8.8-.8A4.5 4.5 0 0 1 19.1 13z"></path>
               </svg>
               <b>{{ article.likeCount || 0 }}</b>
               <em>点赞</em>
@@ -600,12 +603,9 @@
     white-space: nowrap;
   }
 
-  .feature-card__stats .stat:first-child svg {
-    color: #ef4444;
-  }
-
-  .feature-card__stats .stat--like svg {
-    color: #f43f5e;
+  .feature-card__stats .stat svg {
+    flex: 0 0 auto;
+    color: var(--fg-muted);
   }
 
   .feature-card__stats b {
