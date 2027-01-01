@@ -187,14 +187,14 @@
   .recent-post-container {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
     /* 容器查询：按卡片实际可用宽度决定是否上下堆叠 */
     container-type: inline-size;
   }
 
   .sa-tilt {
     width: 100%;
-    border-radius: 24px;
+    border-radius: 18px;
     transition: transform 0.14s ease-out;
   }
 
@@ -211,12 +211,12 @@
     position: relative;
     display: grid;
     /* 文 41.67% : 图 58.33%（5:7），图在右 */
-    grid-template-columns: 1fr min(50%, 533px);
+    grid-template-columns: 1fr min(46.3%, 533px);
     box-sizing: border-box;
     width: 100%;
-    height: 300px;
-    min-height: 300px;
-    border-radius: 16px;
+    height: 367.3px;
+    min-height: 367.3px;
+    border-radius: 18px;
     padding: 0;
     overflow: hidden;
     border: 1px solid var(--sa-border);
@@ -298,7 +298,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 24px 32px;
+    padding: 4px 17.28px 14.4px;
     min-width: 0;
   }
 
@@ -343,9 +343,9 @@
     position: relative;
     margin: 12px 0 0;
     padding-left: 0;
-    font-size: 20px;
+    font-size: 17.2px;
     font-weight: 700;
-    line-height: 1.4;
+    line-height: 24.6px;
     letter-spacing: -0.01em;
     color: var(--sa-ink);
     overflow: hidden;
@@ -368,8 +368,8 @@
   /* 摘要：14/1.75，最多 4 行 */
   .recent-post-desc {
     margin: 12px 0 0;
-    font-size: 16px;
-    line-height: 1.7;
+    font-size: 14px;
+    line-height: 24.08px;
     margin-top: 8px;
     color: var(--sa-ink-2);
     overflow: hidden;
@@ -497,6 +497,7 @@
   @container (max-width: 559px) {
     .recent-post-item {
       grid-template-columns: 1fr;
+      height: auto;
       min-height: 0;
     }
 
@@ -520,6 +521,7 @@
   @media (max-width: 767px) {
     .recent-post-item {
       grid-template-columns: 1fr;
+      height: auto;
       min-height: 0;
     }
 
