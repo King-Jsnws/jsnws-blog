@@ -3363,14 +3363,17 @@
     background: rgba(0, 0, 0, 0.56);
   }
 
-  /* 底部：整块上移后按比例收紧间距，再补一条贴底的站点标识条 */
+  /* 底部标识条：三行按钮的相对间距保持原样，整块随列表收缩自然上移 */
   .sn-drawer__foot {
-    gap: 8px;
-    padding: 10px 16px calc(8px + env(safe-area-inset-bottom, 0px));
+    gap: 10px;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
   }
 
   .sn-drawer__badge {
     flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: 8px;
