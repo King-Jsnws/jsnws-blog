@@ -758,20 +758,6 @@
     .page-container {
       --ui-card-radius: 16px;
     }
-
-    /* 窄屏堆叠顺序：文章 → 左侧栏（资料卡在最前）→ 右栏（站点统计 / 站点信息 / 日历）
-       问候卡已在窄屏隐藏，资料卡落在这个位置 */
-    .page-container .recent-posts {
-      order: 1;
-    }
-
-    .page-container .aside-content {
-      order: 2;
-    }
-
-    .page-container .index-side {
-      order: 3;
-    }
   }
 
   @media screen and (max-width: 768px) {
