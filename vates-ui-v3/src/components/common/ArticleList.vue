@@ -14,9 +14,8 @@
                @keydown.space.prevent="openArticle(article)">
         <!-- 文字区 52%（右）：标题 / 摘要 / 数据行 / 标签行 / 底部信息行，按线上原卡结构 -->
         <div class="feature-card__body">
-          <!-- 1. 标题：左侧蓝色 accent 竖条 + 2 行封顶加粗 -->
+          <!-- 1. 标题：纯文字，2 行封顶加粗（不加竖线/横线装饰） -->
           <h3 class="feature-card__title">
-            <span class="feature-card__accent" aria-hidden="true"></span>
             <span class="feature-card__title-text">{{ titleOf(article) }}</span>
           </h3>
 
@@ -521,11 +520,10 @@
     min-height: 0;
   }
 
-  /* 1. 标题：左侧蓝色 accent 竖条，2 行封顶 */
+  /* 1. 标题：纯文字，2 行封顶 */
   .feature-card__title {
     position: relative;
     margin: 0;
-    padding-left: 11px;
     font-size: 15.5px;
     line-height: 20px;
     font-weight: 700;
@@ -533,20 +531,6 @@
     color: var(--fg-primary);
     transition: color 0.3s;
     min-width: 0;
-  }
-
-  .feature-card__accent {
-    position: absolute;
-    left: 0;
-    top: 2px;
-    bottom: 2px;
-    width: 3px;
-    border-radius: 2px;
-    background: linear-gradient(180deg, #38bdf8, #0284c7);
-  }
-
-  html.dark .feature-card__accent {
-    background: linear-gradient(180deg, #7dd3fc, #0ea5e9);
   }
 
   .feature-card__title-text {
