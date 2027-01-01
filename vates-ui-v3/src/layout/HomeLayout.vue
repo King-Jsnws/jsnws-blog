@@ -2855,10 +2855,13 @@
   }
 
   .sn-drawer__sub {
+    /* 子项改为一行一个的垂直排列；左侧缩进对齐父项文字起点（12 内边距 + 20 图标 + 12 间距 = 44） */
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
     gap: 6px;
-    padding: 2px 4px 4px 26px;
+    padding: 2px 4px 4px 44px;
   }
 
   .sn-drawer__sublink {
