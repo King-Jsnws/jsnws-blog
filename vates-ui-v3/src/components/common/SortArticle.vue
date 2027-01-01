@@ -1,77 +1,97 @@
 <template>
   <div v-if="!$common.isEmpty(articleList)" class="recent-post-container">
-    <div class="recent-post-item"
+    <!-- 外层只负责 3D 倾斜，卡片本体用 translate 上浮，两层互不干扰 -->
+    <div class="sa-tilt"
          v-for="(article, index) in articleList"
          :key="index"
-         @click="$router.push({path: `/article/${article.slug || article.id}`})">
-      <!-- 封面 -->
-      <div class="recent-post-item-image">
-        <el-image class="my-el-image"
-                  lazy
-                  :src="article.articleCover"
-                  fit="cover">
-          <template #error>
-            <div class="image-slot myCenter" style="background-color: var(--lightGreen)">
-              <div class="error-text">
-                <div>遇事不决，可问春风</div>
+         @mousemove="handleTilt"
+         @mouseleave="resetTilt">
+      <article class="recent-post-item"
+               role="link"
+               tabindex="0"
+               @click="$router.push({path: `/article/${article.slug || article.id}`})"
+               @keydown.enter.prevent="$router.push({path: `/article/${article.slug || article.id}`})">
+        <!-- 文字区 41.67%（左） -->
+        <div class="recent-post-item-post">
+          <div class="sa-text">
+            <!-- 元信息：置顶徽标 + 分类/标签（11 等宽） -->
+            <div class="post-meta">
+              <span v-if="article.isTop" class="pinned-btn">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                  <path d="m6.5 22l-1-1v-4H2v-2l1.5-2.65V10H2V8h9v2H9.5v2.35L11 15v2H7.5v4zm5.5-2v-2h8V6H2q0-.825.588-1.412T4 4h16q.825 0 1.413.588T22 6v12q0 .825-.587 1.413T20 20z"></path>
+                </svg>
+                <span>置顶</span>
+              </span>
+              <MetaChips :sort="article.sort" :labels="tagsOf(article)"></MetaChips>
+            </div>
+
+            <div class="post-title" :title="article.articleTitle">{{ article.articleTitle }}</div>
+
+            <div class="recent-post-desc">{{ summaryOf(article) }}</div>
+          </div>
+
+          <div class="post-stats">
+            <div class="sa-stats-left">
+              <div class="stat-item">
+                <span class="stat-icon">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                    <path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V2zm12 7H5v11h14V9zM7 11h4v4H7v-4z"></path>
+                  </svg>
+                </span>
+                <span class="stat-text">{{ article.createTime }}</span>
+              </div>
+              <span class="stat-divider">|</span>
+              <div class="stat-item">
+                <span class="stat-icon">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                    <path d="M4 18a1 1 0 1 1 0-2h10a1 1 0 1 1 0 2H4zm0-5a1 1 0 1 1 0-2h16a1 1 0 1 1 0 2H4zm0-5a1 1 0 1 1 0-2h16a1 1 0 1 1 0 2H4z"></path>
+                  </svg>
+                </span>
+                <span class="stat-text">{{ wordCount(article) }} 字</span>
+              </div>
+              <span class="stat-divider">|</span>
+              <div class="stat-item">
+                <span class="stat-icon">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6V7a1 1 0 0 0-2 0v6a1 1 0 0 0 .3.7l3.3 3.3a1 1 0 0 0 1.4-1.4L13 12.6z"></path>
+                  </svg>
+                </span>
+                <span class="stat-text">{{ readMinutes(article) }} 分钟</span>
               </div>
             </div>
-          </template>
-        </el-image>
-        <div class="transformCenter hasVideo" v-if="article.hasVideo">
-          <svg viewBox="0 0 1024 1024" width="54" height="54">
-            <path
-              d="M514 114.3c-219.9 0-398.9 178.9-398.9 398.9 0.1 219.9 179 398.8 398.9 398.8 219.9 0 398.8-178.9 398.8-398.8S733.9 114.3 514 114.3z m173 421.9L437.1 680.5c-17.7 10.2-39.8-2.6-39.8-23V368.9c0-20.4 22.1-33.2 39.8-23L687 490.2c17.7 10.2 17.7 35.8 0 46z"
-              fill="#0C0C0C"></path>
-          </svg>
+            <span class="sa-readmore">
+              <span>阅读全文</span>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17L17 7M8 7h9v9"></path>
+              </svg>
+            </span>
+          </div>
         </div>
-      </div>
-      <div class="recent-post-item-post">
-        <div class="post-title" :title="article.articleTitle">{{ article.articleTitle }}</div>
-        <!-- 元信息：分类 + 标签 -->
-        <div class="post-meta">
-          <!-- 置顶徽标 -->
-          <div class="pinned-btn" v-if="article.isTop">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-              <path d="m6.5 22l-1-1v-4H2v-2l1.5-2.65V10H2V8h9v2H9.5v2.35L11 15v2H7.5v4zm5.5-2v-2h8V6H2q0-.825.588-1.412T4 4h16q.825 0 1.413.588T22 6v12q0 .825-.587 1.413T20 20z"></path>
+
+        <!-- 封面区 58.33%（右）：单张封面 -->
+        <div class="recent-post-item-image">
+          <el-image class="my-el-image"
+                    lazy
+                    :src="article.articleCover"
+                    fit="cover">
+            <template #error>
+              <div class="image-slot myCenter" style="background-color: var(--lightGreen)">
+                <div class="error-text">
+                  <div>遇事不决，可问春风</div>
+                </div>
+              </div>
+            </template>
+          </el-image>
+          <div class="transformCenter hasVideo" v-if="article.hasVideo">
+            <svg viewBox="0 0 1024 1024" width="54" height="54">
+              <path
+                d="M514 114.3c-219.9 0-398.9 178.9-398.9 398.9 0.1 219.9 179 398.8 398.9 398.8 219.9 0 398.8-178.9 398.8-398.8S733.9 114.3 514 114.3z m173 421.9L437.1 680.5c-17.7 10.2-39.8-2.6-39.8-23V368.9c0-20.4 22.1-33.2 39.8-23L687 490.2c17.7 10.2 17.7 35.8 0 46z"
+                fill="#0C0C0C"></path>
             </svg>
-            <span>置顶</span>
-          </div>
-          <MetaChips :sort="article.sort"
-                     :labels="tagsOf(article)" />
-        </div>
-        <!-- 摘要 -->
-        <div class="recent-post-desc">{{ article.articleContent }}</div>
-        <!-- 底部统计：日期 / 字数 / 阅读时长 -->
-        <div class="post-stats">
-          <div class="stat-item">
-            <span class="stat-icon">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
-                <path d="M5 22a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1V3a1 1 0 0 1 2 0v1h8V3a1 1 0 0 1 2 0v1h1a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5zm0-2h14V10H5v10zm0-12h14V6H5v2z"></path>
-              </svg>
-            </span>
-            <span class="stat-text">{{ article.createTime }}</span>
-          </div>
-          <span class="stat-divider">|</span>
-          <div class="stat-item">
-            <span class="stat-icon">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
-                <path d="M4 18a1 1 0 1 1 0-2h10a1 1 0 1 1 0 2H4zm0-5a1 1 0 1 1 0-2h16a1 1 0 1 1 0 2H4zm0-5a1 1 0 1 1 0-2h16a1 1 0 1 1 0 2H4z"></path>
-              </svg>
-            </span>
-            <span class="stat-text">{{ wordCount(article) }} 字</span>
-          </div>
-          <span class="stat-divider">|</span>
-          <div class="stat-item">
-            <span class="stat-icon">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
-                <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6V7a1 1 0 0 0-2 0v6a1 1 0 0 0 .3.7l3.3 3.3a1 1 0 0 0 1.4-1.4L13 12.6z"></path>
-              </svg>
-            </span>
-            <span class="stat-text">{{ readMinutes(article) }} 分钟</span>
           </div>
         </div>
-      </div>
+      </article>
     </div>
   </div>
 </template>
@@ -88,6 +108,20 @@
         type: Array
       }
     },
+    data() {
+      return {
+        // 触屏 / 降级动效设备不绑定 3D 倾斜
+        tiltEnabled: false
+      };
+    },
+    mounted() {
+      if (typeof window === "undefined" || !window.matchMedia) {
+        return;
+      }
+      const hover = window.matchMedia("(hover: hover)").matches;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      this.tiltEnabled = hover && !reduce;
+    },
     methods: {
       /** 文章标签列表：后端当前一篇文章一个标签，兼容将来多标签返回 */
       tagsOf(article) {
@@ -95,6 +129,20 @@
           return article.labels;
         }
         return article.label ? [article.label] : [];
+      },
+      /** 摘要：优先 articleSummary，缺失时退回正文去掉 markdown 符号 */
+      summaryOf(article) {
+        const summary = String(article.articleSummary || '').trim();
+        if (summary) {
+          return summary;
+        }
+        return String(article.articleContent || '')
+          .replace(/```[\s\S]*?```/g, ' ')
+          .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+          .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+          .replace(/[#>*`_~|]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
       },
       /** 粗略统计正文字数（去掉 markdown 符号与空白） */
       wordCount(article) {
@@ -109,6 +157,26 @@
       /** 按每分钟 400 字估算阅读时长，最少 1 分钟 */
       readMinutes(article) {
         return Math.max(1, Math.ceil(this.wordCount(article) / 400));
+      },
+      /** 鼠标跟随倾斜：perspective 1100px + ±2.4deg + 0.14s ease-out */
+      handleTilt(event) {
+        if (!this.tiltEnabled) {
+          return;
+        }
+        const el = event.currentTarget;
+        const rect = el.getBoundingClientRect();
+        if (!rect.width || !rect.height) {
+          return;
+        }
+        const px = (event.clientX - rect.left) / rect.width - 0.5;
+        const py = (event.clientY - rect.top) / rect.height - 0.5;
+        el.style.transform =
+          "perspective(1100px) rotateX(" + (-py * 4.8).toFixed(2) + "deg) rotateY(" + (px * 4.8).toFixed(2) + "deg)";
+      },
+      resetTilt(event) {
+        if (event && event.currentTarget) {
+          event.currentTarget.style.transform = "";
+        }
       }
     }
   }
@@ -118,36 +186,90 @@
 
   .recent-post-container {
     display: flex;
-    flex-wrap: wrap;
-    /* 用 gap 控制卡片间距，不再用负外边距把容器撑得比父级宽 */
+    flex-direction: column;
     gap: 20px;
+    /* 容器查询：按卡片实际可用宽度决定是否上下堆叠 */
+    container-type: inline-size;
   }
 
+  .sa-tilt {
+    width: 100%;
+    border-radius: 24px;
+    transition: transform 0.14s ease-out;
+  }
+
+  /* ---------- 卡片盒：一条一整行，宽度 = 内容栏宽 ---------- */
   .recent-post-item {
-    display: flex;
-    flex-direction: column;
-    /* 三列：扣掉两条 20px 间距；border-box 让 1px 边框算在宽度内 */
+    --sa-ink: #0c2340;
+    --sa-ink-2: #35587c;
+    --sa-muted: #5a7fa3;
+    --sa-bg: rgba(255, 255, 255, 0.76);
+    --sa-border: rgba(255, 255, 255, 0.8);
+    /* 四层阴影：外投影 + 外近景 + 内上高光 + 内下描边 */
+    --sa-shadow: 0 24px 60px -20px rgba(12, 74, 110, 0.2), 0 2px 10px -2px rgba(14, 116, 198, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(186, 230, 253, 0.34);
+    position: relative;
+    display: grid;
+    /* 文 41.67% : 图 58.33%（5:7），图在右 */
+    grid-template-columns: 41.6667% 58.3333%;
     box-sizing: border-box;
-    width: calc((100% - 40px) / 3);
-    border-radius: var(--radius-md);
+    width: 100%;
+    min-height: 342px;
+    border-radius: 24px;
     overflow: hidden;
-    background: var(--background);
-    border: 1px solid var(--maxLightGray);
+    border: 1px solid var(--sa-border);
+    background: var(--sa-bg);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    backdrop-filter: blur(14px) saturate(150%);
+    box-shadow: var(--sa-shadow);
+    color: var(--sa-ink);
     cursor: pointer;
     user-select: none;
-    transition: transform 0.3s, box-shadow 0.3s;
+    transition: translate 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    /* 入场：挂载时掀开一次，1.85s，forwards；DOM 不重建就不会重播 */
+    animation: saUnfold 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  html.dark .recent-post-item {
+    --sa-ink: #ecf7ff;
+    --sa-ink-2: #b6d6f2;
+    --sa-muted: #7da3c8;
+    --sa-bg: rgba(10, 23, 48, 0.7);
+    --sa-border: rgba(147, 215, 255, 0.2);
+    --sa-shadow: 0 28px 68px -18px rgba(2, 8, 23, 0.74), 0 2px 10px -2px rgba(2, 8, 23, 0.4),
+      inset 0 1px 0 rgba(224, 242, 254, 0.3), inset 0 -1px 0 rgba(56, 189, 248, 0.12);
+  }
+
+  /* 右上斜向高光 */
+  .recent-post-item::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(225deg, rgba(255, 255, 255, 0.44), rgba(255, 255, 255, 0.07) 26%, transparent 54%, rgba(125, 211, 252, 0.08));
+  }
+
+  html.dark .recent-post-item::after {
+    background: linear-gradient(225deg, rgba(224, 242, 254, 0.15), rgba(56, 189, 248, 0.04) 28%, transparent 56%, rgba(244, 114, 182, 0.05));
   }
 
   .recent-post-item:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.1);
+    translate: 0 -4px;
+    border-color: rgba(125, 211, 252, 0.8);
   }
 
+  html.dark .recent-post-item:hover {
+    border-color: rgba(125, 211, 252, 0.45);
+  }
+
+  /* ---------- 封面区（右，58.33%） ---------- */
   .recent-post-item-image {
-    width: 100%;
-    aspect-ratio: 16 / 9;
     position: relative;
     overflow: hidden;
+    min-height: 340px;
+    background: #0a1220;
   }
 
   .recent-post-item-image :deep(.el-image) {
@@ -160,116 +282,192 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 1s;
+    transition: transform 0.7s cubic-bezier(0, 0, 0.2, 1);
   }
 
-  .recent-post-item-image :deep(.el-image__inner):hover {
-    transform: scale(1.08);
+  .recent-post-item:hover .recent-post-item-image :deep(.el-image__inner) {
+    transform: scale(1.04);
   }
 
+  /* ---------- 文字区（左，41.67%） ---------- */
   .recent-post-item-post {
+    position: relative;
+    z-index: 10;
     display: flex;
     flex-direction: column;
-    flex: 1;
-    padding: 14px 16px 16px;
+    justify-content: space-between;
+    padding: 36px;
+    min-width: 0;
   }
 
-  /* 标题：左侧主题色竖条 */
+  .sa-text {
+    min-width: 0;
+  }
+
+  /* 元信息：分类 + 标签，11 等宽 */
+  .post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    font-family: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 16.5px;
+    letter-spacing: 0.66px;
+    color: var(--sa-muted);
+  }
+
+  /* 置顶徽标 */
+  .pinned-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 11px;
+    line-height: 16.5px;
+    font-weight: 700;
+    background: rgba(14, 165, 233, 0.12);
+    color: #0b74b8;
+  }
+
+  html.dark .pinned-btn {
+    background: rgba(34, 211, 238, 0.16);
+    color: #a5f3fc;
+  }
+
+  /* 标题：26/700 */
   .post-title {
     position: relative;
+    margin: 12px 0 0;
     padding-left: 12px;
-    font-size: var(--text-md);
+    font-size: 26px;
     font-weight: 700;
-    line-height: var(--leading-md);
-    color: var(--fontColor);
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    color: var(--sa-ink);
     overflow: hidden;
-    text-overflow: ellipsis;
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
+    word-break: break-word;
+    transition: color 0.3s;
   }
 
   .post-title::before {
     content: '';
     position: absolute;
     left: 0;
-    top: 4px;
+    top: 6px;
     width: 4px;
-    height: 17px;
-    border-radius: var(--radius-sm);
+    height: 20px;
+    border-radius: 3px;
     background: var(--themeBackground);
   }
 
-  /* 元信息：分类 + 标签，图标 + 灰色链接，标签间用 / 分隔 */
-  .post-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 16px;
-    margin: 10px 0;
-    font-size: var(--text-sm);
-    line-height: var(--leading-sm);
-    color: var(--greyFont);
+  .recent-post-item:hover .post-title {
+    color: oklch(0.588 0.158 241.966);
   }
 
-  /* 置顶徽标：与分类/标签图标方块同高 */
-  .pinned-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 8px;
-    border-radius: var(--radius-sm);
-    font-size: var(--text-sm);
-    line-height: var(--leading-sm);
-    font-weight: 700;
-    line-height: 20px;
-    background: var(--maxLightGray);
-    color: var(--textBlue);
+  html.dark .recent-post-item:hover .post-title {
+    color: oklch(0.828 0.111 230.318);
   }
 
+  /* 摘要：14/1.75，最多 4 行 */
   .recent-post-desc {
-    font-size: var(--text-sm);
-    line-height: var(--leading-sm);
-    color: var(--greyFontColor);
+    margin: 12px 0 0;
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--sa-ink-2);
     overflow: hidden;
-    text-overflow: ellipsis;
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 4;
     -webkit-box-orient: vertical;
-    flex: 1;
+    word-break: break-word;
   }
 
-  /* 底部统计：图标方块 + 文字，竖线分隔 */
+  /* 底部元信息：日期 / 字数 / 时长 + 阅读全文箭头 */
   .post-stats {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(56, 89, 124, 0.08);
+    font-family: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 16.5px;
+    color: var(--sa-muted);
+    min-width: 0;
+  }
+
+  html.dark .post-stats {
+    border-top-color: rgba(186, 230, 253, 0.1);
+  }
+
+  .sa-stats-left {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    margin-top: 14px;
-    font-size: var(--text-xs);
-    line-height: var(--leading-xs);
-    color: var(--greyFontColor);
+    min-width: 0;
   }
 
   .stat-item {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    min-width: 0;
   }
 
   .stat-icon {
-    width: 20px;
-    height: 20px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--radius-sm);
-    background: var(--maxLightGray);
-    color: var(--greyFont);
+    width: 16px;
+    height: 16px;
+    color: var(--sa-muted);
   }
 
   .stat-divider {
-    color: var(--lightGray);
+    opacity: 0.4;
+  }
+
+  .stat-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sa-readmore {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    font-family: var(--font-sans, system-ui);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    color: oklch(0.5 0.134 242.749);
+    white-space: nowrap;
+    transition: transform 0.3s;
+  }
+
+  html.dark .sa-readmore {
+    color: oklch(0.828 0.111 230.318);
+  }
+
+  .recent-post-item:hover .sa-readmore {
+    transform: translateX(2px);
+  }
+
+  .sa-readmore svg {
+    transition: transform 0.3s;
+  }
+
+  .recent-post-item:hover .sa-readmore svg {
+    transform: translate(2px, -2px);
   }
 
   .error-text {
@@ -285,15 +483,90 @@
     border-radius: var(--radius-lg);
   }
 
-  @media screen and (max-width: 1400px) {
-    .recent-post-item {
-      width: calc((100% - 20px) / 2);
+  /* ---------- 入场：掀开一次（1.85s，forwards，不重播） ---------- */
+  @keyframes saUnfold {
+    0% {
+      clip-path: inset(0 0 100% 0);
+      opacity: 0;
+    }
+
+    14% {
+      opacity: 1;
+    }
+
+    100% {
+      clip-path: inset(0 0 0 0);
+      opacity: 1;
     }
   }
 
-  @media screen and (max-width: 600px) {
+  /* ---------- 响应式：容器不足 560 才上下堆叠（图在上） ---------- */
+  @container (max-width: 559px) {
     .recent-post-item {
-      width: 100%;
+      grid-template-columns: 1fr;
+      min-height: 0;
+    }
+
+    .recent-post-item-image {
+      order: -1;
+      aspect-ratio: 16 / 10;
+      min-height: 0;
+    }
+
+    .recent-post-item-post {
+      padding: 24px;
+    }
+
+    .post-title {
+      font-size: 20px;
+      line-height: 1.3;
+    }
+  }
+
+  /* 不支持容器查询的浏览器：退回视口断点 */
+  @media (max-width: 767px) {
+    .recent-post-item {
+      grid-template-columns: 1fr;
+      min-height: 0;
+    }
+
+    .recent-post-item-image {
+      order: -1;
+      aspect-ratio: 16 / 10;
+      min-height: 0;
+    }
+
+    .recent-post-item-post {
+      padding: 24px;
+    }
+
+    .post-title {
+      font-size: 20px;
+      line-height: 1.3;
+    }
+  }
+
+  /* ---------- 降级 ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    .recent-post-item,
+    .sa-tilt,
+    .post-title,
+    .sa-readmore,
+    .sa-readmore svg,
+    .recent-post-item-image :deep(.el-image__inner) {
+      transition: none !important;
+    }
+
+    .recent-post-item {
+      animation: none;
+    }
+
+    .recent-post-item:hover {
+      translate: none;
+    }
+
+    .recent-post-item:hover .recent-post-item-image :deep(.el-image__inner) {
+      transform: none;
     }
   }
 
