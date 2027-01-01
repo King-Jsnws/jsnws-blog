@@ -125,60 +125,63 @@
             </div>
           </div>
         </div>
+      <!-- 卡内分隔线（参考站 820×16 的那条） -->
+      <div class="sf-rule"></div>
+
+        <!-- 卡片下方：技术栈徽章 + 署名 -->
+        <div class="sf-stack">
+          <span class="sf-badge" style="--brand:#42b883">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h4l6 10 6-10h4L12 22z" fill="currentColor"/></svg>
+            <span>Vue 3</span>
+          </span>
+          <span class="sf-badge" style="--brand:#409eff">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
+              <circle cx="12" cy="12" r="2.6" fill="currentColor"/>
+            </svg>
+            <span>Element Plus</span>
+          </span>
+          <span class="sf-badge" style="--brand:#6db33f">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 7a9 9 0 1 0 1 8" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round"/>
+            </svg>
+            <span>Spring Boot</span>
+          </span>
+          <span class="sf-badge" style="--brand:#00758f">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <ellipse cx="12" cy="6" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6" fill="none" stroke="currentColor"
+                    stroke-width="1.8"/>
+            </svg>
+            <span>MySQL</span>
+          </span>
+          <span class="sf-powered">Powered by Vue 3 &amp; Spring Boot</span>
+        </div>
+
+        <!-- 卡片下方：版权 + 备案 -->
+        <div class="sf-legal">
+          <span class="sf-copy">© {{ currentYear }} {{ siteOwner }} · All Rights Reserved.</span>
+          <div v-if="hasRecord" class="sf-records">
+            <a v-if="$store.state.sysConfig.beian"
+               :href="$store.state.sysConfig.beianUrl || 'http://beian.miit.gov.cn/'"
+               target="_blank" rel="noopener">
+              <img class="beian-icon" src="/images/beian-icp.png" width="16" height="16" alt="">
+              <span>{{ $store.state.sysConfig.beian }}</span>
+            </a>
+            <a v-if="$store.state.sysConfig.policeBeian"
+               :href="$store.state.sysConfig.policeBeianUrl || 'https://beian.mps.gov.cn/'"
+               target="_blank" rel="noopener">
+              <svg class="beian-icon beian-icon--police" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 2l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V5z" fill="#1f5fa8"/>
+                <path d="M12 7l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z" fill="#fff"/>
+              </svg>
+              <span>{{ $store.state.sysConfig.policeBeian }}</span>
+            </a>
+          </div>
+        </div>
       </footer>
 
-      <!-- 卡片下方：技术栈徽章 + 署名 -->
-      <div class="sf-stack">
-        <span class="sf-badge" style="--brand:#42b883">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h4l6 10 6-10h4L12 22z" fill="currentColor"/></svg>
-          <span>Vue 3</span>
-        </span>
-        <span class="sf-badge" style="--brand:#409eff">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
-            <circle cx="12" cy="12" r="2.6" fill="currentColor"/>
-          </svg>
-          <span>Element Plus</span>
-        </span>
-        <span class="sf-badge" style="--brand:#6db33f">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20 7a9 9 0 1 0 1 8" fill="none" stroke="currentColor" stroke-width="2.2"
-                  stroke-linecap="round"/>
-          </svg>
-          <span>Spring Boot</span>
-        </span>
-        <span class="sf-badge" style="--brand:#00758f">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <ellipse cx="12" cy="6" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
-            <path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6" fill="none" stroke="currentColor"
-                  stroke-width="1.8"/>
-          </svg>
-          <span>MySQL</span>
-        </span>
-        <span class="sf-powered">Powered by Vue 3 &amp; Spring Boot</span>
-      </div>
-
-      <!-- 卡片下方：版权 + 备案 -->
-      <div class="sf-legal">
-        <span class="sf-copy">© {{ currentYear }} {{ siteOwner }} · All Rights Reserved.</span>
-        <div v-if="hasRecord" class="sf-records">
-          <a v-if="$store.state.sysConfig.beian"
-             :href="$store.state.sysConfig.beianUrl || 'http://beian.miit.gov.cn/'"
-             target="_blank" rel="noopener">
-            <img class="beian-icon" src="/images/beian-icp.png" width="16" height="16" alt="">
-            <span>{{ $store.state.sysConfig.beian }}</span>
-          </a>
-          <a v-if="$store.state.sysConfig.policeBeian"
-             :href="$store.state.sysConfig.policeBeianUrl || 'https://beian.mps.gov.cn/'"
-             target="_blank" rel="noopener">
-            <svg class="beian-icon beian-icon--police" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 2l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V5z" fill="#1f5fa8"/>
-              <path d="M12 7l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z" fill="#fff"/>
-            </svg>
-            <span>{{ $store.state.sysConfig.policeBeian }}</span>
-          </a>
-        </div>
-      </div>
     </div>
 
     <!-- 在线列表弹窗：昵称 / 角色 / 省份 / 在线时长 -->
@@ -1293,6 +1296,13 @@
       animation: none;
     }
   }
+  /* 卡内分隔线 + 卡内技术栈/版权，与上方两栏留出节奏间距 */
+  .sf-rule {
+    max-width: 820px;
+    margin: 16px auto 0;
+    border-top: 1px solid var(--sf-rule);
+  }
+
   /* ===== 按参考站 rainzt.cn 页脚排版（1440）：两栏紧邻、竖线居中、内容块 820 居中 ===== */
   @media (min-width: 640px) {
     .sf-intro {
@@ -1344,9 +1354,14 @@
     }
 
     .sf-stack,
-    .sf-legal {
+    .sf-legal,
+    .sf-rule {
       max-width: 820px;
       margin-inline: auto;
+    }
+
+    .sf-stack {
+      margin-top: 12px;
     }
 
     .sf-stack {
