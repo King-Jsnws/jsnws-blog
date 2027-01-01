@@ -2469,6 +2469,15 @@
       width: 100%;
     }
   }
+
+  /* ≤639：容器与顶部导航、底部 Dock 共用同一个 8px gutter，
+     去掉 92vw 收窄，内容卡左右边缘与它们严格对齐 */
+  @media (max-width: 639px) {
+    .mv-wrap {
+      max-width: 100%;
+      padding: 0 var(--ui-page-gutter);
+    }
+  }
 </style>
 
 <style>
@@ -2718,13 +2727,6 @@
   }
 
   @media (max-width: 639px) {
-    /* 手机端容器与顶部导航、底部 Dock 共用同一个 8px gutter：
-       去掉 92vw 收窄，内容卡左右边缘与它们严格对齐 */
-    .mv-wrap {
-      max-width: 100%;
-      padding: 0 var(--ui-page-gutter);
-    }
-
     .mv-cmd-mask {
       padding-top: 12vh;
     }

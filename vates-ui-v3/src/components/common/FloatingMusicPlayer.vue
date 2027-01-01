@@ -2726,5 +2726,18 @@
     body .bgm-dock .bgm-capsule.is-puck .bgm-capsule__row {
       padding: 5px;
     }
+
+    /* /music：卡片内播放条比普通页面更靠下，胶囊再抬高 24px，
+       既不压住播放条 / 进度条，也与底部 Dock 保持 20px 以上间距 */
+    body.music-page-active .bgm-dock,
+    body.music-page-active.sn-dock-on .bgm-dock {
+      bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* 返回顶部跟着上移，始终在胶囊上方 12px */
+    body.music-page-active .bgm-top,
+    body.music-page-active.sn-dock-on .bgm-top {
+      bottom: calc(172px + env(safe-area-inset-bottom, 0px));
+    }
   }
 </style>

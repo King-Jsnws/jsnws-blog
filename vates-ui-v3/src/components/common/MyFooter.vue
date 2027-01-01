@@ -1366,13 +1366,14 @@
     }
 
     .sf-identity {
-      padding-right: 32px;
+      /* 栏间距 32px 交给右侧统计栏的 padding-left，左栏四排才能在自己的盒子里严格居中 */
+      padding-right: 0;
       gap: 9.6px;
     }
 
     .sf-activity {
       align-items: stretch;
-      padding-left: 32px;
+      padding-left: 64px;
       border-left: 1px solid var(--sf-rule);
       text-align: center;
       gap: 4px;
@@ -1676,6 +1677,24 @@
 
     .sf-legal {
       font-size: 11px;
+    }
+  }
+
+  /* ≤768：运行时长整行略放大并上下各留 6px（电脑端保持 14 / 16.1 不动） */
+  @media (max-width: 768px) {
+    /* 左栏不再留桌面端那 32px 右内边距，四排才能整排居中 */
+    .sf-identity {
+      padding-right: 0;
+    }
+
+    .sf-runtime {
+      font-size: 12.8px;
+      padding: 6px 0;
+    }
+
+    .sf-runtime strong {
+      font-size: 15px;
+      font-weight: 750;
     }
   }
 </style>
