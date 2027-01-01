@@ -120,16 +120,17 @@
     display: flex;
     flex-wrap: wrap;
     /* 用 gap 控制卡片间距，不再用负外边距把容器撑得比父级宽 */
-    gap: 20px;
+    gap: 16px;
   }
 
   .recent-post-item {
     display: flex;
     flex-direction: column;
-    /* 三列：扣掉两条 20px 间距；border-box 让 1px 边框算在宽度内 */
+    /* 三列：扣掉两条 16px 间距；border-box 让 1px 边框算在宽度内 */
     box-sizing: border-box;
-    width: calc((100% - 40px) / 3);
-    border-radius: var(--radius-md);
+    width: calc((100% - 32px) / 3);
+    height: 367.3px;
+    border-radius: 18px;
     overflow: hidden;
     background: var(--background);
     border: 1px solid var(--maxLightGray);
@@ -145,7 +146,9 @@
 
   .recent-post-item-image {
     width: 100%;
-    aspect-ratio: 16 / 9;
+    /* 封面在卡片顶部通栏：高度取参考站 170.2 = 卡高 367.3 × 46.3%，固定不参与 flex 压缩 */
+    flex: none;
+    height: 170.2px;
     position: relative;
     overflow: hidden;
   }
@@ -171,16 +174,17 @@
     display: flex;
     flex-direction: column;
     flex: 1;
-    padding: 14px 16px 16px;
+    padding: 4px 17.28px 14.4px;
+    overflow: hidden;
   }
 
   /* 标题：左侧主题色竖条 */
   .post-title {
     position: relative;
     padding-left: 12px;
-    font-size: var(--text-md);
+    font-size: 17.2px;
     font-weight: 700;
-    line-height: var(--leading-md);
+    line-height: 24.6px;
     color: var(--fontColor);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -206,7 +210,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 16px;
-    margin: 10px 0;
+    margin: 6px 0;
     font-size: var(--text-sm);
     line-height: var(--leading-sm);
     color: var(--greyFont);
@@ -228,13 +232,13 @@
   }
 
   .recent-post-desc {
-    font-size: var(--text-sm);
-    line-height: var(--leading-sm);
+    font-size: 14px;
+    line-height: 24.08px;
     color: var(--greyFontColor);
     overflow: hidden;
     text-overflow: ellipsis;
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     flex: 1;
   }
@@ -245,7 +249,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    margin-top: 14px;
+    margin-top: 6px;
     font-size: var(--text-xs);
     line-height: var(--leading-xs);
     color: var(--greyFontColor);
@@ -287,13 +291,19 @@
 
   @media screen and (max-width: 1400px) {
     .recent-post-item {
-      width: calc((100% - 20px) / 2);
+      width: calc((100% - 16px) / 2);
     }
   }
 
   @media screen and (max-width: 600px) {
     .recent-post-item {
       width: 100%;
+      height: auto;
+    }
+
+    .recent-post-item-image {
+      height: auto;
+      aspect-ratio: 16 / 9;
     }
   }
 
