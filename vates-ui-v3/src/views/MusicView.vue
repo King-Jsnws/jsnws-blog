@@ -1176,6 +1176,11 @@
     content: "";
     position: absolute;
     inset: 0;
+    /* 亮色：薄纱（≤0.15 白）让照片主体清晰；暗色沿用原画布渐变，观感不变 */
+    background: rgba(246, 249, 255, 0.14);
+  }
+
+  :global(html.dark) .mv-bg::after {
     background: var(--mv-canvas);
   }
 

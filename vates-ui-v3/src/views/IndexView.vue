@@ -758,3 +758,11 @@
     }
   }
 </style>
+
+<style>
+/* 暗色首页：body 的深色实底会盖住 z-index:-1 的固定背景图（亮色白底不盖，所以只有暗色丢图）。
+   这里仅在存在首屏 hero 时把 body 底色让开，画布由 html 底色接手，照片正常可见。 */
+html.dark body:has(.background-image-index) {
+  background: transparent;
+}
+</style>

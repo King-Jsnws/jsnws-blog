@@ -211,11 +211,13 @@
     position: relative;
     display: grid;
     /* 文 41.67% : 图 58.33%（5:7），图在右 */
-    grid-template-columns: 41.6667% 58.3333%;
+    grid-template-columns: 1fr min(50%, 533px);
     box-sizing: border-box;
     width: 100%;
-    min-height: 342px;
-    border-radius: 24px;
+    height: 300px;
+    min-height: 300px;
+    border-radius: 16px;
+    padding: 0;
     overflow: hidden;
     border: 1px solid var(--sa-border);
     background: var(--sa-bg);
@@ -268,7 +270,7 @@
   .recent-post-item-image {
     position: relative;
     overflow: hidden;
-    min-height: 340px;
+    height: 100%;
     background: #0a1220;
   }
 
@@ -296,7 +298,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 36px;
+    padding: 24px 32px;
     min-width: 0;
   }
 
@@ -340,30 +342,20 @@
   .post-title {
     position: relative;
     margin: 12px 0 0;
-    padding-left: 12px;
-    font-size: 26px;
+    padding-left: 0;
+    font-size: 20px;
     font-weight: 700;
-    line-height: 1.3;
-    letter-spacing: -0.02em;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
     color: var(--sa-ink);
     overflow: hidden;
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     word-break: break-word;
     transition: color 0.3s;
   }
 
-  .post-title::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 6px;
-    width: 4px;
-    height: 20px;
-    border-radius: 3px;
-    background: var(--themeBackground);
-  }
 
   .recent-post-item:hover .post-title {
     color: oklch(0.588 0.158 241.966);
@@ -376,12 +368,13 @@
   /* 摘要：14/1.75，最多 4 行 */
   .recent-post-desc {
     margin: 12px 0 0;
-    font-size: 14px;
-    line-height: 1.75;
+    font-size: 16px;
+    line-height: 1.7;
+    margin-top: 8px;
     color: var(--sa-ink-2);
     overflow: hidden;
     display: -webkit-box;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     word-break: break-word;
   }
