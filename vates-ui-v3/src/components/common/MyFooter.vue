@@ -1,17 +1,16 @@
 <template>
   <div class="myFooter-wrap" v-show="showFooter" :class="{ 'is-dock-safe': dockSafe }">
     <div class="sf-stage">
-      <!-- 吉祥物条：原版动物图（单张 /images/pets-line.webp，660×80），底部越线压到卡片上沿；
-           <768px 按原版隐藏 -->
+      <!-- 吉祥物条：原版动物图（单张 /images/pets-line.webp，660×80），与卡片顶边留 12px 间距，
+           不再负 margin 压住卡片边框；<768px 按原版隐藏 -->
       <div class="pets-bar" aria-hidden="true">
         <img class="pets-img" src="/images/pets-line.webp" alt="动物" width="660" height="80">
       </div>
 
-      <!-- 页脚卡片：18px 圆角 + 1px 描边 + 两道极淡径向渐变 -->
+      <!-- 页脚主卡片：18px 圆角 + 1px 描边 + 两道极淡径向渐变；内部两栏（左 42% 品牌 / 右 58% 统计） -->
       <footer class="site-footer">
-        <!-- intro：≤900 单列堆叠；≥901 三栏（左 签名/诗句/导航/社交 - 中 最近更新 - 右 统计/运行时长） -->
         <div class="sf-intro">
-          <!-- ① 左栏：签名 + 诗句 + 5 个图标导航 + 社交图标 -->
+          <!-- 左栏：签名 + 诗句 + 导航/社交图标 -->
           <div class="sf-identity">
             <router-link class="sf-sign" to="/" :aria-label="siteOwner">
               <span class="sf-sign-name">{{ siteOwner }}</span>
@@ -33,97 +32,100 @@
             <!-- 诗句：站点配置里的「页脚」那句话，未配置时整行不渲染（不留空行） -->
             <p v-if="footerLine" class="sf-poem">{{ footerLine }}</p>
 
-            <nav class="sf-nav" aria-label="页脚导航">
-              <router-link class="sf-link" to="/" title="返回博客首页">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M3 9.6 12 3l9 6.6V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"
-                        fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                        stroke-linejoin="round"/>
-                </svg>
-                <span>博客</span>
-              </router-link>
-              <a class="sf-link" :href="rssUrl" target="_blank" rel="noopener" title="订阅本站 RSS">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="5" cy="19" r="2.6" fill="currentColor"/>
-                  <path d="M3 10.4a10.6 10.6 0 0 1 10.6 10.6" fill="none" stroke="currentColor"
-                        stroke-width="2.8" stroke-linecap="round"/>
-                  <path d="M3 4.6a16.4 16.4 0 0 1 16.4 16.4" fill="none" stroke="currentColor"
-                        stroke-width="2.8" stroke-linecap="round"/>
-                </svg>
-                <span>RSS</span>
-              </a>
-              <a class="sf-link" href="/atom.xml" target="_blank" rel="noopener" title="订阅本站 Atom">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
-                  <ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor"
-                           stroke-width="1.6" transform="rotate(45 12 12)"/>
-                  <ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor"
-                           stroke-width="1.6" transform="rotate(-45 12 12)"/>
-                </svg>
-                <span>Atom</span>
-              </a>
-              <a class="sf-link" :href="sitemapUrl" target="_blank" rel="noopener" title="查看本站 Sitemap">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="9" y="2" width="6" height="5.6" rx="1" fill="currentColor"/>
-                  <rect x="11.25" y="7.6" width="1.5" height="3.9" fill="currentColor"/>
-                  <rect x="3.2" y="11.3" width="17.6" height="1.5" fill="currentColor"/>
-                  <rect x="3.25" y="11.3" width="1.5" height="3.2" fill="currentColor"/>
-                  <rect x="19.25" y="11.3" width="1.5" height="3.2" fill="currentColor"/>
-                  <rect x="1.2" y="14.4" width="6.5" height="5.6" rx="1" fill="currentColor"/>
-                  <rect x="16.3" y="14.4" width="6.5" height="5.6" rx="1" fill="currentColor"/>
-                </svg>
-                <span>站点地图</span>
-              </a>
-              <router-link class="sf-link" to="/about" title="关于本站">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/>
-                  <path d="M12 11v5.4M12 7.8v.2" fill="none" stroke="currentColor" stroke-width="1.8"
-                        stroke-linecap="round"/>
-                </svg>
-                <span>关于</span>
-              </router-link>
-            </nav>
+            <!-- 导航 + 社交图标同一行 -->
+            <div class="sf-links">
+              <nav class="sf-nav" aria-label="页脚导航">
+                <router-link class="sf-link" to="/" title="返回博客首页">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 9.6 12 3l9 6.6V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"
+                          fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                          stroke-linejoin="round"/>
+                  </svg>
+                  <span>博客</span>
+                </router-link>
+                <a class="sf-link" :href="rssUrl" target="_blank" rel="noopener" title="订阅本站 RSS">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="5" cy="19" r="2.6" fill="currentColor"/>
+                    <path d="M3 10.4a10.6 10.6 0 0 1 10.6 10.6" fill="none" stroke="currentColor"
+                          stroke-width="2.8" stroke-linecap="round"/>
+                    <path d="M3 4.6a16.4 16.4 0 0 1 16.4 16.4" fill="none" stroke="currentColor"
+                          stroke-width="2.8" stroke-linecap="round"/>
+                  </svg>
+                  <span>RSS</span>
+                </a>
+                <a class="sf-link" href="/atom.xml" target="_blank" rel="noopener" title="订阅本站 Atom">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+                    <ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor"
+                             stroke-width="1.6" transform="rotate(45 12 12)"/>
+                    <ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor"
+                             stroke-width="1.6" transform="rotate(-45 12 12)"/>
+                  </svg>
+                  <span>Atom</span>
+                </a>
+                <a class="sf-link" :href="sitemapUrl" target="_blank" rel="noopener" title="查看本站 Sitemap">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="9" y="2" width="6" height="5.6" rx="1" fill="currentColor"/>
+                    <rect x="11.25" y="7.6" width="1.5" height="3.9" fill="currentColor"/>
+                    <rect x="3.2" y="11.3" width="17.6" height="1.5" fill="currentColor"/>
+                    <rect x="3.25" y="11.3" width="1.5" height="3.2" fill="currentColor"/>
+                    <rect x="19.25" y="11.3" width="1.5" height="3.2" fill="currentColor"/>
+                    <rect x="1.2" y="14.4" width="6.5" height="5.6" rx="1" fill="currentColor"/>
+                    <rect x="16.3" y="14.4" width="6.5" height="5.6" rx="1" fill="currentColor"/>
+                  </svg>
+                  <span>站点地图</span>
+                </a>
+                <router-link class="sf-link" to="/about" title="关于本站">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                    <path d="M12 11v5.4M12 7.8v.2" fill="none" stroke="currentColor" stroke-width="1.8"
+                          stroke-linecap="round"/>
+                  </svg>
+                  <span>关于</span>
+                </router-link>
+              </nav>
 
-            <!-- 社交图标：取站点配置里已填写的 GitHub / Bilibili / 邮箱，逐个渲染 -->
-            <div v-if="socialLinks.length" class="sf-social">
-              <a v-for="item in socialLinks"
-                 :key="item.key"
-                 class="sf-social-link"
-                 :href="item.href"
-                 :title="item.label"
-                 :aria-label="item.label"
-                 target="_blank"
-                 rel="noopener noreferrer"
-                 v-html="item.icon"></a>
+              <!-- 社交图标：取站点配置里已填写的 GitHub / Bilibili / 邮箱，逐个渲染 -->
+              <div v-if="socialLinks.length" class="sf-social">
+                <a v-for="item in socialLinks"
+                   :key="item.key"
+                   class="sf-social-link"
+                   :href="item.href"
+                   :title="item.label"
+                   :aria-label="item.label"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   v-html="item.icon"></a>
+              </div>
             </div>
           </div>
 
-          <!-- ② 中栏：最近更新 4 条（文章列表接口，点击进详情） -->
-          <div class="sf-recent">
-            <h3 class="sf-col-title">最近更新</h3>
-            <ul v-if="recentArticles.length" class="sf-recent-list">
-              <li v-for="item in recentArticles" :key="item.id || item.slug" class="sf-recent-li">
-                <router-link class="sf-recent-item"
-                             :to="'/article/' + encodeURIComponent(item.slug || item.id)"
-                             :title="item.articleTitle">
-                  <span class="sf-recent-title">{{ item.articleTitle }}</span>
-                  <time v-if="articleDate(item)" class="sf-recent-date">{{ articleDate(item) }}</time>
-                </router-link>
-              </li>
-            </ul>
-            <p v-else class="sf-recent-empty">暂无更新</p>
-          </div>
-
-          <!-- ③ 右栏：四格统计 + 运行时长 -->
+          <!-- 右栏：运行时长（+ 在线 chip）+ 四格统计 -->
           <div class="sf-activity">
-            <!-- 访问统计：在线 / 今日访客 / 今日访问 / 累计访问（数据仍为 ip_history_count） -->
-            <dl class="sf-traffic">
-              <div class="sf-traffic-cell">
-                <dt class="sf-cell-label stat-online" title="点击查看在线列表" @click="openOnline">
-                  <span class="online-dot"></span>在线
-                </dt>
-                <dd class="sf-cell-value">{{ onlineCount }}<i class="sf-cell-unit">人</i></dd>
+            <div class="sf-runtime-row">
+              <div v-if="hasSiteStart" class="sf-runtime">
+                <span class="sf-planet">
+                  <FooterOrbit></FooterOrbit>
+                </span>
+                <time>本站已运行
+                  <strong>{{ uptime.days }}</strong> 天
+                  <strong>{{ uptime.hours }}</strong> 小时
+                  <strong>{{ uptime.minutes }}</strong> 分
+                  <strong>{{ uptime.seconds }}</strong> 秒
+                </time>
               </div>
+              <!-- 在线：不占统计格，改成运行时长行右侧的小 chip，点击仍打开在线列表 -->
+              <button type="button"
+                      class="stat-online sf-online"
+                      title="点击查看在线列表"
+                      @click="openOnline">
+                <span class="online-dot"></span>
+                <span>在线 {{ onlineCount }}</span>
+              </button>
+            </div>
+
+            <!-- 四格统计：等宽、整体贴卡片内缘、格间 1px 竖线 -->
+            <dl class="sf-traffic">
               <div class="sf-traffic-cell">
                 <dt class="sf-cell-label">今日访客</dt>
                 <dd class="sf-cell-value">{{ displayStat(historyInfo.ip_count_today) }}</dd>
@@ -133,88 +135,70 @@
                 <dd class="sf-cell-value">{{ displayStat(historyInfo.page_view_today) }}</dd>
               </div>
               <div class="sf-traffic-cell">
-                <dt class="sf-cell-label">累计访问</dt>
+                <dt class="sf-cell-label">累计访客</dt>
                 <dd class="sf-cell-value">{{ displayStat(historyInfo.ip_history_count) }}</dd>
               </div>
+              <div class="sf-traffic-cell">
+                <dt class="sf-cell-label">累计访问</dt>
+                <dd class="sf-cell-value">{{ displayStat(historyInfo.page_view_history) }}</dd>
+              </div>
             </dl>
-
-            <!-- 运行时长 + 行星：起点取站点信息里的 createTime，按秒实时更新 -->
-            <div v-if="hasSiteStart" class="sf-runtime">
-              <span class="sf-planet">
-                <FooterOrbit></FooterOrbit>
-              </span>
-              <time>本站已运行
-                <strong>{{ uptime.days }}</strong> 天
-                <strong>{{ uptime.hours }}</strong> 小时
-                <strong>{{ uptime.minutes }}</strong> 分
-                <strong>{{ uptime.seconds }}</strong> 秒
-              </time>
-            </div>
-          </div>
-        </div>
-
-        <!-- ④ 星光分隔线：两段渐变细线 + 中心星光 SVG -->
-        <div class="sf-divider" aria-hidden="true">
-          <svg width="24" height="16" viewBox="0 0 24 16" fill="currentColor">
-            <path d="M12 0Q13 7 20 8Q13 9 12 16Q11 9 4 8Q11 7 12 0Z"/>
-            <circle cx="1" cy="8" r="1"/>
-            <circle cx="23" cy="8" r="1"/>
-          </svg>
-        </div>
-
-        <!-- ⑤ 技术栈徽章 + 署名 -->
-        <div class="sf-stack">
-          <span class="sf-badge" style="--brand:#42b883">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h4l6 10 6-10h4L12 22z" fill="currentColor"/></svg>
-            <span>Vue 3</span>
-          </span>
-          <span class="sf-badge" style="--brand:#409eff">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
-              <circle cx="12" cy="12" r="2.6" fill="currentColor"/>
-            </svg>
-            <span>Element Plus</span>
-          </span>
-          <span class="sf-badge" style="--brand:#6db33f">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20 7a9 9 0 1 0 1 8" fill="none" stroke="currentColor" stroke-width="2.2"
-                    stroke-linecap="round"/>
-            </svg>
-            <span>Spring Boot</span>
-          </span>
-          <span class="sf-badge" style="--brand:#00758f">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <ellipse cx="12" cy="6" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
-              <path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6" fill="none" stroke="currentColor"
-                    stroke-width="1.8"/>
-            </svg>
-            <span>MySQL</span>
-          </span>
-          <span class="sf-powered">Powered by Vue 3 &amp; Spring Boot</span>
-        </div>
-
-        <!-- ⑥ 版权 + 备案 -->
-        <div class="sf-legal">
-          <span class="sf-copy">© {{ currentYear }} {{ siteOwner }} · All Rights Reserved.</span>
-          <div v-if="hasRecord" class="sf-records">
-            <a v-if="$store.state.sysConfig.beian"
-               :href="$store.state.sysConfig.beianUrl || 'http://beian.miit.gov.cn/'"
-               target="_blank" rel="noopener">
-              <img class="beian-icon" src="/images/beian-icp.png" width="16" height="16" alt="">
-              <span>{{ $store.state.sysConfig.beian }}</span>
-            </a>
-            <a v-if="$store.state.sysConfig.policeBeian"
-               :href="$store.state.sysConfig.policeBeianUrl || 'https://beian.mps.gov.cn/'"
-               target="_blank" rel="noopener">
-              <svg class="beian-icon beian-icon--police" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 2l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V5z" fill="#1f5fa8"/>
-                <path d="M12 7l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z" fill="#fff"/>
-              </svg>
-              <span>{{ $store.state.sysConfig.policeBeian }}</span>
-            </a>
           </div>
         </div>
       </footer>
+
+      <!-- 卡片下方：技术栈徽章 + 署名 -->
+      <div class="sf-stack">
+        <span class="sf-badge" style="--brand:#42b883">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h4l6 10 6-10h4L12 22z" fill="currentColor"/></svg>
+          <span>Vue 3</span>
+        </span>
+        <span class="sf-badge" style="--brand:#409eff">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
+            <circle cx="12" cy="12" r="2.6" fill="currentColor"/>
+          </svg>
+          <span>Element Plus</span>
+        </span>
+        <span class="sf-badge" style="--brand:#6db33f">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 7a9 9 0 1 0 1 8" fill="none" stroke="currentColor" stroke-width="2.2"
+                  stroke-linecap="round"/>
+          </svg>
+          <span>Spring Boot</span>
+        </span>
+        <span class="sf-badge" style="--brand:#00758f">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <ellipse cx="12" cy="6" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6" fill="none" stroke="currentColor"
+                  stroke-width="1.8"/>
+          </svg>
+          <span>MySQL</span>
+        </span>
+        <span class="sf-powered">Powered by Vue 3 &amp; Spring Boot</span>
+      </div>
+
+      <!-- 卡片下方：版权 + 备案 -->
+      <div class="sf-legal">
+        <span class="sf-copy">© {{ currentYear }} {{ siteOwner }} · All Rights Reserved.</span>
+        <div v-if="hasRecord" class="sf-records">
+          <a v-if="$store.state.sysConfig.beian"
+             :href="$store.state.sysConfig.beianUrl || 'http://beian.miit.gov.cn/'"
+             target="_blank" rel="noopener">
+            <img class="beian-icon" src="/images/beian-icp.png" width="16" height="16" alt="">
+            <span>{{ $store.state.sysConfig.beian }}</span>
+          </a>
+          <a v-if="$store.state.sysConfig.policeBeian"
+             :href="$store.state.sysConfig.policeBeianUrl || 'https://beian.mps.gov.cn/'"
+             target="_blank" rel="noopener">
+            <svg class="beian-icon beian-icon--police" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2l8 3v6c0 5-3.4 8.6-8 11-4.6-2.4-8-6-8-11V5z" fill="#1f5fa8"/>
+              <path d="M12 7l1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z" fill="#fff"/>
+            </svg>
+            <span>{{ $store.state.sysConfig.policeBeian }}</span>
+          </a>
+        </div>
+      </div>
     </div>
 
     <!-- 在线列表弹窗：昵称 / 角色 / 省份 / 在线时长 -->
@@ -286,9 +270,7 @@
         onlineCount: 0,
         onlineList: [],
         onlineVisible: false,
-        onlineTimer: null,
-        // 最近更新：文章列表接口取最新 4 条（只取轻量字段，不带正文）
-        recentArticles: []
+        onlineTimer: null
       }
     },
     computed: {
@@ -373,7 +355,6 @@
       // 页脚的访客汇总不在首屏：首帧后再取，与站点信息卡共用同一份请求
       afterFirstPaint(() => {
         this.getHistoryInfo()
-        this.getRecentArticles()
       })
       // 在线心跳：首次立即登记，之后每分钟一次；服务端 3 分钟未心跳自动过期
       this.heartbeat()
@@ -417,30 +398,6 @@
         }
         const url = String(value).trim()
         return /^https?:\/\//i.test(url) ? url : ''
-      },
-      // 最近更新的日期：接口返回 "2026-12-20 10:00:00"，只取日期部分
-      articleDate(item) {
-        const raw = item && (item.createTime || item.updateTime)
-        if (this.$common.isEmpty(raw)) {
-          return ''
-        }
-        return String(raw).slice(0, 10)
-      },
-      // 最近更新：与文章页同一个公开列表接口（brief 版不返回正文），只要前 4 条
-      getRecentArticles() {
-        this.$http.post('/article/listArticleBrief', {
-          current: 1,
-          size: 4,
-          total: 0,
-          searchKey: '',
-          sortId: null,
-          labelId: null
-        }).then((res) => {
-          const data = res && res.data
-          const records = data && Array.isArray(data.records) ? data.records : []
-          this.recentArticles = records.slice(0, 4)
-        }).catch(() => {
-        })
       },
       // 在线心跳：只更新人数，失败静默（不打扰访客）
       heartbeat() {
@@ -489,37 +446,56 @@
     width: 100%;
     max-width: var(--ui-page-width);
     margin: 0 auto;
-    padding: 0 var(--ui-page-gutter);
-    --sf-ink: var(--fontColor);
-    --sf-muted: var(--maxGreyFont);
-    --sf-accent: var(--textBlue);
-    --sf-rule: var(--footerRule, color-mix(in oklab, var(--fontColor) 13%, transparent));
+    padding: 0 var(--ui-page-gutter) 148px;
+    /* 亮色令牌（FOOTER.md A7）：正文 / 次级 / 强调 / 细线 / 卡底 / 描边 */
+    --sf-ink: #243649;
+    --sf-muted: #596776;
+    --sf-accent: #3d6c9c;
+    --sf-rule: rgba(36, 54, 73, .13);
+    --sf-card: rgba(255, 255, 255, .94);
+    --sf-border: #e6e6e6;
     --sf-star: #8dc1f8;
-    --sf-gutter: clamp(14.4px, 3.6cqi, 36px);
+    --sf-sign-a: #3d6c9c;
+    --sf-sign-b: #5669b4;
+    /* 卡片左右内边距：随卡片宽等比（3.6cqi），390 档 13.54，1440 档封顶 36 */
+    --sf-gutter: clamp(13.54px, 3.6cqi, 36px);
     color: var(--sf-ink);
     text-align: center;
   }
 
-  /* ===== 卡片本体：18px 圆角 + 1px 描边 + 两道 9%/7% 径向渐变 ===== */
+  /* 暗色：同一套令牌整体替换（卡片 #181e24 / 描边 #2e3339 / 正文 #cadef3 / 次级 #94a4b5 / 强调 #97c8fc） */
+  :global(html.dark .sf-stage) {
+    --sf-ink: #cadef3;
+    --sf-muted: #94a4b5;
+    --sf-accent: #97c8fc;
+    --sf-rule: rgba(202, 222, 243, .13);
+    --sf-card: rgba(24, 30, 36, .94);
+    --sf-border: #2e3339;
+    --sf-star: #4a7fb4;
+    --sf-sign-a: #97c8fc;
+    --sf-sign-b: #b8b2ff;
+  }
+
+  /* ===== 卡片本体：白底实色（.94）+ blur，18px 圆角 + 1px 描边 + 两道极淡径向渐变 ===== */
   .site-footer {
     position: relative;
     z-index: 2;
     box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    /* 高度按内容自然排；块间留白沿用参考站的固定值 */
-    justify-content: flex-start;
+    overflow: hidden;
     padding: 22.4px var(--sf-gutter) 16px;
-    border: 1px solid var(--footerBorder, var(--cardBorder, rgba(13, 17, 21, .10)));
+    border: 1px solid var(--sf-border);
     border-radius: 18px;
-    background-color: var(--footerCard, var(--cardBg));
+    background-color: var(--sf-card);
     background-image:
       radial-gradient(ellipse at 3% 0%, rgba(83, 163, 242, .09), transparent 52%),
       radial-gradient(ellipse at 100% 0%, rgba(167, 146, 251, .07), transparent 47%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
     transition: border-color .22s, background-color .15s;
+    text-align: center;
   }
 
-  /* ===== 吉祥物条：原版动物图（单张 660×80），底部越线压到卡片上沿 ===== */
+  /* ===== 吉祥物条：660×80 居中，与卡片顶边留 12px 间距 ===== */
   .pets-bar {
     position: relative;
     z-index: 3;
@@ -528,230 +504,82 @@
     align-items: flex-end;
     width: 660px;
     max-width: 100%;
-    height: 80px;
-    margin: 0 auto;
-    overflow: visible;
+    margin: 0 auto 12px;
     background: transparent;
     pointer-events: none;
   }
 
-  /* 整组下移 25px：动物爪尖越线 8~13.5px，阴影落进卡片 */
   .pets-img {
-    position: relative;
-    top: 25px;
-    z-index: 2;
-    flex: none;
     display: block;
+    flex: none;
     width: 660px;
     height: auto;
     max-width: 100%;
   }
 
   @media (max-width: 768px) {
+    /* 窄屏也保留动物图：按容器宽度等比缩放，仍与卡片顶边留 10px 间距 */
     .pets-bar {
-      display: none;
+      width: 100%;
+      padding: 0 8px;
+      margin-bottom: 10px;
+    }
+
+    .pets-img {
+      width: 100%;
     }
   }
 
-  /* ===== intro：≤900 单列堆叠；≥901 三栏，内容铺满卡片 100% 宽度 ===== */
+  /* ===== intro：两栏 42% 品牌 / 58% 统计，栏间距 32~40，垂直居中 ===== */
   .sf-intro {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: stretch;
-    align-content: start;
-    gap: 14px;
+    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+    align-items: center;
+    gap: clamp(32px, 3cqi, 40px);
     width: 100%;
   }
 
-  .sf-identity,
-  .sf-activity,
-  .sf-recent {
+  .sf-identity {
     display: grid;
     justify-items: center;
-    align-content: start;
-    gap: 4.8px;
-    width: 100%;
+    align-content: center;
+    gap: 8px;
     min-width: 0;
   }
 
-  /* 左 1.05 : 中 1.25 : 右 .95 —— 1440/1024 三栏，1920 同比例变宽 */
-  @container (min-width: 901px) {
-    .sf-intro {
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) minmax(0, .95fr);
-      align-items: start;
-      gap: clamp(20px, 3.2cqi, 46px);
-      text-align: left;
-    }
-
-    .sf-identity,
-    .sf-activity,
-    .sf-recent {
-      justify-items: start;
-    }
-
-    .sf-nav,
-    .sf-runtime {
-      justify-content: flex-start;
-    }
-
-    .sf-traffic {
-      width: 100%;
-    }
-
-    .sf-recent,
-    .sf-activity {
-      padding-left: clamp(18px, 2.6cqi, 40px);
-      border-left: 1px solid var(--sf-rule);
-    }
+  .sf-activity {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
   }
 
-  /* ===== 诗句：签名正下方一行，14px / 行高 22.4 ===== */
+  /* ===== 诗句：签名下方一行小字，最多两行省略 ===== */
   .sf-poem {
     margin: 0;
     max-width: 100%;
-    font-size: 14px;
-    line-height: 22.4px;
+    overflow: hidden;
+    font-size: max(.8rem, 12px);
+    line-height: 1.6;
     color: var(--sf-muted);
-    text-wrap: pretty;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 
-  /* ===== 社交图标 ===== */
-  .sf-social {
+  /* ===== 导航 + 社交图标：同一行（图标 1.3em，字号 max(.8rem,12px)） ===== */
+  .sf-links {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    margin-top: 2px;
-  }
-
-  .sf-social-link {
-    display: inline-flex;
-    align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
-    border: 1px solid var(--sf-rule);
-    border-radius: 9px;
-    color: var(--sf-muted);
-    text-decoration: none;
-    transition: color .15s cubic-bezier(.4, 0, .2, 1), border-color .15s cubic-bezier(.4, 0, .2, 1);
+    gap: 2px clamp(10px, 1.4cqi, 16px);
+    max-width: 100%;
   }
 
-  .sf-social-link:hover,
-  .sf-social-link:focus-visible {
-    color: var(--sf-accent);
-    border-color: var(--sf-accent);
-  }
-
-  .sf-social-link :deep(svg) {
-    width: 15px;
-    height: 15px;
-  }
-
-  /* ===== 最近更新 ===== */
-  .sf-col-title {
-    margin: 0;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: .04em;
-    line-height: 18px;
-    color: var(--sf-muted);
-  }
-
-  .sf-recent-list {
-    display: grid;
-    gap: 1px;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    /* 列表按行对齐（标题左 / 日期右），不跟随卡片的居中对齐 */
-    text-align: left;
-  }
-
-  .sf-recent-li {
-    min-width: 0;
-  }
-
-  .sf-recent-item {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    min-height: 27px;
-    padding: 3px 0;
-    font-size: max(.8rem, 12.5px);
-    line-height: 20px;
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .sf-recent-title {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    transition: color .15s cubic-bezier(.4, 0, .2, 1);
-  }
-
-  .sf-recent-item:hover .sf-recent-title,
-  .sf-recent-item:focus-visible .sf-recent-title {
-    color: var(--sf-accent);
-  }
-
-  .sf-recent-date {
-    flex: none;
-    font-size: 11.5px;
-    color: var(--sf-muted);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .sf-recent-empty {
-    margin: 0;
-    font-size: 12.5px;
-    line-height: 20px;
-    color: var(--sf-muted);
-  }
-
-  /* ===== 签名：30.4 渐变字 + 手写 SVG 装饰 ===== */
-  .sf-sign {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    /* 参考站签名容器 159.89×52.28，这里用最小高度对齐节奏（不改字号） */
-    min-height: 52px;
-    padding: 0 4px 6px;
-    text-decoration: none;
-    transform: rotate(-4deg) skew(-8deg);
-  }
-
-  .sf-sign-name {
-    display: inline-block;
-    font-size: clamp(20.3px, 4vw, 30.4px);
-    font-weight: 400;
-    line-height: 1;
-    background: linear-gradient(160deg, #3d6c9c 20%, #5669b4 90%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .sf-sign-orn {
-    position: absolute;
-    left: 50%;
-    bottom: -6px;
-    width: 150px;
-    height: 49px;
-    color: var(--sf-accent);
-    opacity: .5;
-    transform: translateX(-50%);
-    pointer-events: none;
-  }
-
-  /* ===== 导航：5 个图标链接 ===== */
   .sf-nav {
     display: flex;
     flex-wrap: wrap;
@@ -780,7 +608,7 @@
   }
 
   .sf-link:focus-visible {
-    outline: 2px solid var(--textBlue);
+    outline: 2px solid var(--sf-accent);
     outline-offset: 3px;
     border-radius: 6px;
   }
@@ -791,11 +619,83 @@
     height: 1.3em;
   }
 
-  /* ===== 运行时长 + 行星 ===== */
+  .sf-social {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 10px;
+  }
+
+  .sf-social-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    color: inherit;
+    text-decoration: none;
+    transition: color .15s cubic-bezier(.4, 0, .2, 1);
+  }
+
+  .sf-social-link:hover,
+  .sf-social-link:focus-visible {
+    color: var(--sf-accent);
+  }
+
+  .sf-social-link :deep(svg) {
+    width: 1.3em;
+    height: 1.3em;
+  }
+
+  /* ===== 签名：渐变字 + 手写 SVG 装饰 ===== */
+  .sf-sign {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* 参考站签名容器 159.89×52.28，这里用最小高度对齐节奏（不改字号） */
+    min-height: 52px;
+    padding: 0 4px 6px;
+    text-decoration: none;
+    transform: rotate(-4deg) skew(-8deg);
+  }
+
+  .sf-sign-name {
+    display: inline-block;
+    font-size: clamp(1.45rem, 4vw, 1.9rem);
+    font-weight: 400;
+    line-height: 1;
+    background: linear-gradient(160deg, var(--sf-sign-a) 20%, var(--sf-sign-b) 90%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .sf-sign-orn {
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    width: 150px;
+    height: 49px;
+    color: var(--sf-accent);
+    opacity: .5;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  /* ===== 运行时长行：左行星 + 文案，右侧「在线」chip ===== */
+  .sf-runtime-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px 10px;
+    width: 100%;
+    min-width: 0;
+  }
+
   .sf-runtime {
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: 2px;
     font-size: 14px;
     font-weight: 550;
@@ -825,6 +725,7 @@
     width: clamp(51.2px, 7cqi, 66.4px);
     aspect-ratio: 1;
     margin-right: 4px;
+    color: var(--sf-muted);
   }
 
   .sf-planet :deep(.footer-orbit) {
@@ -836,11 +737,36 @@
     transform: none;
   }
 
-  /* ===== 四格统计 ===== */
+  /* 「在线」chip：不占统计格，点击仍打开在线列表 */
+  .sf-online {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid var(--sf-rule);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--sf-muted);
+    font-family: inherit;
+    font-size: max(.72rem, 11.5px);
+    font-weight: 550;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .18s ease, color .15s ease, border-color .15s ease;
+  }
+
+  .sf-online:hover {
+    color: var(--sf-accent);
+    border-color: var(--sf-accent);
+  }
+
+  /* ===== 四格统计：等宽、整体贴右内缘、格间 1px 竖线 ===== */
   .sf-traffic {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    width: min(100%, 416px);
+    width: 100%;
     margin: 0;
     font-size: max(.75rem, 12px);
     line-height: 18px;
@@ -867,52 +793,22 @@
   .sf-cell-value {
     margin: 2px 0 0;
     color: var(--sf-ink);
-    font-size: max(.9rem, 13px);
+    font-size: max(.9rem, 14.4px);
     font-weight: 700;
     line-height: 1.4;
     font-variant-numeric: tabular-nums;
   }
 
-  .sf-cell-unit {
-    margin-left: 1px;
-    font-size: .82em;
-    font-style: normal;
-    font-weight: 500;
-    color: var(--sf-muted);
-  }
-
-  /* ===== 星光分隔线 ===== */
-  .sf-divider {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: .6rem;
-    margin: 16px 0 12px;
-    color: var(--sf-star);
-  }
-
-  .sf-divider::before,
-  .sf-divider::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, var(--sf-rule), rgba(83, 163, 242, .35));
-  }
-
-  .sf-divider::after {
-    transform: scaleX(-1);
-  }
-
-  /* ===== 技术栈徽章 + 署名 ===== */
+  /* ===== 卡片下方：技术栈徽章 + 署名（居中、12.8px） ===== */
   .sf-stack {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: .13rem clamp(14.4px, 2.8cqi, 30.4px);
-    /* 参考站整行 32 高 */
     min-height: 32px;
-    font-size: max(.8rem, 12px);
+    margin-top: 14px;
+    font-size: max(.8rem, 12.8px);
     font-weight: 550;
     line-height: 19.2px;
     color: var(--sf-muted);
@@ -943,14 +839,14 @@
     color: var(--sf-accent);
   }
 
-  /* ===== 版权 + 备案 ===== */
+  /* ===== 卡片下方：版权 + 备案（居中、12px，图标 13.8，点击区 32） ===== */
   .sf-legal {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 3.2px;
-    margin-top: 5.6px;
+    margin-top: 6px;
     font-size: max(.74rem, 12px);
     line-height: 18px;
     color: var(--sf-muted);
@@ -966,7 +862,6 @@
     align-items: center;
     justify-content: center;
     gap: 0 16px;
-    font-size: max(.72rem, 11px);
     line-height: 18px;
   }
 
@@ -974,7 +869,7 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    min-height: 26px;
+    min-height: 32px;
     color: inherit;
     text-decoration: none;
     white-space: nowrap;
@@ -992,10 +887,47 @@
     height: 13.8px;
   }
 
-  /* ===== ≤610 / ≤410 两档 ===== */
+  /* ===== ≤610：两栏改上下堆叠，统计 2×2 ===== */
   @container (max-width: 610px) {
     .site-footer {
-      padding-block: 16.8px 11.9px;
+      padding: 16.8px 13.54px 11.9px;
+    }
+
+    .sf-intro {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .sf-identity {
+      gap: 6px;
+    }
+
+    .sf-activity {
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sf-runtime-row {
+      justify-content: center;
+    }
+
+    .sf-runtime {
+      gap: 0;
+      font-size: clamp(11px, 3.35cqi, 14px);
+    }
+
+    .sf-traffic {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 10px;
+    }
+
+    /* 2×2 时只在同行两格之间留竖线：奇数格（每行首格）去掉左边线 */
+    .sf-traffic-cell:nth-child(odd) {
+      border-left: 0;
+    }
+
+    .sf-cell-value {
+      font-size: 13px;
     }
 
     .sf-sign-name {
@@ -1020,15 +952,6 @@
       min-height: 34px;
     }
 
-    .sf-runtime {
-      gap: 0;
-      font-size: clamp(11px, 3.35cqi, 14px);
-    }
-
-    .sf-divider {
-      margin-block: 12px 8px;
-    }
-
     /* 技术栈：3 列网格两行 */
     .sf-stack {
       display: grid;
@@ -1036,6 +959,7 @@
       justify-content: space-evenly;
       width: min(100%, 336px);
       margin-inline: auto;
+      margin-top: 12px;
       column-gap: 5.6px;
       font-size: 12px;
     }
@@ -1049,6 +973,10 @@
 
     .sf-legal {
       font-size: 11px;
+    }
+
+    .sf-records a {
+      min-height: 28px;
     }
   }
 
@@ -1074,10 +1002,6 @@
 
     .sf-planet {
       width: 39.2px;
-    }
-
-    .sf-cell-value {
-      font-size: 13px;
     }
 
     .sf-stack,
@@ -1109,6 +1033,13 @@
   /* 窄屏（<1024）底部 Dock 为固定浮层（52px + 8px 底距 ≈ 60），给页脚补 76px 下留白，
      版权/备案可滚到 Dock 之上；桌面无 Dock，不加留白。/music 自带 150px，由 dockSafe 排除 */
   @media (max-width: 1023px) {
+    /* 胶囊固定在 bottom 86 + 54 高，卡片下方留 74px；再加 Dock 的 76px，合计 150px，
+       滚到底时版权/备案与统计都在胶囊与 Dock 之上 */
+    .sf-stage {
+      /* 74：避开胶囊（bottom 86 + 54）；再加 40：避开胶囊上方的「回到顶部」按钮 */
+      padding-bottom: 114px;
+    }
+
     .myFooter-wrap.is-dock-safe {
       padding-bottom: 76px;
     }
@@ -1256,13 +1187,5 @@
 <style>
   .online-dialog.el-dialog {
     max-width: calc(100vw - 24px);
-  }
-
-  /* 暗色主题：签名换成冷白渐变（深蓝压在深色卡片上几乎不可见）；
-     放在全局块里才能压过 scoped 的 .sf-sign-name[data-v-*] */
-  html.dark .sf-sign-name {
-    background: linear-gradient(160deg, #97c8fc 20%, #b8b2ff 90%);
-    -webkit-background-clip: text;
-    background-clip: text;
   }
 </style>
