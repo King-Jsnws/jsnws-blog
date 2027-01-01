@@ -959,7 +959,7 @@
      下面各块一律引用这些变量，切主题立即生效，不再出现深色水晶风的硬编码色 */
   .mv-page {
     /* 画布：径向渐变 #f6f9ff → #eef5ff（半透明地压在随机背景图上，保留一点纹理） */
-    --mv-canvas: radial-gradient(1400px 720px at 50% -10%, rgba(246, 249, 255, 0.94), rgba(238, 245, 255, 0.97));
+    --mv-canvas: radial-gradient(1400px 720px at 50% -10%, rgba(246, 249, 255, 0.52), rgba(238, 245, 255, 0.70));
     /* 玻璃卡 / 内层小块 */
     --mv-panel-1: rgba(255, 255, 255, 0.86);
     --mv-panel-2: rgba(255, 255, 255, 0.45);
@@ -999,7 +999,7 @@
 
   /* 暗色：同一套令牌反相（画布 #0d1523 → #0a1120，玻璃卡 rgba(31,31,31,.9)） */
   :global(html.dark .mv-page) {
-    --mv-canvas: radial-gradient(1400px 720px at 50% -10%, rgba(13, 21, 35, 0.94), rgba(10, 17, 32, 0.97));
+    --mv-canvas: radial-gradient(1400px 720px at 50% -10%, rgba(13, 21, 35, 0.50), rgba(10, 17, 32, 0.68));
     --mv-panel-1: rgba(31, 31, 31, 0.9);
     --mv-panel-2: rgba(255, 255, 255, 0.05);
     --mv-panel-2-hover: rgba(56, 189, 248, 0.16);
@@ -1022,6 +1022,10 @@
     --mv-lyric: rgba(230, 241, 250, 0.55);
     --mv-lyric-hover: rgba(230, 241, 250, 0.82);
     --mv-lyric-active: #7dd3fc;
+  }
+
+  :global(html.dark) .mv-bg {
+    background-color: #0d1523;
   }
 
   /* 画布：随机背景图之上盖一层画布渐变（伪元素而不是 filter，避免追加合成层影响移动端滚动） */
