@@ -516,11 +516,14 @@
 
   /* ===== intro：两栏 42% 品牌 / 58% 统计，栏间距 32~40，垂直居中 ===== */
   .sf-intro {
+    /* 内容收窄成一组并居中：左栏 + 64px 间距 + 统计组，不再分居卡片两端 */
     display: grid;
-    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+    grid-template-columns: max-content max-content;
+    justify-content: center;
     align-items: center;
-    gap: clamp(32px, 3cqi, 40px);
+    gap: 64px;
     width: 100%;
+    max-width: 100%;
   }
 
   .sf-identity {
@@ -960,6 +963,8 @@
 
     .sf-intro {
       grid-template-columns: minmax(0, 1fr);
+      justify-content: stretch;
+      gap: 16px;
       gap: 12px;
     }
 
@@ -1277,6 +1282,8 @@
 
     .sf-intro {
       grid-template-columns: minmax(0, 1fr);
+      justify-content: stretch;
+      gap: 16px;
       gap: 16px;
     }
 
