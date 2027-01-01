@@ -1,0 +1,257 @@
+{
+  "out": {
+    "1440-light": {
+      "group": {
+        "x": 983.3,
+        "w": 346.1,
+        "right": 1329.4,
+        "h": 122.5
+      },
+      "traffic": {
+        "x": 983.3,
+        "w": 346.1,
+        "right": 1329.4,
+        "h": 40.2
+      },
+      "cells": [
+        {
+          "w": 54,
+          "x": 983.3,
+          "label": "在线",
+          "value": "3人",
+          "clipped": false
+        },
+        {
+          "w": 73,
+          "x": 1037.3,
+          "label": "今日访客",
+          "value": "27",
+          "clipped": false
+        },
+        {
+          "w": 73,
+          "x": 1110.3,
+          "label": "今日访问",
+          "value": "523",
+          "clipped": false
+        },
+        {
+          "w": 73,
+          "x": 1183.4,
+          "label": "累计访客",
+          "value": "281",
+          "clipped": false
+        },
+        {
+          "w": 73,
+          "x": 1256.4,
+          "label": "累计访问",
+          "value": "7,631",
+          "clipped": false
+        }
+      ],
+      "gaps": [
+        0,
+        0,
+        0.1,
+        0
+      ],
+      "cardW": 1292.8,
+      "cardRight": 1366.4,
+      "innerRight": 1351.9,
+      "runtimeCenter": 1156.4,
+      "groupCenter": 1156.3,
+      "overflow": 0
+    },
+    "1440-dark": {
+      "group": {
+        "x": 983.3,
+        "w": 346.1,
+        "right": 1329.4,
+        "h": 122.5
+      },
+      "traffic": {
+        "x": 983.3,
+        "w": 346.1,
+        "right": 1329.4,
+        "h": 40.2
+      },
+      "cells": [
+        {
+          "w": 54,
+          "x": 983.3,
+          "label": "在线",
+          "value": "3人",
+          "clipped": false
+        },
+        {
+          "w": 73,
+          "x": 1037.3,
+          "label": "今日访客",
+          "value": "27",
+          "clipped": false
+        },
+        {
+          "w": 73,
+          "x": 1110.3,
+          "label": "今日访问",
+          "value": "523",
+          "clipped": false
+        },
+        {
+          "w": 73,
+          "x": 1183.4,
+          "label": "累计访客",
+          "value": "281",
+          "clipped": false
+        },
+        {
+          "w": 73,
+          "x": 1256.4,
+          "label": "累计访问",
+          "value": "7,631",
+          "clipped": false
+        }
+      ],
+      "gaps": [
+        0,
+        0,
+        0.1,
+        0
+      ],
+      "cardW": 1292.8,
+      "cardRight": 1366.4,
+      "innerRight": 1351.9,
+      "runtimeCenter": 1156.4,
+      "groupCenter": 1156.3,
+      "overflow": 0
+    },
+    "390-light": {
+      "group": {
+        "x": 57.5,
+        "w": 310,
+        "right": 367.5,
+        "h": 92.4
+      },
+      "traffic": {
+        "x": 57.5,
+        "w": 310,
+        "right": 367.5,
+        "h": 36.2
+      },
+      "cells": [
+        {
+          "w": 50,
+          "x": 57.5,
+          "label": "在线",
+          "value": "3人",
+          "clipped": false
+        },
+        {
+          "w": 65,
+          "x": 107.5,
+          "label": "今日访客",
+          "value": "27",
+          "clipped": false
+        },
+        {
+          "w": 65,
+          "x": 172.5,
+          "label": "今日访问",
+          "value": "523",
+          "clipped": false
+        },
+        {
+          "w": 65,
+          "x": 237.5,
+          "label": "累计访客",
+          "value": "281",
+          "clipped": false
+        },
+        {
+          "w": 65,
+          "x": 302.5,
+          "label": "累计访问",
+          "value": "7,631",
+          "clipped": false
+        }
+      ],
+      "gaps": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "cardW": 374,
+      "cardRight": 382,
+      "innerRight": 367.5,
+      "runtimeCenter": 212.5,
+      "groupCenter": 212.5,
+      "overflow": 0
+    },
+    "390-dark": {
+      "group": {
+        "x": 57.5,
+        "w": 310,
+        "right": 367.5,
+        "h": 92.4
+      },
+      "traffic": {
+        "x": 57.5,
+        "w": 310,
+        "right": 367.5,
+        "h": 36.2
+      },
+      "cells": [
+        {
+          "w": 50,
+          "x": 57.5,
+          "label": "在线",
+          "value": "3人",
+          "clipped": false
+        },
+        {
+          "w": 65,
+          "x": 107.5,
+          "label": "今日访客",
+          "value": "27",
+          "clipped": false
+        },
+        {
+          "w": 65,
+          "x": 172.5,
+          "label": "今日访问",
+          "value": "523",
+          "clipped": false
+        },
+        {
+          "w": 65,
+          "x": 237.5,
+          "label": "累计访客",
+          "value": "281",
+          "clipped": false
+        },
+        {
+          "w": 65,
+          "x": 302.5,
+          "label": "累计访问",
+          "value": "7,631",
+          "clipped": false
+        }
+      ],
+      "gaps": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "cardW": 374,
+      "cardRight": 382,
+      "innerRight": 367.5,
+      "runtimeCenter": 212.5,
+      "groupCenter": 212.5,
+      "overflow": 0
+    }
+  },
+  "errs": 0
+}
