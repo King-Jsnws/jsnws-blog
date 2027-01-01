@@ -70,6 +70,7 @@
 
           <!-- 右栏：运行时长 + 五格统计（在线并入统计行） -->
           <div class="sf-activity">
+            <div class="sf-stat-group">
             <div class="sf-runtime-row">
               <div v-if="hasSiteStart" class="sf-runtime">
                 <span class="sf-planet">
@@ -109,9 +110,10 @@
               </div>
               <div class="sf-traffic-cell">
                 <dt class="sf-cell-label">累计访问</dt>
-                <dd class="sf-cell-value">{{ displayStat(historyInfo.page_view_history) }}</dd>
+                <dd class="sf-cell-value">{{ displayStat(historyInfo.page_view_total != null ? historyInfo.page_view_total : historyInfo.page_view_history) }}</dd>
               </div>
             </dl>
+            </div>
           </div>
         </div>
       </footer>
@@ -776,11 +778,20 @@
     color: var(--sf-accent);
   }
 
-  /* ===== 五格统计：等宽、整体贴右内缘、格间 1px 竖线 ===== */
+  /* ===== 统计组：按内容紧凑排、整体右对齐到卡片内缘 ===== */
+  .sf-stat-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: fit-content;
+    max-width: 100%;
+    margin-left: auto;
+  }
+
   .sf-traffic {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    width: 100%;
+    display: flex;
+    width: auto;
     margin: 0;
     font-size: max(.75rem, 12px);
     line-height: 18px;
@@ -789,10 +800,17 @@
 
   .sf-traffic-cell {
     display: flex;
+    flex: 0 0 auto;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    padding: 0 12px;
     min-width: 0;
+  }
+
+  .sf-traffic-cell:first-child {
+    padding-left: 0;
+    border-left: 0;
   }
 
   .sf-traffic-cell + .sf-traffic-cell {
@@ -1236,17 +1254,18 @@
 
     .sf-traffic {
       display: flex;
-      width: 100%;
+      width: auto;
       gap: 0;
     }
 
     .sf-traffic-cell {
-      flex: 1 1 0;
-      min-width: 0;
+      flex: 0 0 auto;
+      padding: 0 10px;
       border-left: 1px solid var(--sf-rule);
     }
 
     .sf-traffic-cell:first-child {
+      padding-left: 0;
       border-left: 0;
     }
   }
