@@ -91,20 +91,17 @@
                   <strong>{{ uptime.minutes }}</strong> 分
                   <strong>{{ uptime.seconds }}</strong> 秒
                 </time>
+                <button type="button"
+                        class="stat-online sf-online-chip"
+                        title="点击查看在线列表"
+                        @click="openOnline">
+                  <span class="online-dot"></span>在线 {{ onlineCount }}
+                </button>
               </div>
             </div>
 
-            <!-- 五格统计：等宽、整体贴卡片内缘、格间 1px 竖线；在线点击仍打开在线列表 -->
+            <!-- 四格统计：按内容紧凑排、格间 1px 竖线 -->
             <dl class="sf-traffic">
-              <div class="sf-traffic-cell sf-traffic-cell--online">
-                <button type="button"
-                        class="stat-online sf-online"
-                        title="点击查看在线列表"
-                        @click="openOnline">
-                  <span class="sf-cell-label"><span class="online-dot"></span>在线</span>
-                  <strong class="sf-cell-value">{{ onlineCount }}人</strong>
-                </button>
-              </div>
               <div class="sf-traffic-cell">
                 <dt class="sf-cell-label">今日访客</dt>
                 <dd class="sf-cell-value">{{ displayStat(historyInfo.ip_count_today) }}</dd>
@@ -521,7 +518,7 @@
     grid-template-columns: max-content max-content;
     justify-content: center;
     align-items: center;
-    gap: 64px;
+    gap: 0;
     width: 100%;
     max-width: 100%;
   }
@@ -541,6 +538,9 @@
     justify-content: center;
     gap: 10px;
     min-width: 0;
+    /* 两栏之间一条随内容高度的 1px 竖线，间距 56px */
+    padding-left: 56px;
+    border-left: 1px solid var(--sf-rule);
   }
 
   /* ===== 诗句：签名下方一行小字，最多两行省略 ===== */
@@ -814,6 +814,30 @@
     color: var(--sf-accent);
   }
 
+  /* 在线：运行时长行尾的小 chip（保留点击查看在线列表） */
+  .sf-online-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: 10px;
+    padding: 2px 8px;
+    border: 1px solid var(--sf-rule);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sf-muted);
+    font-family: inherit;
+    font-size: max(.72rem, 11.5px);
+    line-height: 16px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color .15s ease, border-color .15s ease;
+  }
+
+  .sf-online-chip:hover {
+    color: var(--sf-accent);
+    border-color: var(--sf-accent);
+  }
+
   /* ===== 统计组：按内容紧凑排、整体右对齐到卡片内缘 ===== */
   .sf-stat-group {
     display: flex;
@@ -964,7 +988,7 @@
     .sf-intro {
       grid-template-columns: minmax(0, 1fr);
       justify-content: stretch;
-      gap: 16px;
+      gap: 14px;
       gap: 12px;
     }
 
@@ -1283,13 +1307,17 @@
     .sf-intro {
       grid-template-columns: minmax(0, 1fr);
       justify-content: stretch;
-      gap: 16px;
+      gap: 14px;
       gap: 16px;
     }
 
     .sf-activity {
       align-items: center;
       width: 100%;
+      padding-left: 0;
+      border-left: 0;
+      padding-top: 14px;
+      border-top: 1px solid var(--sf-rule);
     }
 
     .sf-traffic {
