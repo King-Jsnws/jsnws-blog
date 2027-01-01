@@ -91,17 +91,20 @@
                   <strong>{{ uptime.minutes }}</strong> 分
                   <strong>{{ uptime.seconds }}</strong> 秒
                 </time>
-                <button type="button"
-                        class="stat-online sf-online-chip"
-                        title="点击查看在线列表"
-                        @click="openOnline">
-                  <span class="online-dot"></span>在线 {{ onlineCount }}
-                </button>
               </div>
             </div>
 
-            <!-- 四格统计：按内容紧凑排、格间 1px 竖线 -->
+            <!-- 五格统计：按内容紧凑排、格间 1px 竖线；在线点击仍打开在线列表 -->
             <dl class="sf-traffic">
+              <div class="sf-traffic-cell sf-traffic-cell--online">
+                <button type="button"
+                        class="stat-online sf-online"
+                        title="点击查看在线列表"
+                        @click="openOnline">
+                  <span class="sf-cell-label"><span class="online-dot"></span>在线</span>
+                  <strong class="sf-cell-value">{{ onlineCount }}人</strong>
+                </button>
+              </div>
               <div class="sf-traffic-cell">
                 <dt class="sf-cell-label">今日访客</dt>
                 <dd class="sf-cell-value">{{ displayStat(historyInfo.ip_count_today) }}</dd>
