@@ -11,61 +11,82 @@
                tabindex="0"
                @click="$router.push({path: `/article/${article.slug || article.id}`})"
                @keydown.enter.prevent="$router.push({path: `/article/${article.slug || article.id}`})">
-        <!-- 文字区 41.67%（左） -->
+        <!-- 文字区：标题 / 摘要 / 数据行 / 标签行 / 底部信息行（与列表页手机卡同一结构） -->
         <div class="recent-post-item-post">
           <div class="sa-text">
-            <!-- 元信息：置顶徽标 + 分类/标签（11 等宽） -->
-            <div class="post-meta">
+            <h3 class="post-title" :title="article.articleTitle">{{ article.articleTitle }}</h3>
+
+            <p v-if="summaryOf(article)" class="recent-post-desc">
+              <span class="sa-hash" aria-hidden="true">#</span>{{ summaryOf(article) }}
+            </p>
+
+            <!-- 数据行：阅读（眼睛）/ 评论 / 点赞，三枚线性图标统一 14px -->
+            <div class="sa-metrics">
+              <span class="sa-metric" :title="(article.viewCount || 0) + ' 阅读'">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.2 12S6 5.6 12 5.6 21.8 12 21.8 12 18 18.4 12 18.4 2.2 12 2.2 12z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <b>{{ article.viewCount || 0 }}</b>
+                <em>阅读</em>
+              </span>
+              <span class="sa-metric" :title="(article.commentCount || 0) + ' 条评论'">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20.6 11.6a7.6 7.6 0 0 1-8 7.6H9l-4.4 2.6v-4.2a7.6 7.6 0 0 1-1.2-4.2 7.6 7.6 0 0 1 8-7.6 7.6 7.6 0 0 1 9.2 5.8z"></path>
+                </svg>
+                <b>{{ article.commentCount || 0 }}</b>
+                <em>条评论</em>
+              </span>
+              <span class="sa-metric" :title="(article.likeCount || 0) + ' 点赞'">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20.2 4.9 13a4.5 4.5 0 0 1 6.3-6.4l.8.8.8-.8A4.5 4.5 0 0 1 19.1 13z"></path>
+                </svg>
+                <b>{{ article.likeCount || 0 }}</b>
+                <em>点赞</em>
+              </span>
+            </div>
+
+            <!-- 标签行：置顶徽标 + 分类 chip + 标签 chip（tag 图标） -->
+            <div class="sa-chips">
               <span v-if="article.isTop" class="pinned-btn">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
                   <path d="m6.5 22l-1-1v-4H2v-2l1.5-2.65V10H2V8h9v2H9.5v2.35L11 15v2H7.5v4zm5.5-2v-2h8V6H2q0-.825.588-1.412T4 4h16q.825 0 1.413.588T22 6v12q0 .825-.587 1.413T20 20z"></path>
                 </svg>
                 <span>置顶</span>
               </span>
-              <MetaChips :sort="article.sort" :labels="tagsOf(article)"></MetaChips>
+              <span v-if="sortNameOf(article)" class="sa-chip sa-chip--sort" :title="sortNameOf(article)">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 7.2A2.2 2.2 0 0 1 5.2 5h3.4l1.8 2h8.4A2.2 2.2 0 0 1 21 9.2v7.6A2.2 2.2 0 0 1 18.8 19H5.2A2.2 2.2 0 0 1 3 16.8z"></path>
+                </svg>
+                {{ sortNameOf(article) }}
+              </span>
+              <span v-for="(tag, i) in tagsOf(article)"
+                    :key="'sa-tag-' + i"
+                    class="sa-chip"
+                    :title="tagLabel(tag)"><TagIcon :size="12" />{{ tagLabel(tag) }}</span>
             </div>
 
-            <div class="post-title" :title="article.articleTitle">{{ article.articleTitle }}</div>
-
-            <div class="recent-post-desc">{{ summaryOf(article) }}</div>
-          </div>
-
-          <div class="post-stats">
-            <div class="sa-stats-left">
-              <div class="stat-item">
-                <span class="stat-icon">
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
-                    <path d="M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V2zm12 7H5v11h14V9zM7 11h4v4H7v-4z"></path>
-                  </svg>
-                </span>
+            <!-- 底部信息行：日期 时间 | 字数 | 阅读时长 + 阅读全文 -->
+            <div class="post-stats">
+              <div class="sa-stats-left">
                 <span class="stat-text">{{ article.createTime }}</span>
-              </div>
-              <span class="stat-divider">|</span>
-              <div class="stat-item">
-                <span class="stat-icon">
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
-                    <path d="M4 18a1 1 0 1 1 0-2h10a1 1 0 1 1 0 2H4zm0-5a1 1 0 1 1 0-2h16a1 1 0 1 1 0 2H4zm0-5a1 1 0 1 1 0-2h16a1 1 0 1 1 0 2H4z"></path>
-                  </svg>
-                </span>
+                <span class="stat-divider">|</span>
                 <span class="stat-text">{{ wordCount(article) }} 字</span>
-              </div>
-              <span class="stat-divider">|</span>
-              <div class="stat-item">
-                <span class="stat-icon">
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
-                    <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.6V7a1 1 0 0 0-2 0v6a1 1 0 0 0 .3.7l3.3 3.3a1 1 0 0 0 1.4-1.4L13 12.6z"></path>
-                  </svg>
-                </span>
+                <span class="stat-divider">|</span>
                 <span class="stat-text">{{ readMinutes(article) }} 分钟</span>
               </div>
+              <span class="sa-readmore">
+                <span>阅读全文</span>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17L17 7M8 7h9v9"></path>
+                </svg>
+              </span>
             </div>
-            <span class="sa-readmore">
-              <span>阅读全文</span>
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
-                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M7 17L17 7M8 7h9v9"></path>
-              </svg>
-            </span>
           </div>
         </div>
 
