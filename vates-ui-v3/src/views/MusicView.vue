@@ -1087,6 +1087,8 @@
        画布渐变由 .mv-bg::after 盖在上面（亮色 #f6f9ff → #eef5ff / 暗色 #0d1523 → #0a1120），
        背景图只留一点纹理，可读性交给卡片自身的玻璃底 */
     background-color: #f6f9ff;
+    /* CSS 层兜底：即使随机背景接口还没回来，也用站点默认背景图铺满，手机端不再露出纯灰底 */
+    background-image: url("/images/home-default-bg.webp");
     background-position: center center;
     background-size: cover;
     background-repeat: no-repeat;
@@ -1098,6 +1100,8 @@
   .mv-page {
     /* 画布：径向渐变 #f6f9ff → #eef5ff（半透明地压在随机背景图上，保留一点纹理） */
     --mv-canvas: radial-gradient(1400px 720px at 50% -10%, rgba(246, 249, 255, 0.52), rgba(238, 245, 255, 0.70));
+    /* 手机端画布（≤767）：压得更淡，保证背景照片清晰透出 */
+    --mv-canvas-soft: radial-gradient(1400px 720px at 50% -10%, rgba(246, 249, 255, 0.24), rgba(238, 245, 255, 0.38));
     /* 玻璃卡 / 内层小块 */
     --mv-panel-1: rgba(255, 255, 255, 0.86);
     --mv-panel-2: rgba(255, 255, 255, 0.45);
@@ -1138,6 +1142,7 @@
   /* 暗色：同一套令牌反相（画布 #0d1523 → #0a1120，玻璃卡 rgba(31,31,31,.9)） */
   :global(html.dark .mv-page) {
     --mv-canvas: radial-gradient(1400px 720px at 50% -10%, rgba(13, 21, 35, 0.50), rgba(10, 17, 32, 0.68));
+    --mv-canvas-soft: radial-gradient(1400px 720px at 50% -10%, rgba(13, 21, 35, 0.38), rgba(10, 17, 32, 0.54));
     --mv-panel-1: rgba(31, 31, 31, 0.9);
     --mv-panel-2: rgba(255, 255, 255, 0.05);
     --mv-panel-2-hover: rgba(56, 189, 248, 0.16);
@@ -1172,6 +1177,13 @@
     position: absolute;
     inset: 0;
     background: var(--mv-canvas);
+  }
+
+  /* ≤767：手机端改用更淡的画布，背景照片必须能看见（亮暗同一规则，靠变量自动反相） */
+  @media (max-width: 767px) {
+    .mv-bg::after {
+      background: var(--mv-canvas-soft);
+    }
   }
 
   .mv-wrap {
@@ -2706,6 +2718,13 @@
   }
 
   @media (max-width: 639px) {
+    /* 手机端容器与顶部导航、底部 Dock 共用同一个 8px gutter：
+       去掉 92vw 收窄，内容卡左右边缘与它们严格对齐 */
+    .mv-wrap {
+      max-width: 100%;
+      padding: 0 var(--ui-page-gutter);
+    }
+
     .mv-cmd-mask {
       padding-top: 12vh;
     }
