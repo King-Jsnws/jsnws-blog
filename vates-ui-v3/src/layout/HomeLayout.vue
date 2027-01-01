@@ -400,9 +400,9 @@
           <!-- 站点标识条：图标 + 域名 · 站点描述，贴在抽屉最下沿 -->
           <div class="sn-drawer__badge">
             <svg class="sn-drawer__badge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="8.6"/>
-              <path d="M3.4 12h17.2M12 3.4c2.4 2.4 3.6 5.4 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.4-3.6-8.6S9.6 5.8 12 3.4z"/>
+                 stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M8 19 13 5"/>
+              <path d="M14.4 19 19.4 5"/>
             </svg>
             <span class="sn-drawer__badge-text">{{ siteBadgeText }}</span>
           </div>
@@ -933,9 +933,11 @@
       siteBadgeText() {
         const info = this.$store.state.webInfo || {}
         const raw = String(info.webUrl || info.siteUrl || info.domain || 'jsnws.com')
-        const host = raw.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').replace(/^www\./i, '')
-        const shortDesc = String(info.description || '').trim()
-        return shortDesc ? host + ' · ' + shortDesc : host + ' · ' + this.siteName
+        const bare = raw.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').replace(/^www\./i, '')
+        // 首字母大写、其余小写（参考站写法 Rainzt.cn → 我们 Jsnws.com）
+        const host = bare.charAt(0).toUpperCase() + bare.slice(1).toLowerCase()
+        const shortDesc = String(info.description || '').trim() || '开发、写作与记录'
+        return host + ' · ' + shortDesc
       },
       // 抽屉头部的「一行签名」：优先签名 / 简介，其次站点点位文案（页脚那句话）
       siteSignature() {
