@@ -68,11 +68,26 @@
 
               <!-- 第二排：原有站内导航，样式与跳转保持不变 -->
               <nav class="sf-nav" aria-label="页脚导航">
-                <router-link class="sf-link" to="/" title="返回博客首页">博客</router-link>
-                <a class="sf-link" :href="rssUrl" target="_blank" rel="noopener" title="订阅本站 RSS">RSS</a>
-                <a class="sf-link" href="/atom.xml" target="_blank" rel="noopener" title="订阅本站 Atom">Atom</a>
-                <a class="sf-link" :href="sitemapUrl" target="_blank" rel="noopener" title="查看本站 Sitemap">站点地图</a>
-                <router-link class="sf-link" to="/about" title="关于本站">关于</router-link>
+                <router-link class="sf-link" to="/" title="返回博客首页">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.6 12 3l9 6.6V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+                  <span>博客</span>
+                </router-link>
+                <a class="sf-link" :href="rssUrl" target="_blank" rel="noopener" title="订阅本站 RSS">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="19" r="2.6" fill="currentColor"/><path d="M3 10.4a10.6 10.6 0 0 1 10.6 10.6M3 4.6a16.4 16.4 0 0 1 16.4 16.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+                  <span>RSS</span>
+                </a>
+                <a class="sf-link" href="/atom.xml" target="_blank" rel="noopener" title="订阅本站 Atom">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="4" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-45 12 12)"/></svg>
+                  <span>Atom</span>
+                </a>
+                <a class="sf-link" :href="sitemapUrl" target="_blank" rel="noopener" title="查看本站 Sitemap">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="5.6" rx="1" fill="currentColor"/><rect x="11.25" y="7.6" width="1.5" height="3.9" fill="currentColor"/><rect x="3.2" y="11.3" width="17.6" height="1.5" fill="currentColor"/><rect x="1.2" y="14.4" width="6.5" height="5.6" rx="1" fill="currentColor"/><rect x="16.3" y="14.4" width="6.5" height="5.6" rx="1" fill="currentColor"/></svg>
+                  <span>站点地图</span>
+                </a>
+                <router-link class="sf-link" to="/about" title="关于本站">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.4M12 7.8v.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  <span>关于</span>
+                </router-link>
               </nav>
             </div>
           </div>
@@ -587,10 +602,17 @@
   .sf-link {
     display: inline-flex;
     align-items: center;
+    gap: 5px;
     color: var(--sf-muted);
     text-decoration: none;
     white-space: nowrap;
     transition: color .15s ease;
+  }
+
+  .sf-link svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
   }
 
   .sf-link:hover {
@@ -646,6 +668,7 @@
   .sf-link {
     display: inline-flex;
     align-items: center;
+    gap: 5px;
     justify-content: center;
     gap: 5.76px;
     min-height: 32px;
@@ -653,6 +676,12 @@
     text-decoration: none;
     white-space: nowrap;
     transition: color .15s cubic-bezier(.4, 0, .2, 1);
+  }
+
+  .sf-link svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
   }
 
   .sf-link:hover {
@@ -1428,6 +1457,27 @@
     .sf-legal {
       font-size: 11px;
       column-gap: 21px;
+    }
+
+    /* 窄屏：两排图标都必须显示，导航允许换行、字号略缩 */
+    .sf-nav {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: 10px;
+      row-gap: 4px;
+      font-size: 11px;
+      line-height: 16px;
+    }
+
+    .sf-link {
+      display: inline-flex;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .sf-link svg {
+      width: 13px;
+      height: 13px;
     }
   }
 </style>
