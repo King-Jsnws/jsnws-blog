@@ -2602,4 +2602,32 @@
       display: none !important;
     }
   }
+
+  /* ≤639 兜底：把窄屏尺寸写死，避免任何 auto/百分比覆盖把固定层压成 0×0 */
+  @media (max-width: 639px) {
+    .bgm-dock {
+      right: 12px;
+      bottom: 86px;
+    }
+
+    .bgm-capsule,
+    .bgm-capsule.is-paused {
+      display: flex;
+      width: 193px;
+      min-width: 193px;
+      max-width: calc(100vw - 24px);
+      height: 54px;
+    }
+
+    .bgm-capsule.is-playing {
+      width: 223px;
+      min-width: 223px;
+    }
+
+    .bgm-capsule.is-puck {
+      width: 78px;
+      min-width: 78px;
+      height: 54px;
+    }
+  }
 </style>

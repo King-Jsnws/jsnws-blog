@@ -1217,4 +1217,37 @@
   .online-dialog.el-dialog {
     max-width: calc(100vw - 24px);
   }
+
+  /* ≤639 兜底：不依赖容器查询，卡片内边距与五格一排都写死，保证每格铺满卡片内容宽 */
+  @media (max-width: 639px) {
+    .site-footer {
+      padding: 16.8px 13.54px 11.9px;
+    }
+
+    .sf-intro {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    .sf-activity {
+      align-items: center;
+      width: 100%;
+    }
+
+    .sf-traffic {
+      display: flex;
+      width: 100%;
+      gap: 0;
+    }
+
+    .sf-traffic-cell {
+      flex: 1 1 0;
+      min-width: 0;
+      border-left: 1px solid var(--sf-rule);
+    }
+
+    .sf-traffic-cell:first-child {
+      border-left: 0;
+    }
+  }
 </style>

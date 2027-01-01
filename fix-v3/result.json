@@ -1,0 +1,179 @@
+{
+  "out": {
+    "360": {
+      "paused": {
+        "cap": {
+          "x": 155,
+          "y": 600,
+          "w": 193,
+          "h": 54,
+          "right": 348,
+          "bottom": 654
+        },
+        "dock": {
+          "x": 8,
+          "y": 668,
+          "w": 344,
+          "h": 60,
+          "right": 352,
+          "bottom": 728
+        },
+        "gap": 14,
+        "rightGap": 12,
+        "bottomGap": 86
+      },
+      "playing": {
+        "cap": {
+          "x": 125,
+          "y": 600,
+          "w": 223,
+          "h": 54,
+          "right": 348,
+          "bottom": 654
+        },
+        "dock": {
+          "x": 8,
+          "y": 668,
+          "w": 344,
+          "h": 60,
+          "right": 352,
+          "bottom": 728
+        },
+        "gap": 14,
+        "rightGap": 12,
+        "bottomGap": 86
+      },
+      "foot": {
+        "traffic": {
+          "x": 22.5,
+          "w": 314.9,
+          "sw": 315,
+          "cw": 315,
+          "overflow": 0
+        },
+        "cells": [
+          {
+            "w": 63,
+            "x": 22.5,
+            "value": "3人",
+            "clipped": false
+          },
+          {
+            "w": 63,
+            "x": 85.5,
+            "value": "94",
+            "clipped": false
+          },
+          {
+            "w": 63,
+            "x": 148.5,
+            "value": "297",
+            "clipped": false
+          },
+          {
+            "w": 63,
+            "x": 211.5,
+            "value": "15,206",
+            "clipped": false
+          },
+          {
+            "w": 63,
+            "x": 274.5,
+            "value": "159,056",
+            "clipped": false
+          }
+        ],
+        "cardW": 344
+      },
+      "musicCapsuleDisplay": "none"
+    },
+    "390": {
+      "paused": {
+        "cap": {
+          "x": 185,
+          "y": 704,
+          "w": 193,
+          "h": 54,
+          "right": 378,
+          "bottom": 758
+        },
+        "dock": {
+          "x": 8,
+          "y": 772,
+          "w": 374,
+          "h": 60,
+          "right": 382,
+          "bottom": 832
+        },
+        "gap": 14,
+        "rightGap": 12,
+        "bottomGap": 86
+      },
+      "playing": {
+        "cap": {
+          "x": 155,
+          "y": 704,
+          "w": 223,
+          "h": 54,
+          "right": 378,
+          "bottom": 758
+        },
+        "dock": {
+          "x": 8,
+          "y": 772,
+          "w": 374,
+          "h": 60,
+          "right": 382,
+          "bottom": 832
+        },
+        "gap": 14,
+        "rightGap": 12,
+        "bottomGap": 86
+      },
+      "foot": {
+        "traffic": {
+          "x": 22.5,
+          "w": 344.9,
+          "sw": 345,
+          "cw": 345,
+          "overflow": 0
+        },
+        "cells": [
+          {
+            "w": 69,
+            "x": 22.5,
+            "value": "3人",
+            "clipped": false
+          },
+          {
+            "w": 69,
+            "x": 91.5,
+            "value": "94",
+            "clipped": false
+          },
+          {
+            "w": 69,
+            "x": 160.5,
+            "value": "297",
+            "clipped": false
+          },
+          {
+            "w": 69,
+            "x": 229.5,
+            "value": "15,206",
+            "clipped": false
+          },
+          {
+            "w": 69,
+            "x": 298.5,
+            "value": "159,056",
+            "clipped": false
+          }
+        ],
+        "cardW": 374
+      },
+      "musicCapsuleDisplay": "none"
+    }
+  },
+  "errs": 0
+}
