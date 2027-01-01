@@ -3,12 +3,21 @@
     box-sizing: border-box;
 }
 
+/* 全站自托管字体：优设好身体（1.17MB woff2，单文件含全字库） */
+@font-face {
+    font-family: "YouSheHaoShenTi";
+    src: url("../fonts/youshehaoshenti.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
     /* 正文与 UI 字体：无衬线系统栈，保证小字号下的可读性与清晰的 UI 骨架 */
-    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --font-sans: "YouSheHaoShenTi", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     /* 展示字体：自托管在 public/fonts/lxgw-wenkai-screen，按 unicode-range 拆成子集按需下载。
        仅用于 hero 标题、引文与站点名，正文与 UI 一律走 --font-sans。 */
-    --font-display: "LXGW WenKai Screen", var(--font-sans);
+    --font-display: "YouSheHaoShenTi", "LXGW WenKai Screen", var(--font-sans);
 }
 
 body {
