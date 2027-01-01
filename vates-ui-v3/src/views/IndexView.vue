@@ -758,6 +758,19 @@
     .page-container {
       --ui-card-radius: 16px;
     }
+
+    /* 窄屏堆叠顺序：文章 → 左侧栏（资料卡/搜索/…/标签）→ 右栏剩下的站点统计、站点信息 */
+    .page-container .recent-posts {
+      order: 1;
+    }
+
+    .page-container .aside-content {
+      order: 2;
+    }
+
+    .page-container .index-side {
+      order: 3;
+    }
   }
 
   @media screen and (max-width: 768px) {
