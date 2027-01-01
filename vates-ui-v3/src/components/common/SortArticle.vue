@@ -373,9 +373,9 @@
     flex: 1 1 auto;
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
-    gap: 4px;
-    padding: 10px 16px 12px;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 14px 16px 14px;
     min-width: 0;
     min-height: 0;
   }
