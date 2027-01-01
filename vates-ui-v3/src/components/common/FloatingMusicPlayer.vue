@@ -1735,9 +1735,30 @@
     opacity: .82;
   }
 
-  /* 播放态副行空间有限：让出 EQ 的位置给时间，歌手名仍可读，不再挤压成只剩省略号 */
+  /* 播放态：EQ 音柱保留，排在歌手名与时间之间；整行略微收紧，保证 223 内三者放得下 */
+  .bgm-capsule.is-playing .bgm-capsule__row {
+    padding: 5px;
+    gap: 7px;
+  }
+
   .bgm-capsule.is-playing .bgm-capsule__sub .bgm-eq {
-    display: none;
+    display: inline-flex;
+    order: 2;
+    gap: 1px;
+    margin: 0 0 0 3px;
+  }
+
+  .bgm-capsule.is-playing .bgm-capsule__sub .bgm-eq i {
+    width: 1.5px;
+  }
+
+  .bgm-capsule.is-playing .bgm-capsule__sub .bgm-capsule__tag {
+    order: 1;
+  }
+
+  .bgm-capsule.is-playing .bgm-capsule__time {
+    order: 3;
+    padding-left: 2px;
   }
 
   .bgm-capsule__actions {
