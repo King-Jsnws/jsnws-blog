@@ -506,8 +506,8 @@
     align-items: flex-end;
     width: 660px;
     max-width: 100%;
-    /* 完整蹲/趴在卡片上沿：底边轻压进卡片 10px，视觉上贴着卡片、无缝隙 */
-    margin: 0 auto -10px;
+    height: 80px;
+    margin: 0 auto;
     overflow: visible;
     background: transparent;
     pointer-events: none;
@@ -516,28 +516,17 @@
   .pets-img {
     display: block;
     flex: none;
+    position: relative;
+    top: 25px;
+    z-index: 2;
     width: 660px;
     height: auto;
     max-width: 100%;
-    object-fit: contain;
-    /* 亮色下用 multiply 去掉图片自带的白色底带，暗色保持原样 */
-    mix-blend-mode: multiply;
-  }
-
-  :global(html.dark) .pets-img {
-    mix-blend-mode: normal;
   }
 
   @media (max-width: 768px) {
-    /* 窄屏也保留动物图：按容器宽度等比缩放，仍与卡片顶边留 10px 间距 */
     .pets-bar {
-      width: 100%;
-      padding: 0 8px;
-      margin-bottom: 10px;
-    }
-
-    .pets-img {
-      width: 100%;
+      display: none;
     }
   }
 
