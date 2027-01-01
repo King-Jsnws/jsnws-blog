@@ -119,10 +119,12 @@
 
 <script>
   import MetaChips from "./MetaChips.vue";
+  import TagIcon from "./TagIcon.vue";
 
   export default {
     components: {
-      MetaChips
+      MetaChips,
+      TagIcon
     },
     props: {
       articleList: {
@@ -150,6 +152,20 @@
           return article.labels;
         }
         return article.label ? [article.label] : [];
+      },
+      /** 单个标签的文案：兼容 {labelName} 与纯字符串 */
+      tagLabel(tag) {
+        if (!tag) {
+          return "";
+        }
+        return typeof tag === "string" ? tag : tag.labelName || "";
+      },
+      /** 分类名：sort.sortName 优先，其次 sortName */
+      sortNameOf(article) {
+        if (!article) {
+          return "";
+        }
+        return article.sortName || (article.sort && article.sort.sortName) || "";
       },
       /** 摘要：优先 articleSummary，缺失时退回正文去掉 markdown 符号 */
       summaryOf(article) {
@@ -357,33 +373,21 @@
     color: #a5f3fc;
   }
 
-  /* 标题：26/700 */
+  /* 标题：纯文字 2 行封顶（无竖条装饰） */
   .post-title {
     position: relative;
-    margin: 12px 0 0;
-    padding-left: 12px;
-    font-size: 26px;
+    margin: 0;
+    font-size: 22px;
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 1.32;
     letter-spacing: -0.02em;
     color: var(--sa-ink);
     overflow: hidden;
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     word-break: break-word;
     transition: color 0.3s;
-  }
-
-  .post-title::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 6px;
-    width: 4px;
-    height: 20px;
-    border-radius: 3px;
-    background: var(--themeBackground);
   }
 
   .recent-post-item:hover .post-title {
@@ -396,15 +400,99 @@
 
   /* 摘要：14/1.75，最多 4 行 */
   .recent-post-desc {
-    margin: 12px 0 0;
+    margin: 10px 0 0;
     font-size: 14px;
     line-height: 1.75;
     color: var(--sa-ink-2);
     overflow: hidden;
     display: -webkit-box;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     word-break: break-word;
+  }
+
+  .sa-hash {
+    margin-right: 3px;
+    color: var(--sa-muted);
+  }
+
+  /* 数据行：阅读 / 评论 / 点赞，三枚线性图标统一 14px、同线宽、同色 */
+  .sa-metrics {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--sa-muted);
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .sa-metric {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+  }
+
+  .sa-metric svg {
+    flex: 0 0 auto;
+    color: var(--sa-muted);
+  }
+
+  .sa-metric b {
+    font-weight: 600;
+    color: var(--sa-ink-2);
+  }
+
+  .sa-metric em {
+    font-style: normal;
+  }
+
+  /* 标签行：置顶徽标 + 分类 chip + 标签 chip */
+  .sa-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    min-width: 0;
+  }
+
+  .sa-chips .sa-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 7px;
+    border: 1px solid rgba(56, 89, 124, 0.12);
+    background: rgba(255, 255, 255, 0.55);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--sa-ink-2);
+    white-space: nowrap;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sa-chips .sa-chip--sort {
+    color: oklch(0.5 0.134 242.749);
+    background: rgba(14, 165, 233, 0.1);
+    border-color: rgba(14, 165, 233, 0.22);
+  }
+
+  html.dark .sa-chips .sa-chip {
+    border-color: rgba(186, 230, 253, 0.14);
+    background: rgba(148, 197, 255, 0.1);
+  }
+
+  html.dark .sa-chips .sa-chip--sort {
+    color: oklch(0.828 0.111 230.318);
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.24);
   }
 
   /* 底部元信息：日期 / 字数 / 时长 + 阅读全文箭头 */
