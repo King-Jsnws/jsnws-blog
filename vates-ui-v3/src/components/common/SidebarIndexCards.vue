@@ -85,7 +85,8 @@
             <MetaChips :labels="[label.labelName]"
                        :show-sort="false"
                        :navigate="false"
-                       size="sm" />
+                       size="sm"
+                       tag-glyph="tag" />
           </button>
         </div>
       </div>

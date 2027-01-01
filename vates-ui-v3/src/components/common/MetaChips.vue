@@ -24,9 +24,14 @@
                 :class="{ 'meta-chip--link': navigate }"
                 :title="tagName(tag)"
                 @click.stop.prevent="goTag(tag)">
-            <!-- 一组标签只在最前面保留一个 # 图标方块 -->
+            <!-- 一组标签只在最前面保留一个图标方块：# 号，或侧栏标签卡用的标签图标 -->
             <span v-if="i === 0" class="meta-chip__box" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="currentColor">
+              <svg v-if="tagGlyph === 'tag'" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.6 13.3 13.3 20.6a2 2 0 0 1-2.8 0l-7.1-7.1a2 2 0 0 1-.6-1.5l.3-6a2 2 0 0 1 1.9-1.9l6-.3a2 2 0 0 1 1.5.6l7.1 7.1a2 2 0 0 1 0 2.8z"/>
+                <circle cx="8.2" cy="8.2" r="1.4"/>
+              </svg>
+              <svg v-else viewBox="0 0 24 24" fill="currentColor">
                 <path d="m9 16l-.825 3.275q-.075.325-.325.525t-.6.2q-.475 0-.775-.375T6.3 18.8L7 16H4.275q-.5 0-.8-.387T3.3 14.75q.075-.35.35-.55t.625-.2H7.5l1-4H5.775q-.5 0-.8-.387T4.8 8.75q.075-.35.35-.55t.625-.2H9l.825-3.275Q9.9 4.4 10.15 4.2t.6-.2q.475 0 .775.375t.175.825L11 8h4l.825-3.275q.075-.325.325-.525t.6-.2q.475 0 .775.375t.175.825L17 8h2.725q.5 0 .8.387t.175.863q-.075.35-.35.55t-.625.2H16.5l-1 4h2.725q.5 0 .8.388t.175.862q-.075.35-.35.55t-.625.2H15l-.825 3.275q-.075.325-.325.525t-.6.2q-.475 0-.775-.375T12.3 18.8L13 16zm.5-2h4l1-4h-4z"></path>
               </svg>
             </span>
@@ -75,6 +80,11 @@
       variant: {
         type: String,
         default: 'default'
+      },
+      /** 标签前缀图标：hash（# 号，默认）/ tag（标签线性图标，侧栏标签卡使用） */
+      tagGlyph: {
+        type: String,
+        default: 'hash'
       }
     },
     computed: {

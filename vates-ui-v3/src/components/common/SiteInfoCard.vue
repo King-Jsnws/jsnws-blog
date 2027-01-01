@@ -10,15 +10,36 @@
     <div class="web-desc">{{ webInfo.description || webInfo.footer }}</div>
     <div class="web-info">
       <div class="blog-info-box">
-        <span>文章</span>
+        <span class="blog-info-label">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z"/>
+            <path d="M14 3v4h4"/>
+            <path d="M9 13h6M9 17h4"/>
+          </svg>
+          <span>文章</span>
+        </span>
         <span class="blog-info-num">{{ $store.getters.articleTotal }}</span>
       </div>
       <div class="blog-info-box">
-        <span>分类</span>
+        <span class="blog-info-label">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          </svg>
+          <span>分类</span>
+        </span>
         <span class="blog-info-num">{{ sortInfo.length }}</span>
       </div>
       <div class="blog-info-box">
-        <span>总浏览量</span>
+        <span class="blog-info-label">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/>
+            <circle cx="12" cy="12" r="2.6"/>
+          </svg>
+          <span>总浏览量</span>
+        </span>
         <span class="blog-info-num">{{ viewTotal || 0 }}</span>
       </div>
     </div>
@@ -237,6 +258,19 @@
     line-height: var(--leading-md);
     font-weight: 600;
     color: var(--fontColor);
+  }
+
+  /* 三格标题行：线性图标（14px / 1.8）+ 文字 */
+  .blog-info-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .blog-info-label svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
   }
 
   .web-social {
