@@ -90,6 +90,8 @@ public class Comment {
     public void setSource(String source) { this.source = source; }
     public String getCommentType() { return commentType; }
     public void setCommentType(String commentType) { this.commentType = commentType; }
+    /** 兼容后台「评论来源类型」列：旧版前端读 type，与 commentType 同值只读输出 */
+    public String getType() { return commentType; }
     public Long getFloorCommentId() { return floorCommentId; }
     public void setFloorCommentId(Long floorCommentId) { this.floorCommentId = floorCommentId; }
     public Long getParentCommentId() { return parentCommentId; }

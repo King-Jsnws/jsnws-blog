@@ -314,16 +314,39 @@ public class ArticleController extends BaseController {
             throw new ApiException("只能查看自己发布的文章！");
         }
         fillSortAndLabel(java.util.Collections.singletonList(article));
+        fillAuthorNames(java.util.Collections.singletonList(article));
         return Result.ok(article);
     }
 
-    /** 切换文章状态（可见/可评论/推荐/置顶） */
+    /** 切换文章状态（可见/可评论/推荐/置顶）：GET 查询参数 */
     @GetMapping("/admin/article/changeArticleStatus")
     public Result<Void> changeArticleStatus(@RequestParam("articleId") Long articleId,
                                             @RequestParam(value = "viewStatus", required = false) Boolean viewStatus,
                                             @RequestParam(value = "commentStatus", required = false) Boolean commentStatus,
                                             @RequestParam(value = "recommendStatus", required = false) Boolean recommendStatus,
                                             @RequestParam(value = "isTop", required = false) Boolean isTop) {
+        return applyArticleStatus(articleId, viewStatus, commentStatus, recommendStatus, isTop);
+    }
+
+    /**
+     * 切换文章状态（POST + JSON 提交）：线上旧版前端用 POST 调这个开关，
+     * 原先只映射了 GET 导致一直 405，这里补上同样的 POST 入口，两种方法都生效。
+     */
+    @PostMapping("/admin/article/changeArticleStatus")
+    public Result<Void> changeArticleStatusByPost(@RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> params = body == null ? new HashMap<>() : body;
+        return applyArticleStatus(longVal(params.get("articleId"), null),
+                boolVal(params.get("viewStatus")),
+                boolVal(params.get("commentStatus")),
+                boolVal(params.get("recommendStatus")),
+                boolVal(params.get("isTop")));
+    }
+
+    private Result<Void> applyArticleStatus(Long articleId, Boolean viewStatus, Boolean commentStatus,
+                                            Boolean recommendStatus, Boolean isTop) {
+        if (articleId == null) {
+            throw new ApiException("参数不完整！");
+        }
         Article article = articleMapper.selectById(articleId);
         if (article == null) {
             throw new ApiException("文章不存在！");
@@ -362,6 +385,7 @@ public class ArticleController extends BaseController {
         wrapper.orderByDesc("create_time");
         Page<Article> result = articleMapper.selectPage(page, wrapper);
         fillSortAndLabel(result.getRecords());
+        fillAuthorNames(result.getRecords());
         return Result.ok(result);
     }
 
@@ -425,6 +449,29 @@ public class ArticleController extends BaseController {
         for (Article article : articles) {
             article.setSort(sortMap.get(article.getSortId()));
             article.setLabel(labelMap.get(article.getLabelId()));
+        }
+    }
+
+    /**
+     * 为文章列表/详情填充作者展示名：后台「作者」列、前台文章详情的「作者」都取这里的 username。
+     * 昵称优先，未设置昵称时退回账号，账号也不存在时记为「匿名」。
+     */
+    private void fillAuthorNames(List<Article> articles) {
+        if (articles == null || articles.isEmpty()) {
+            return;
+        }
+        List<Long> userIds = articles.stream().map(Article::getUserId)
+                .filter(Objects::nonNull).distinct().collect(Collectors.toList());
+        Map<Long, SysUser> userMap = userIds.isEmpty() ? new HashMap<>()
+                : userMapper.selectBatchIds(userIds).stream().collect(Collectors.toMap(SysUser::getId, Function.identity()));
+        for (Article article : articles) {
+            SysUser author = userMap.get(article.getUserId());
+            String name = null;
+            if (author != null) {
+                name = author.getNickname() == null || author.getNickname().trim().isEmpty()
+                        ? author.getUsername() : author.getNickname();
+            }
+            article.setUsername(name == null || name.trim().isEmpty() ? "匿名" : name);
         }
     }
 

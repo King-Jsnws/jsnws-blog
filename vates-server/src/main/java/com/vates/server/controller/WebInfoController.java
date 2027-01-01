@@ -269,12 +269,24 @@ public class WebInfoController extends BaseController {
         return Result.ok(sorts);
     }
 
-    /** 分类与标签（后台文章编辑用） */
+    /** 分类与标签（后台文章编辑、标签管理用；带文章数，标签管理页的「文章总数」列依赖它） */
     @GetMapping("/webInfo/listSortAndLabel")
     public Result<Map<String, Object>> listSortAndLabel() {
+        List<Sort> sorts = sortMapper.selectList(new QueryWrapper<Sort>().orderByAsc("priority"));
+        List<Label> labels = labelMapper.selectList(new QueryWrapper<Label>().orderByAsc("id"));
+        Map<Long, Long> sortCounts = countMap(articleMapper.selectMaps(new QueryWrapper<Article>()
+                .select("sort_id", "COUNT(*) AS total").isNotNull("sort_id").groupBy("sort_id")), "sort_id");
+        Map<Long, Long> labelCounts = countMap(articleMapper.selectMaps(new QueryWrapper<Article>()
+                .select("label_id", "COUNT(*) AS total").isNotNull("label_id").groupBy("label_id")), "label_id");
+        for (Sort sort : sorts) {
+            sort.setCountOfSort(sortCounts.getOrDefault(sort.getId(), 0L).intValue());
+        }
+        for (Label label : labels) {
+            label.setCountOfLabel(labelCounts.getOrDefault(label.getId(), 0L).intValue());
+        }
         Map<String, Object> data = new HashMap<>();
-        data.put("sorts", sortMapper.selectList(new QueryWrapper<Sort>().orderByAsc("priority")));
-        data.put("labels", labelMapper.selectList(new QueryWrapper<Label>().orderByAsc("id")));
+        data.put("sorts", sorts);
+        data.put("labels", labels);
         return Result.ok(data);
     }
 

@@ -244,10 +244,25 @@ public class ResourceController extends BaseController {
         return Result.ok();
     }
 
-    /** 启用/禁用资源记录（管理员） */
+    /** 启用/禁用资源记录（管理员）：GET 查询参数 */
     @GetMapping("/resource/changeResourceStatus")
     public Result<Void> changeResourceStatus(@RequestParam("id") Long id,
                                              @RequestParam("flag") Boolean flag) {
+        return applyResourceStatus(id, flag);
+    }
+
+    /** 兼容旧版前端的 POST + JSON 调用（开关类接口线上曾有 405） */
+    @PostMapping("/resource/changeResourceStatus")
+    public Result<Void> changeResourceStatusByPost(@RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> params = body == null ? new HashMap<>() : body;
+        if (params.get("id") == null || params.get("flag") == null) {
+            throw new ApiException("参数不完整！");
+        }
+        return applyResourceStatus(longVal(params.get("id"), 0L),
+                Boolean.parseBoolean(String.valueOf(params.get("flag"))));
+    }
+
+    private Result<Void> applyResourceStatus(Long id, Boolean flag) {
         ResourceInfo resource = resourceMapper.selectById(id);
         if (resource == null) {
             throw new ApiException("资源不存在！");

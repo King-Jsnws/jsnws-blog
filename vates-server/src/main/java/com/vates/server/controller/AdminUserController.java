@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -134,10 +135,25 @@ public class AdminUserController extends BaseController {
         return Result.ok();
     }
 
-    /** 启用/禁用用户（站长不可操作自己） */
+    /** 启用/禁用用户（站长不可操作自己）：GET 查询参数 */
     @GetMapping("/changeUserStatus")
     public Result<Void> changeUserStatus(@RequestParam("userId") Long userId,
                                          @RequestParam("flag") Boolean flag) {
+        return applyUserStatus(userId, flag);
+    }
+
+    /** 兼容旧版前端的 POST + JSON 调用（开关类接口线上曾有 405） */
+    @PostMapping("/changeUserStatus")
+    public Result<Void> changeUserStatusByPost(@RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> params = body == null ? new HashMap<>() : body;
+        if (params.get("userId") == null || params.get("flag") == null) {
+            throw new ApiException("参数不完整！");
+        }
+        return applyUserStatus(longVal(params.get("userId"), 0L),
+                Boolean.parseBoolean(String.valueOf(params.get("flag"))));
+    }
+
+    private Result<Void> applyUserStatus(Long userId, Boolean flag) {
         checkNotBoss(userId, "不能修改站长状态！");
         SysUser user = userMapper.selectById(userId);
         if (user == null) {
