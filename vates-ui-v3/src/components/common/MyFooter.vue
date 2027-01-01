@@ -524,9 +524,21 @@
     max-width: 100%;
   }
 
+  /* 窄屏：动物图跟着卡片宽度等比缩放（保持 660×80 比例），仍压住卡片上沿 */
   @media (max-width: 768px) {
     .pets-bar {
-      display: none;
+      display: flex;
+      width: 100%;
+      height: auto;
+      /* 图片下沿压进卡片顶边，避免与卡片之间出现缝隙 */
+      margin-bottom: -12px;
+    }
+
+    .pets-img {
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      top: 0;
     }
   }
 
